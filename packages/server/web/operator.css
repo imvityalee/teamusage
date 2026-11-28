@@ -2,14 +2,16 @@
 
 /* The panels that are not the table keep the narrow column of the other pages. */
 .page.operator { max-width: 1120px; }
-.page.operator > section[data-view]:not([data-view="list"]) { max-width: 520px; margin: 0 auto; }
+.page.operator > [data-view]:not([data-view="list"]) { max-width: 520px; margin: 0 auto; }
 .page.operator h1 + .actions, .page.operator .lede + .actions { margin-top: 24px; }
 
 /* The heading with its "n of max" beside it, which moves under a long heading */
 .list-head { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 14px; min-width: 0; }
 .list-head .small { font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
 .teams-tools { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; min-width: 0; margin-top: 18px; }
-.teams-list > .small { margin-top: 18px; overflow-wrap: anywhere; }
+/* The sentence of an empty table is a live region that stays in the document, so it takes room only while it says something. */
+.teams-list > .small { overflow-wrap: anywhere; }
+.teams-list > .small:not(:empty) { margin-top: 18px; }
 
 /* The table keeps its width inside its own scroll box, so a long name or a phone never widens the page. */
 .teams-list .scroll { margin-top: 12px; background: var(--card); border: 1px solid var(--hairline); border-radius: 16px; }
@@ -27,4 +29,3 @@
 .teams-table .created { white-space: nowrap; font-variant-numeric: tabular-nums; }
 .teams-table .muted { color: var(--muted); }
 .sync-cell { overflow-wrap: anywhere; font-variant-numeric: tabular-nums; }
-.sync-cell .badge { padding: 3px 8px; border-radius: 8px; }

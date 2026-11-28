@@ -7,14 +7,13 @@ const COLUMNS = Object.keys(FIRST_DIRECTION) as TeamSort["by"][];
 
 describe("the stale rule", () => {
   test.each([
-    ["a team with machines that synced today", { machines: 2, lastSyncAt: noon("2026-11-28") }, false],
-    ["a team with machines that synced 6 days ago", { machines: 2, lastSyncAt: noon("2026-11-22") }, false],
-    ["a team with machines that last synced 7 days ago", { machines: 2, lastSyncAt: noon("2026-11-21") }, true],
-    ["a team with machines that synced a year ago", { machines: 1, lastSyncAt: noon("2025-11-28") }, true],
-    ["a team with machines and no sync ever", { machines: 3, lastSyncAt: null }, true],
-    ["a team with no machine and no sync", { machines: 0, lastSyncAt: null }, false],
-    ["a team with no machine whose last sync is old", { machines: 0, lastSyncAt: noon("2025-01-01") }, false],
-  ])("%s is stale: %s", (_what, over, stale) => {
+    { what: "a team with machines that synced today", over: { machines: 2, lastSyncAt: noon("2026-11-28") }, stale: false },
+    { what: "a team with machines that synced 6 days ago", over: { machines: 2, lastSyncAt: noon("2026-11-22") }, stale: false },
+    { what: "a team with machines that last synced 7 days ago", over: { machines: 2, lastSyncAt: noon("2026-11-21") }, stale: true },
+    { what: "a team with machines that synced a year ago", over: { machines: 1, lastSyncAt: noon("2025-11-28") }, stale: true },
+    { what: "a team with machines and no sync ever", over: { machines: 3, lastSyncAt: null }, stale: true },
+    { what: "a team with no machine, so no sync", over: { machines: 0, lastSyncAt: null }, stale: false },
+  ])("$what: stale is $stale", ({ over, stale }) => {
     const [row] = toRows([team(1, over)], TODAY);
     expect(row?.stale).toBe(stale);
   });

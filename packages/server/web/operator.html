@@ -40,6 +40,7 @@
 
   <section data-view="signedOut" hidden>
     <h1 data-i18n="signedOutTitle">Sign in to open the operator page</h1>
+    <p class="notice warn" id="signin-notice" role="alert" data-i18n="signinFailed" hidden>Sign-in did not finish. Try again.</p>
     <div class="actions">
       <a class="btn primary" id="sign-in" href="/auth/github/start?to=operator" data-i18n="signInGithub">Sign in with GitHub</a>
     </div>
@@ -55,7 +56,7 @@
 
   <section data-view="list" hidden>
     <div class="list-head">
-      <h1 data-i18n="heading">Teams</h1>
+      <h1 id="teams-title" data-i18n="heading">Teams</h1>
       <p class="small" id="count-line"></p>
     </div>
     <div id="teams-slot"></div>

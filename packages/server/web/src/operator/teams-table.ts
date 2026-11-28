@@ -17,6 +17,8 @@ export type TeamsTableOptions = {
   /** A local ISO date: the day "not syncing" is counted to. */
   today(): string;
   lang(): Lang;
+  /** The id of the heading that names the table. */
+  labelledBy: string;
 };
 
 export type TeamsTable = {
@@ -68,10 +70,11 @@ export function teamsTable(doc: Document, options: TeamsTableOptions): TeamsTabl
 
   const search = searchField(doc, { id: "team-search", label: "", placeholder: "", query: "" });
   const input = search.querySelector("input") as HTMLInputElement;
-  const empty = h(doc, "p", { id: "teams-empty", class: "small", hidden: "" });
+  /** A live region that is always in the document: only its text changes, so a screen reader says what an empty table says. */
+  const empty = h(doc, "p", { id: "teams-empty", class: "small", role: "status" });
   const body = h(doc, "tbody");
   let head = tableHead(doc, options.lang());
-  const table = h(doc, "table", { id: "teams-table", class: "teams-table" }, head, body);
+  const table = h(doc, "table", { id: "teams-table", class: "teams-table", "aria-labelledby": options.labelledBy }, head, body);
   const scroll = h(doc, "div", { class: "scroll", hidden: "" }, table);
   const pagerSlot = h(doc, "div", { class: "pager-slot" });
   const element = h(doc, "div", { class: "teams-list" }, h(doc, "div", { class: "teams-tools" }, search), empty, scroll, pagerSlot);
@@ -120,8 +123,7 @@ export function teamsTable(doc: Document, options: TeamsTableOptions): TeamsTabl
     const hasRows = shown !== null && shown.matching.length > 0;
     search.hidden = rows === null || rows.length === 0;
     scroll.hidden = !hasRows;
-    empty.hidden = rows === null || hasRows;
-    empty.textContent = empty.hidden ? "" : emptyText(lang);
+    empty.textContent = rows === null || hasRows ? "" : emptyText(lang);
     if (hasRows) showPager(lang);
     else pagerSlot.replaceChildren();
     if (pressed !== undefined && pager !== null) refocusStep(pager, pressed);

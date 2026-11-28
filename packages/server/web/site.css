@@ -105,6 +105,8 @@ body.site { font-size: 16px; line-height: 1.5; }
   background: var(--soft); color: var(--muted); font-size: 13px; font-weight: 600; overflow-wrap: anywhere; }
 .notice.warn, .badge.warn { background: var(--warn-bg); color: var(--warn-text); }
 .notice.good, .badge.good { background: var(--good-bg); color: var(--good-text); }
+/* The "Not syncing" pill of a table cell: the team page's members and the operator's teams. */
+.sync-cell .badge { padding: 3px 8px; border-radius: 8px; }
 
 @media (max-width: 520px) {
   .site-head { padding: 12px 16px; }

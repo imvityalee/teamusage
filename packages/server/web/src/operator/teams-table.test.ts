@@ -81,7 +81,6 @@ describe("the worst case", () => {
 describe("no team, and one", () => {
   test("no team shows the sentence and no search box, header, rows or pager", () => {
     const m = mountTable([]);
-    expect(m.$("#teams-empty").hidden).toBe(false);
     expect(m.$("#teams-empty").textContent).toBe("No team has been created yet.");
     expect(m.$(".search").hidden).toBe(true);
     expect(m.all("tbody tr")).toEqual([]);
@@ -91,7 +90,7 @@ describe("no team, and one", () => {
   test("one team shows one row and the range 1–1 of 1, without the page-size select", () => {
     const m = mountTable([team(1)]);
     expect(m.all("tbody tr")).toHaveLength(1);
-    expect(m.$("#teams-empty").hidden).toBe(true);
+    expect(m.$("#teams-empty").textContent).toBe("");
     expect(m.$(".pager-range").textContent).toBe("1–1 of 1");
     expect(m.$(".pager-size").hidden).toBe(true);
     expect(m.$(".pager-steps").hidden).toBe(true);
@@ -140,10 +139,10 @@ describe("Not syncing", () => {
     expect(byName("Team 3").querySelector(".badge")).toBeNull();
   });
 
-  test("a team with no machine has no pill, whatever its last sync", () => {
-    const m = mountTable([team(1, { machines: 0, lastSyncAt: null }), team(2, { machines: 0, lastSyncAt: noon("2025-01-01") })]);
-    expect(pills(m)).toEqual([null, null]);
-    expect(m.all(".sync-cell").map((td) => td.textContent)).toEqual(["Jan 1, 2025", "Never"]);
+  test("a team with no machine has no last sync and no pill", () => {
+    const m = mountTable([team(1, { machines: 0, lastSyncAt: null })]);
+    expect(pills(m)).toEqual([null]);
+    expect(m.all(".sync-cell").map((td) => td.textContent)).toEqual(["Never"]);
   });
 
   test("it counts from the day the table was given", () => {
@@ -219,12 +218,30 @@ describe("search", () => {
     const m = mountTable(teams);
     m.type("  nobody ");
     expect(m.names()).toEqual([]);
-    expect(m.$("#teams-empty").hidden).toBe(false);
     expect(m.$("#teams-empty").textContent).toBe("No team matches “nobody”.");
     expect(m.$(".scroll").hidden).toBe(true);
     m.type("acme");
-    expect(m.$("#teams-empty").hidden).toBe(true);
+    expect(m.$("#teams-empty").textContent).toBe("");
     expect(m.$(".scroll").hidden).toBe(false);
+  });
+
+  test("the sentence is said by a live region that is never taken out of the document: the same node before and after, only its text changes", () => {
+    const m = mountTable(teams);
+    const region = m.$("#teams-empty");
+    expect(region.getAttribute("role")).toBe("status");
+    expect(region.hidden).toBe(false);
+    m.type("nobody");
+    expect(m.$("#teams-empty")).toBe(region);
+    expect(region.isConnected).toBe(true);
+    expect(region.hidden).toBe(false);
+    expect(region.textContent).toBe("No team matches “nobody”.");
+    m.type("");
+    expect(m.$("#teams-empty")).toBe(region);
+    expect(region.textContent).toBe("");
+  });
+
+  test("the table is named by the heading the page gives", () => {
+    expect(mountTable(teams).$("table").getAttribute("aria-labelledby")).toBe("teams-title");
   });
 
   test("a query that is markup is shown as text in the sentence", () => {

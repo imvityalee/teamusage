@@ -10,10 +10,13 @@ export const operatorList = (teams: ApiTeam[], maxTeams = 50) => json({ teams, m
 export const notFound = () => json({ error: "not found" }, 404);
 export const signedOutOk = () => new Response(null, { status: 204 });
 
-export function boot(lang: "en" | "ru", ...replies: Reply[]): Promise<Page> {
+export const boot = (lang: "en" | "ru", ...replies: Reply[]): Promise<Page> => bootAt("", lang, ...replies);
+
+/** `/operator` with `suffix` (a query) after it. */
+export function bootAt(suffix: string, lang: "en" | "ru", ...replies: Reply[]): Promise<Page> {
   return bootPage(
     {
-      url: "/operator",
+      url: `/operator${suffix}`,
       html: "operator.html",
       load: () => import("./main.js"),
       prepare(win) {

@@ -2,7 +2,7 @@ import { afterEach, describe, expect, test, vi } from "vitest";
 import { json, nobody, user, member, type Page } from "../site/page.fixture.js";
 import { noon } from "../site/noon.fixture.js";
 import { worstCase } from "../site/worst-case.fixture.js";
-import { boot, notFound, operatorList, signedOutOk } from "./page.fixture.js";
+import { boot, bootAt, notFound, operatorList, signedOutOk } from "./page.fixture.js";
 import { strings } from "./strings.js";
 import { team, teamsOf, worstTeam } from "./teams.fixture.js";
 
@@ -58,6 +58,46 @@ describe("who is asking", () => {
   });
 });
 
+describe("a sign-in that did not finish", () => {
+  test("?error=signin is said in the sign-in panel by a notice that is an alert, and is taken off the address", async () => {
+    page = await bootAt("?error=signin", "en", nobody());
+    expect(page.shownViews()).toEqual(["signedOut"]);
+    const notice = page.$("#signin-notice");
+    expect(notice.hidden).toBe(false);
+    expect(notice.textContent).toBe("Sign-in did not finish. Try again.");
+    expect(notice.getAttribute("role")).toBe("alert");
+    expect(page.$("[data-view=signedOut]").contains(notice)).toBe(true);
+    expect(page.win.location.href).toBe("http://localhost:8787/operator");
+  });
+
+  test("without the flag there is no notice", async () => {
+    page = await boot("en", nobody());
+    expect(page.$("#signin-notice").hidden).toBe(true);
+  });
+
+  test("a person who is signed in is not shown it, and the flag still leaves the address", async () => {
+    page = await bootAt("?error=signin", "en", user([], LOGIN), operatorList([team(1)]));
+    expect(page.shownViews()).toEqual(["list"]);
+    expect(page.$("#signin-notice").hidden).toBe(true);
+    expect(page.win.location.href).toBe("http://localhost:8787/operator");
+  });
+
+  test("it belongs to the sign-in panel: a failure view does not show it, and the panel brings it back after Try again", async () => {
+    page = await bootAt("?error=signin", "en", json({ error: "x" }, 500), nobody());
+    expect(page.shownViews()).toEqual(["failed"]);
+    expect(page.$("#signin-notice").hidden).toBe(true);
+    page.press("#retry");
+    await page.flush();
+    expect(page.shownViews()).toEqual(["signedOut"]);
+    expect(page.$("#signin-notice").hidden).toBe(false);
+  });
+
+  test("in Russian it is the Russian sentence", async () => {
+    page = await bootAt("?error=signin", "ru", nobody());
+    expect(page.$("#signin-notice").textContent).toBe(strings.ru.signinFailed);
+  });
+});
+
 describe("what goes wrong", () => {
   test.each([
     ["/api/me answers 500", [json({ error: "internal error" }, 500)]],
@@ -107,6 +147,13 @@ describe("what goes wrong", () => {
 });
 
 describe("the list", () => {
+  test("the table is named by the heading of the list", async () => {
+    page = await boot("en", user([], LOGIN), operatorList([team(1)]));
+    const heading = page.$("[data-view=list] h1");
+    expect(heading.id).toBe("teams-title");
+    expect(page.$("table").getAttribute("aria-labelledby")).toBe(heading.id);
+  });
+
   test("it shows the heading, 'n of max', the table and the pager; the page only reads", async () => {
     page = await boot("en", user([], LOGIN), operatorList([team(1), team(2), team(3)], 50));
     expect(page.shownViews()).toEqual(["list"]);
@@ -120,7 +167,6 @@ describe("the list", () => {
 
   test("no team says so, with no table to search", async () => {
     page = await boot("en", user([], LOGIN), operatorList([], 50));
-    expect(page.$("#teams-empty").hidden).toBe(false);
     expect(page.$("#teams-empty").textContent).toBe("No team has been created yet.");
     expect(page.$("#count-line").textContent).toBe("0 of 50");
     expect(rowNames()).toEqual([]);

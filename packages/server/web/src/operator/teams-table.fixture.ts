@@ -29,7 +29,7 @@ export function mountTable(teams: ApiTeam[], lang: Lang = "en"): Mounted {
   const win = new Window();
   const doc = win.document as unknown as Document;
   let current = lang;
-  const table = teamsTable(doc, { today: () => TODAY, lang: () => current });
+  const table = teamsTable(doc, { today: () => TODAY, lang: () => current, labelledBy: "teams-title" });
   doc.body.append(table.element);
   table.show(teams);
   const $ = <E extends HTMLElement = HTMLElement>(sel: string) => table.element.querySelector(sel) as E;

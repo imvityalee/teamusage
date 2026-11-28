@@ -4,7 +4,7 @@ import { paintAccount } from "../site/account.js";
 import { request, type ApiResult } from "../site/http.js";
 import { applyText, languageSwitch } from "../site/i18n.js";
 import { reloadWhenRestored } from "../site/restored.js";
-import { me } from "../site/session.js";
+import { me, signInDidNotFinish } from "../site/session.js";
 import { signOutButton } from "../site/sign-out.js";
 import { showView } from "../site/views.js";
 import { isTeamList, type TeamList } from "./rows.js";
@@ -21,12 +21,17 @@ type View = "loading" | "failed" | "signedOut" | "notOperator" | "list";
 const byId = <E extends HTMLElement>(id: string) => document.getElementById(id) as E;
 const ui = {
   views: Array.from(document.querySelectorAll<HTMLElement>("[data-view]")),
+  signInNotice: byId("signin-notice"),
   failedText: byId("failed-text"),
   operatorLogin: byId("operator-login"),
   countLine: byId("count-line"),
   slot: byId("teams-slot"),
   retry: byId("retry"),
 };
+
+/** The notice of a sign-in that did not finish is read once and then taken out of the address, so a reload does not repeat it. */
+const signInFailed = signInDidNotFinish(location.search);
+if (location.search !== "") history.replaceState(null, "", location.pathname + location.hash);
 
 let lang: Lang = languageSwitch(document, (next) => {
   lang = next;
@@ -40,13 +45,14 @@ let counts: { count: number; max: number } | null = null;
 /** The status of a refusal the page has no sentence for; null for a server that could not be reached. */
 let refusedStatus: number | null = null;
 
-const table = teamsTable(document, { today: () => localIsoDate(new Date()), lang: () => lang });
+const table = teamsTable(document, { today: () => localIsoDate(new Date()), lang: () => lang, labelledBy: "teams-title" });
 ui.slot.append(table.element);
 const signOut = signOutButton(document, () => t(lang, "signOutFailed"), forget);
 
 function paint(): void {
   applyText(document, strings, lang, "title");
   showView(ui.views, view);
+  ui.signInNotice.hidden = !(signInFailed && view === "signedOut");
   paintAccount(document, login);
   const format = new Intl.NumberFormat(locale(lang)).format;
   ui.operatorLogin.textContent = login === null ? "" : t(lang, "notOperatorText", { login });

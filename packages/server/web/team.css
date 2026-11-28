@@ -72,7 +72,6 @@
 .members-table .sync-cell { white-space: nowrap; }
 .member-name { font-weight: 600; overflow-wrap: anywhere; }
 .member-email { color: var(--muted); font-size: 13px; overflow-wrap: anywhere; }
-.sync-cell .badge { padding: 3px 8px; border-radius: 8px; }
 /* The tick box: a 44 px target around a 20 px box */
 .tick-box { display: flex; align-items: center; justify-content: center; width: 44px; height: 44px; cursor: pointer; -webkit-user-select: none; user-select: none; }
 .tick-box input { flex-shrink: 0; width: 20px; height: 20px; margin: 0; accent-color: var(--text); }
