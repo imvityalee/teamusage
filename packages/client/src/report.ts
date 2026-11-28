@@ -1,7 +1,7 @@
 import { isIsoDate, localIsoDate, presetRange } from "@teamusage/shared";
 import { ApiError, fetchStats } from "./api.js";
 import { assertTokenBound, loadConfig } from "./config.js";
-import { SyncError } from "./errors.js";
+import { SyncError, UserError } from "./errors.js";
 import { clean } from "./text.js";
 
 // The usage report behind `teamusage stats` and the MCP tools get_my_usage and get_team_usage.
@@ -11,6 +11,15 @@ export type Range = (typeof RANGES)[number];
 const DAYS: Record<Range, 30 | 90 | 180> = { "1m": 30, "3m": 90, "6m": 180 };
 
 export const COST_NOTE = "Cost is an estimate from public API prices, not what a subscription plan charges.";
+
+export const TEAM_NUMBERS_LIMITED = "this team's dashboard is limited to its admins; your own numbers are still shown";
+
+/** The server refused the team's numbers to a member: the team's dashboard is limited to its admins. */
+export class TeamNumbersLimited extends UserError {
+  constructor() {
+    super(TEAM_NUMBERS_LIMITED);
+  }
+}
 
 export interface MemberUsage {
   name: string;
@@ -92,11 +101,19 @@ export function readReport(raw: unknown): UsageReport {
   };
 }
 
-/** The report for a range, the member's own or the team's; refuses (sending nothing) without a token bound to this server and email. */
+/**
+ * The report for a range, the member's own or the team's; refuses (sending nothing) without a token bound to this
+ * server and email. A 403 on the team's numbers is `TeamNumbersLimited`.
+ */
 export async function loadReport(member: "me" | undefined, range: Range, deps: ReportDeps): Promise<UsageReport> {
   const cfg = deps.loadConfig(deps.env);
   if (!cfg || !cfg.token) throw new SyncError("notSetUp");
   assertTokenBound(cfg);
   const { from, to } = presetRange(DAYS[range], deps.today());
-  return readReport(await deps.fetchStats(cfg.serverUrl, cfg.token, member ? { from, to, member } : { from, to }));
+  try {
+    return readReport(await deps.fetchStats(cfg.serverUrl, cfg.token, member ? { from, to, member } : { from, to }));
+  } catch (error) {
+    if (!member && error instanceof ApiError && error.status === 403) throw new TeamNumbersLimited();
+    throw error;
+  }
 }

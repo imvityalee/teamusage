@@ -151,43 +151,6 @@ test("setup against a loopback http server prints no warning", async () => {
   expect(printed(err)).not.toContain("unencrypted");
 });
 
-test("stats prints the member's models and a team total, with separators and two decimals", async () => {
-  const d = deps();
-  expect(await main(["setup", "--server", srv.url, "--invite", INVITE, "--name", "Ann", "--email", "ann@example.com"], d)).toBe(0);
-  srv.db.prepare("update usage set total = 1234567, cost_usd = 12.3").run();
-  out.mockClear();
-  expect(await main(["stats", "--range", "3m"], d)).toBe(0);
-  const text = printed(out);
-  expect(text).toContain("Agent");
-  expect(text).toMatch(/claude\s+m\s+1,234,567\s+12\.30/);
-  expect(text).toContain("Team total: 1,234,567 tokens, 12.30 USD");
-  expect(text).toContain("Cost is an estimate from public API prices");
-  expect(text).not.toContain("SECRET");
-});
-
-test("stats rejects a bad range and an unconfigured machine without sending anything", async () => {
-  const d = deps({ TEAMUSAGE_SERVER_URL: "", TEAMUSAGE_NAME: "", TEAMUSAGE_EMAIL: "" });
-  expect(await main(["stats", "--range", "2m"], d)).toBe(2);
-  expect(await main(["stats"], d)).toBe(1);
-  expect(printed(err)).toContain("teamusage setup");
-  expect(fetchSpy).not.toHaveBeenCalled();
-});
-
-test("stats refuses a response whose dates carry an escape sequence, printing only the fixed error", async () => {
-  const d = deps();
-  expect(await main(["setup", "--server", srv.url, "--invite", INVITE, "--name", "Ann", "--email", "ann@example.com"], d)).toBe(0);
-  out.mockClear();
-  fetchSpy.mockImplementation(async () =>
-    new Response(JSON.stringify({ from: "\u001b[2J2026-01-01", to: "2026-11-18", totals: { tokens: 1, costUsd: 1 }, models: [] }), { status: 200 }),
-  );
-  expect(await main(["stats"], d)).toBe(1);
-  expect(printed(out)).toBe("");
-  expect(printed(err)).toContain("the server sent an unexpected response");
-  expect(printed(err)).not.toContain("\u001b");
-  fetchSpy.mockImplementation(async () => new Response(JSON.stringify({ models: 5 }), { status: 200 }));
-  expect(await main(["stats"], d)).toBe(1);
-});
-
 const SETUP = () => ["setup", "--server", srv.url, "--invite", INVITE, "--name", "Ann", "--email", "ann@example.com"];
 const okRun = async () => ({ code: 0, stdout: "", stderr: "" });
 const sched = () => {

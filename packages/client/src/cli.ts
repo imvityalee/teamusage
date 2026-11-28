@@ -10,7 +10,7 @@ import { codexDeps, registerCodex, type CodexDeps } from "./codex.js";
 import { insecureHttpAllowedByEnv, isInsecureRemoteHttp, loadConfig, type Config } from "./config.js";
 import { errorMessage, UsageError } from "./errors.js";
 import { startMcp } from "./mcp.js";
-import { COST_NOTE, loadReport, RANGES, reportDefaults, type Range } from "./report.js";
+import { runStats } from "./cli-stats.js";
 import { installSchedule, removeSchedule, scheduleStatus, type ScheduleDeps } from "./schedule.js";
 import { getStatus, parseThrottle, readLastAttempt, setup, shouldSkip, sync, writeLastAttempt, type Deps } from "./sync.js";
 
@@ -302,28 +302,6 @@ async function runStatus(args: string[], deps: CliDeps): Promise<number> {
     out(`\n${APP_NAME} is not set up; run \`${APP_NAME} setup\`.\n`);
     return 1;
   }
-  return 0;
-}
-
-const n = (v: number) => Math.round(v).toLocaleString("en-US");
-const usd = (v: number) => v.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
-
-async function runStats(args: string[], deps: Partial<Deps>): Promise<number> {
-  const { values } = parseArgs({ args, options: { range: { type: "string" } }, strict: true, allowPositionals: false });
-  const range = values.range ?? "1m";
-  if (!(RANGES as readonly string[]).includes(range)) {
-    err(`${APP_NAME}: --range must be one of ${RANGES.join(", ")}\n`);
-    return 2;
-  }
-  const d = { ...reportDefaults(), ...deps };
-  const mine = await loadReport("me", range as Range, d);
-  const team = await loadReport(undefined, range as Range, d);
-  const rows = [["Agent", "Model", "Tokens", "Cost (USD)"], ...mine.models.map((m) => [m.agent, m.model, n(m.total), usd(m.costUsd)])];
-  const widths = rows[0]!.map((_, i) => Math.max(...rows.map((r) => r[i]!.length)));
-  const line = (r: string[]) =>
-    r.map((c, i) => (i < 2 ? c.padEnd(widths[i]!) : c.padStart(widths[i]!))).join("  ").trimEnd();
-  out(`Your usage, ${mine.from} to ${mine.to}\n${rows.map(line).join("\n")}\n`);
-  out(`Team total: ${n(team.totals.tokens)} tokens, ${usd(team.totals.costUsd)} USD\n${COST_NOTE}\n`);
   return 0;
 }
 
