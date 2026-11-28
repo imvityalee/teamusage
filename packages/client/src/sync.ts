@@ -20,6 +20,7 @@ import {
   type Config,
 } from "./config.js";
 import { errorMessage, SyncError } from "./errors.js";
+import { clearInvitePause, registerWithSavedInvite } from "./invite-pause.js";
 import { clearCodexNotice, isSetupProblem, writeCodexNotice } from "./notice.js";
 import { leftOutMessage } from "./usage-window.js";
 import { planUpload, type UploadPlan } from "./upload-plan.js";
@@ -217,8 +218,8 @@ function lazyIdentity(cfg: Config): () => Identity {
  * Registers and saves the new token, bound to this server and email. `forgetHistory` also clears the saved sync state:
  * after a 401 the server may have lost this machine's history, and if the resend fails the next sync sends it all.
  */
-async function registerAndSave(cfg: Config, inviteCode: string, identity: Identity, forgetHistory: boolean): Promise<string> {
-  const { token } = await register(cfg.serverUrl, { inviteCode, ...identity });
+async function registerAndSave(cfg: Config, inviteCode: string, identity: Identity, forgetHistory: boolean, now: Date): Promise<string> {
+  const { token } = await registerWithSavedInvite(cfg.serverUrl, { inviteCode, ...identity }, now);
   updateConfigFile({
     token,
     tokenServerUrl: cfg.serverUrl,
@@ -249,15 +250,9 @@ async function reregisterAndResend(
   identity: Identity,
   fullPlan: () => Promise<UploadPlan>,
   paced: Pacing,
+  now: Date,
 ): Promise<{ plan: UploadPlan; counts: Counts }> {
-  let token: string;
-  try {
-    token = await registerAndSave(cfg, inviteCode, identity, true);
-  } catch (e) {
-    // The saved invite is refused (the server answers 403): a setup problem, not a network one.
-    if (e instanceof ApiError && e.status === 403) throw new SyncError("inviteRefused");
-    throw e;
-  }
+  const token = await registerAndSave(cfg, inviteCode, identity, true, now);
   const plan = await fullPlan();
   try {
     return { plan, counts: await uploadPasses(cfg.serverUrl, token, plan.passes, paced) };
@@ -287,7 +282,7 @@ async function collectAndUpload(deps: Deps, cfg: Config, opts: SyncOptions): Pro
   let token = cfg.token;
   if (!token) {
     if (!inviteCode) throw new SyncError("noToken");
-    token = await registerAndSave(cfg, inviteCode, identity(), false);
+    token = await registerAndSave(cfg, inviteCode, identity(), false, deps.now());
   }
 
   const paced = pacing(deps, opts);
@@ -298,7 +293,7 @@ async function collectAndUpload(deps: Deps, cfg: Config, opts: SyncOptions): Pro
     if (!isUnauthorized(e)) throw e;
     if (!inviteCode) throw new SyncError("tokenRejected");
     const fullPlan = since === undefined ? async () => plan : () => planUpload(deps, labels, undefined, opts);
-    sent = await reregisterAndResend(cfg, inviteCode, identity(), fullPlan, paced);
+    sent = await reregisterAndResend(cfg, inviteCode, identity(), fullPlan, paced, deps.now());
   }
   const result: SyncResult = { ...sent.plan.summary, ...sent.counts };
 
@@ -368,6 +363,7 @@ export async function setup(
   const m = currentMachineId(email, readConfigFile()?.fallbackMachineId);
   const fallbackMachineId = m.fromOs ? undefined : m.seed;
   const { token } = await register(serverUrl, { inviteCode, name, email, machineId: m.id, machineLabel: machineLabel() });
+  clearInvitePause();
   saveConfig({
     serverUrl,
     name,

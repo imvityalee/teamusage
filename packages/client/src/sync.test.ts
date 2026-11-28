@@ -329,7 +329,7 @@ describe("quiet", () => {
   test("a wrong invite code never appears in errors or the log", async () => {
     const env = envFor(srv.url, { TEAMUSAGE_INVITE_CODE: "WRONG-invite-c0de" });
     const e = await sync({ deps: deps({ env }) }).catch((x: unknown) => x);
-    expect(String(e)).toMatch(/403/);
+    expect(String(e)).toMatch(/refused the invite code/);
     expect(String(e)).not.toContain("WRONG-invite-c0de");
     await sync({ quiet: true, deps: deps({ env }) });
     expect(readFileSync(syncLog(), "utf8")).not.toContain("WRONG-invite-c0de");
@@ -827,7 +827,7 @@ describe("codex notice", () => {
     await sync({ quiet: true, deps: hook({}) });
     expect(notice()).toContain("the server refused the invite code; run `teamusage setup`");
     expect(notice()).not.toContain("WRONG-invite-c0de");
-    await expect(sync({ deps: hook({}) })).rejects.toThrow(/refused the invite code/);
+    await expect(sync({ deps: hook({}) })).rejects.toThrow(/refused less than an hour ago/);
   });
 
   test("a non-quiet run with a failing notice write still rejects with the original error", async () => {

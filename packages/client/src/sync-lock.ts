@@ -57,7 +57,11 @@ function refreshLock(): void {
   }
 }
 
-/** Waits `ms` with `sleep`, the lock's time set to now before and after, so during a wait the lock is never older than the wait. */
+/**
+ * Waits `ms` with `sleep`, holding the lock.
+ * The refresh before the wait keeps the lock from being older than the wait while it lasts.
+ * The refresh after it makes the lock fresh again on a machine that was suspended during the wait (a laptop's lid closed) and woke with an hours-old one, before more is sent.
+ */
 export async function sleepHoldingLock(sleep: (ms: number) => Promise<void>, ms: number): Promise<void> {
   refreshLock();
   await sleep(ms);
