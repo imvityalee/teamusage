@@ -134,12 +134,16 @@ describe("a hosted buildServer", () => {
     expect(snapshot(dir)).toEqual(before);
   });
 
-  test("logs exactly the listening line and where people sign in, with no secret and no code", () => {
+  test("logs exactly the listening line, where people sign in and that nobody may open the operator page, with no secret and no code", () => {
     const config = hosted(tempDataDir());
     const s = buildServer(config, { github: github() });
     try {
       const lines = startupLines(config, s, 8787);
-      expect(lines).toEqual(["teamusage listening on http://127.0.0.1:8787", `hosted mode: people sign in at ${PUBLIC_URL}/auth/github/start`]);
+      expect(lines).toEqual([
+        "teamusage listening on http://127.0.0.1:8787",
+        `hosted mode: people sign in at ${PUBLIC_URL}/auth/github/start`,
+        "operator page: nobody may open it (TEAMUSAGE_OPERATOR_GITHUB_IDS is not set)",
+      ]);
       for (const secret of [SECRET, KEY.toString("base64"), KEY.toString("hex")]) expect(lines.join("\n")).not.toContain(secret);
     } finally {
       s.close();

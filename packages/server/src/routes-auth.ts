@@ -14,7 +14,7 @@ const OAUTH_PATH = "/auth/github";
 const OAUTH_MAX_AGE_S = 600;
 
 /** The pages a sign-in lands on; the only places the callback sends a browser. */
-const LANDINGS = { teams: "/teams", invite: "/invite" } as const;
+const LANDINGS = { teams: "/teams", invite: "/invite", operator: "/operator" } as const;
 type Landing = keyof typeof LANDINGS;
 
 /** `value` when it names a landing; otherwise `teams`. */

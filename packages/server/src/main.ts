@@ -105,10 +105,16 @@ type BuildOptions = {
 
 /** The API of a hosted server: people sign in with GitHub and create teams, each with its own code, within its limits. */
 function hostedApi(db: Db, hosted: HostedConfig, wiring: Wiring, github: GithubClient | undefined, limits: HostedLimits): Api {
-  const { publicUrl, githubClientId: clientId, githubClientSecret: clientSecret, codeKey, maxTeams } = hosted;
+  const { publicUrl, githubClientId: clientId, githubClientSecret: clientSecret, codeKey, maxTeams, operatorGithubIds } = hosted;
   const api = createApp(db, {
     teamForCode: hostedTeamCodes(db),
-    hosted: { github: github ?? githubClient({ clientId, clientSecret, publicUrl }), publicUrl, codeKey, maxTeams },
+    hosted: {
+      github: github ?? githubClient({ clientId, clientSecret, publicUrl }),
+      publicUrl,
+      codeKey,
+      maxTeams,
+      operators: new Set(operatorGithubIds),
+    },
     limits,
     ...wiring,
   });
@@ -157,11 +163,19 @@ export function buildServer(config: ServerConfig, opts: BuildOptions = {}): Buil
   return { app, db, inviteCode, inviteGenerated, close: () => db.close() };
 }
 
+/** Who may open the operator page: how many ids are set, never the ids. */
+const operatorLine = (ids: number[]): string =>
+  ids.length > 0
+    ? `operator page: /operator opens for the GitHub ids of TEAMUSAGE_OPERATOR_GITHUB_IDS (${ids.length} set)`
+    : "operator page: nobody may open it (TEAMUSAGE_OPERATOR_GITHUB_IDS is not set)";
+
 /** Log lines after listening. The invite code appears only on the start that generated it; a hosted start shows none. */
 export function startupLines(config: ServerConfig, built: BuiltServer, port: number): string[] {
   const lines = [`teamusage listening on http://${config.host}:${port}`];
-  if (config.hosted) lines.push(`hosted mode: people sign in at ${config.hosted.publicUrl}/auth/github/start`);
-  else if (config.demo) lines.push("demo mode: demo data is in memory and nothing is saved");
+  if (config.hosted) {
+    lines.push(`hosted mode: people sign in at ${config.hosted.publicUrl}/auth/github/start`);
+    lines.push(operatorLine(config.hosted.operatorGithubIds));
+  } else if (config.demo) lines.push("demo mode: demo data is in memory and nothing is saved");
   else if (config.inviteCodeFromEnv) lines.push("invite code is set from the environment");
   else if (built.inviteGenerated && built.inviteCode) lines.push(`invite code (shown only now): ${built.inviteCode()}`);
   else lines.push("an invite code is stored; show it with: teamusage-admin show-invite");

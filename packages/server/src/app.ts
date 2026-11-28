@@ -11,6 +11,7 @@ import { dashboardRoutes } from "./routes-dashboard.js";
 import { demoRoutes } from "./routes-demo.js";
 import { machineRoutes } from "./routes-machines.js";
 import { memberSignInRoutes } from "./routes-member-sign-in.js";
+import { operatorRoutes } from "./routes-operator.js";
 import { teamMembersRoutes } from "./routes-team-members.js";
 import { teamRolesRoutes } from "./routes-team-roles.js";
 import { teamSettingsRoutes } from "./routes-team-settings.js";
@@ -100,6 +101,7 @@ export function createApp(db: Db, opts: AppOptions): Hono {
   memberSignInRoutes(app, ctx);
   authRoutes(app, ctx);
   teamRoutes(app, ctx);
+  operatorRoutes(app, ctx);
   teamSettingsRoutes(app, ctx);
   teamMembersRoutes(app, ctx);
   teamRolesRoutes(app, ctx);

@@ -6,6 +6,8 @@ export interface HostedConfig {
   /** 32 bytes; seals team codes. */
   codeKey: Buffer;
   maxTeams: number;
+  /** GitHub user ids that may open the operator page; empty when TEAMUSAGE_OPERATOR_GITHUB_IDS is unset or empty. */
+  operatorGithubIds: number[];
 }
 
 export interface ServerConfig {
@@ -31,6 +33,9 @@ const PUBLIC_URL_MESSAGE = "TEAMUSAGE_PUBLIC_URL must be an https origin such as
 const SELF_HOSTED_URL_MESSAGE = "TEAMUSAGE_PUBLIC_URL must be an origin such as https://usage.example.com, with no path";
 const GITHUB_MESSAGE = "hosted mode needs TEAMUSAGE_GITHUB_CLIENT_ID and TEAMUSAGE_GITHUB_CLIENT_SECRET";
 const CODE_KEY_MESSAGE = "TEAMUSAGE_CODE_KEY must be 32 random bytes in base64 (openssl rand -base64 32)";
+const OPERATOR_IDS_MESSAGE = "TEAMUSAGE_OPERATOR_GITHUB_IDS must be GitHub user ids separated by commas, for example 1234567,7654321";
+const MAX_OPERATORS = 20;
+const GITHUB_ID = /^[1-9]\d{0,15}$/;
 
 function integer(v: string | undefined, def: number, min: number, max: number, message: string): number {
   if (v === undefined || v === "") return def;
@@ -79,6 +84,17 @@ function parseCodeKey(value: string | undefined): Buffer {
   return key;
 }
 
+/** Ids separated by commas, spaces around a comma allowed, at most MAX_OPERATORS; none when unset or empty. */
+function parseOperatorIds(value: string | undefined): number[] {
+  if (value === undefined || value === "") return [];
+  const ids = value.split(/ *, */);
+  // A sixteen-digit id above Number.MAX_SAFE_INTEGER would be read as another id.
+  if (ids.length > MAX_OPERATORS || !ids.every((id) => GITHUB_ID.test(id) && Number.isSafeInteger(Number(id)))) {
+    throw new Error(OPERATOR_IDS_MESSAGE);
+  }
+  return ids.map(Number);
+}
+
 function parseHosted(env: Env): HostedConfig {
   const publicUrl = parsePublicUrl(env.TEAMUSAGE_PUBLIC_URL);
   return {
@@ -87,6 +103,7 @@ function parseHosted(env: Env): HostedConfig {
     githubClientSecret: parseGithubSetting(env.TEAMUSAGE_GITHUB_CLIENT_SECRET),
     codeKey: parseCodeKey(env.TEAMUSAGE_CODE_KEY),
     maxTeams: integer(env.TEAMUSAGE_MAX_TEAMS, 200, 1, 100000, "TEAMUSAGE_MAX_TEAMS must be an integer from 1 to 100000"),
+    operatorGithubIds: parseOperatorIds(env.TEAMUSAGE_OPERATOR_GITHUB_IDS),
   };
 }
 

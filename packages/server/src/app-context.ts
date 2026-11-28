@@ -30,7 +30,14 @@ export type AppOptions = {
     usageDaysKept: number;
   };
   /** Hosted mode: users sign in with GitHub and teams are created by them. Absent on a self-hosted server. */
-  hosted?: { github: GithubClient; publicUrl: string; codeKey: Buffer; maxTeams: number };
+  hosted?: {
+    github: GithubClient;
+    publicUrl: string;
+    codeKey: Buffer;
+    maxTeams: number;
+    /** GitHub user ids of the service's operators. */
+    operators: ReadonlySet<number>;
+  };
   /** A self-hosted server's own origin, when it knows it: signing in with the code and opening a member's link are then accepted only from pages at this origin. */
   signInOrigin?: string;
   /** How a long removal is paced: usage rows a slice, and the pause between slices that lets other requests in. Defaults: REMOVAL_SLICE_ROWS and one turn of the event loop (`setImmediate`). */

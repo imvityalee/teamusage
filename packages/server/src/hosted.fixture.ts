@@ -56,11 +56,13 @@ export function grantRole(db: Db, teamId: number, user: Person, role: Role): voi
 
 /**
  * What a test may give a hosted app; `limits` may be made from the database the app opens, `users` replaces the
- * GitHub users its fake GitHub knows, `db` is an existing database to open the app on and `codeKey` replaces the code key.
+ * GitHub users its fake GitHub knows, `db` is an existing database to open the app on, `codeKey` replaces the code key
+ * and `operators` are the GitHub ids of the service's operators (none unless given).
  */
 export type HostedAppOptions = Pick<AppOptions, "clientKey" | "logError" | "now" | "stopwatch" | "removal"> & {
   limits?: AppOptions["limits"] | ((db: Db) => AppOptions["limits"]);
   maxTeams?: number;
+  operators?: ReadonlySet<number>;
   users?: Record<string, GithubUser>;
   db?: Db;
   codeKey?: Buffer;
@@ -78,7 +80,7 @@ export function hostedApp(o: HostedAppOptions = {}) {
     now: o.now,
     stopwatch: o.stopwatch,
     removal: o.removal,
-    hosted: { github, publicUrl: PUBLIC, codeKey: o.codeKey ?? KEY, maxTeams: o.maxTeams ?? 200 },
+    hosted: { github, publicUrl: PUBLIC, codeKey: o.codeKey ?? KEY, maxTeams: o.maxTeams ?? 200, operators: o.operators ?? new Set() },
   });
   return { db, app, github };
 }
