@@ -1,5 +1,4 @@
-import { mkdtempSync, readFileSync, rmSync, statSync, writeFileSync, mkdirSync, existsSync, utimesSync } from "node:fs";
-import { tmpdir } from "node:os";
+import { readFileSync, statSync, writeFileSync, mkdirSync, existsSync, utimesSync } from "node:fs";
 import path from "node:path";
 import { afterEach, beforeEach, describe, expect, test, vi, type MockInstance } from "vitest";
 import type { UsageRecord } from "@teamusage/shared";
@@ -11,6 +10,7 @@ import { clientVersion } from "./version.js";
 import { noticePath, writeCodexNotice } from "./notice.js";
 import { getStatus, setup, sync, syncSince, type Deps } from "./sync.js";
 import { machineId } from "./machine.js";
+import { INVITE, RECORD_KEYS, TOKEN, deps as baseDeps, envFor, makeConfigHome, many, rec, removeConfigHome } from "./sync.fixture.js";
 import { countRows, startServer as start, type TestServer } from "./test-server.js";
 
 const osId = vi.hoisted(() => ({ value: "test-os-id" as string | null }));
@@ -34,34 +34,7 @@ vi.mock("node:fs", async (importOriginal) => {
 });
 
 const realFetch = globalThis.fetch;
-const INVITE = "invite-SECRET-7f3a";
-const TOKEN = "tok-SECRET-91b2";
-const RECORD_KEYS = ["agent", "cacheCreate", "cacheRead", "costUsd", "date", "input", "model", "output", "total", "unpriced"];
-
 const startServer = () => start(INVITE);
-
-const rec = (i: number, over: Partial<UsageRecord> = {}): UsageRecord => ({
-  date: `2026-10-${String((i % 28) + 1).padStart(2, "0")}`,
-  agent: i % 2 ? "codex" : "claude",
-  model: `model-${i}`,
-  input: 1,
-  output: 2,
-  cacheCreate: 3,
-  cacheRead: 4,
-  total: 10,
-  costUsd: 0.01,
-  unpriced: false,
-  ...over,
-});
-const many = (n: number) => Array.from({ length: n }, (_, i) => rec(i));
-
-const envFor = (url: string, over: Record<string, string> = {}): NodeJS.ProcessEnv => ({
-  TEAMUSAGE_SERVER_URL: url,
-  TEAMUSAGE_INVITE_CODE: INVITE,
-  TEAMUSAGE_NAME: "Ann",
-  TEAMUSAGE_EMAIL: "ann@example.com",
-  ...over,
-});
 
 const count = (db: Db, table: string) => countRows(db, table);
 /** The binding setup and every sync write next to a token. */
@@ -76,20 +49,10 @@ let fetchSpy: MockInstance<typeof fetch>;
 const calls = (suffix: string) =>
   fetchSpy.mock.calls.filter(([u]) => String(u).endsWith(suffix)).map(([, init]) => JSON.parse(String(init?.body)));
 
-function deps(over: Partial<Deps> = {}): Partial<Deps> & { log: ReturnType<typeof vi.fn> } {
-  return {
-    collect: vi.fn(async () => many(3)),
-    env: envFor(srv.url),
-    today: () => "2026-11-18",
-    accounts: () => ({ claude: null, codex: null }),
-    log: vi.fn(),
-    ...over,
-  } as Partial<Deps> & { log: ReturnType<typeof vi.fn> };
-}
+const deps = (over: Partial<Deps> = {}) => baseDeps(srv.url, over);
 
 beforeEach(async () => {
-  home = mkdtempSync(path.join(tmpdir(), "teamusage-sync-"));
-  vi.stubEnv("XDG_CONFIG_HOME", home);
+  home = makeConfigHome();
   osId.value = "test-os-id";
   srv = await startServer();
   fetchSpy = vi.spyOn(globalThis, "fetch");
@@ -98,7 +61,7 @@ afterEach(async () => {
   vi.restoreAllMocks();
   vi.unstubAllEnvs();
   await srv.close();
-  rmSync(home, { recursive: true, force: true });
+  removeConfigHome(home);
 });
 
 test("syncSince: undefined → undefined; '2026-11-18' → '2026-11-16'", () => {
@@ -112,7 +75,7 @@ test("first sync registers from env, uploads everything, saves token and lastSuc
   const d = deps();
   const res = await sync({ deps: d });
   expect(d.collect).toHaveBeenCalledWith(undefined);
-  expect(res).toEqual({ days: 3, agents: ["claude", "codex"], records: 3, stored: 3, kept: 0 });
+  expect(res).toEqual({ days: 3, agents: ["claude", "codex"], records: 3, stored: 3, kept: 0, outOfWindow: 0 });
   expect(count(srv.db, "members")).toBe(1);
   expect(count(srv.db, "usage")).toBe(3);
   const file = readFile();
@@ -265,7 +228,7 @@ test("dry run sends nothing and returns the records", async () => {
   const leaky = { ...rec(0), project: "/Users/ann/secret-repo" } as UsageRecord;
   const d = deps({ collect: async () => [leaky, rec(1)] });
   const res = await sync({ dryRun: true, deps: d });
-  expect(res).toEqual({ days: 2, agents: ["claude", "codex"], records: 2, stored: 0, kept: 0 });
+  expect(res).toEqual({ days: 2, agents: ["claude", "codex"], records: 2, stored: 0, kept: 0, outOfWindow: 0 });
   expect(fetchSpy).not.toHaveBeenCalled();
   expect(count(srv.db, "members")).toBe(0);
   expect(count(srv.db, "usage")).toBe(0);
@@ -436,7 +399,7 @@ test("re-registering after a 401 collects all history again before uploading", a
   expect(collect.mock.calls).toEqual([["2026-11-08"], [undefined]]);
   expect(calls("/api/register")).toHaveLength(1);
   expect(calls("/api/usage").at(-1).records).toHaveLength(5);
-  expect(res).toEqual({ days: 5, agents: ["claude", "codex"], records: 5, stored: 5, kept: 0 });
+  expect(res).toEqual({ days: 5, agents: ["claude", "codex"], records: 5, stored: 5, kept: 0, outOfWindow: 0 });
   expect(count(srv.db, "usage")).toBe(5);
   expect(readFile().lastSuccessfulSync).toBe("2026-11-18");
 });

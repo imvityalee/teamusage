@@ -11,10 +11,22 @@ const MAX_BODY_BYTES = 5 * 1024 * 1024;
  */
 export class ApiError extends UserError {
   readonly status: number;
-  constructor(status: number, message: string) {
+  /** Seconds the server asked to wait (`Retry-After`), a whole number from 1 to 86,400; undefined when it sent none or anything else. */
+  readonly retryAfterSeconds: number | undefined;
+  constructor(status: number, message: string, retryAfterSeconds?: number) {
     super(message);
     this.status = status;
+    this.retryAfterSeconds = retryAfterSeconds;
   }
+}
+
+const MAX_RETRY_AFTER_SECONDS = 86_400;
+
+function retryAfterSeconds(res: Response): number | undefined {
+  const header = res.headers.get("retry-after");
+  if (header === null || !/^\d+$/.test(header)) return undefined;
+  const seconds = Number(header);
+  return seconds >= 1 && seconds <= MAX_RETRY_AFTER_SECONDS ? seconds : undefined;
 }
 
 export interface RegisterBody {
@@ -71,7 +83,7 @@ async function request(url: string, init: RequestInit): Promise<unknown> {
   }
   if (!res.ok) {
     const err = await serverError(res);
-    throw new ApiError(res.status, `server responded ${res.status}${err ? `: ${err}` : ""}`);
+    throw new ApiError(res.status, `server responded ${res.status}${err ? `: ${err}` : ""}`, retryAfterSeconds(res));
   }
   const text = await readCapped(res); // too large -> its own fixed error
   try {

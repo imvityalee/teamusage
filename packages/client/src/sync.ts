@@ -22,12 +22,16 @@ import {
 } from "./config.js";
 import { errorMessage, SyncError } from "./errors.js";
 import { clearCodexNotice, isSetupProblem, writeCodexNotice } from "./notice.js";
+import { leftOutMessage } from "./usage-window.js";
+import { planUpload, type UploadPlan } from "./upload-plan.js";
 import { machineId, machineLabel, readOsId } from "./machine.js";
 
 export interface Deps {
   collect: typeof collect;
   env: NodeJS.ProcessEnv;
   today: () => string; // local YYYY-MM-DD
+  /** The app's clock: the server accepts usage dates up to tomorrow in UTC of this moment. */
+  now: () => Date;
   /** The current Claude and Codex logins, read once per sync; never throws (see readLogins). */
   accounts: () => Logins;
   log: (line: string) => void;
@@ -39,6 +43,8 @@ export interface SyncResult {
   records: number;
   stored: number;
   kept: number;
+  /** Records left out because their date is outside what the server accepts; 0 in a normal sync. */
+  outOfWindow: number;
   /** True when another sync held the lock, so nothing was collected or sent. */
   skipped?: boolean;
 }
@@ -95,6 +101,7 @@ export const syncDefaults = (): Deps => ({
   collect,
   env: process.env,
   today: () => localIsoDate(),
+  now: () => new Date(),
   accounts: () => readLogins(),
   log: (line) => process.stdout.write(`${line}\n`),
 });
@@ -102,12 +109,6 @@ export const syncDefaults = (): Deps => ({
 /** undefined = all history; otherwise two calendar days before the last successful sync. */
 export function syncSince(lastSuccessfulSync: string | undefined): string | undefined {
   return lastSuccessfulSync === undefined ? undefined : addDays(lastSuccessfulSync, -2);
-}
-
-/** Copies exactly the UsageRecord fields, so nothing else collect() returned can reach the server. */
-function onlyRecordFields(r: UsageRecord): UsageRecord {
-  const { date, agent, model, input, output, cacheCreate, cacheRead, total, costUsd, unpriced } = r;
-  return { date, agent, model, input, output, cacheCreate, cacheRead, total, costUsd, unpriced };
 }
 
 /**
@@ -140,11 +141,9 @@ function appendSyncLog(message: string): void {
   }
 }
 
-/** What a sync collected; SyncResult adds what the server did with it. */
-type Collected = Pick<SyncResult, "days" | "agents" | "records">;
 type Counts = Pick<SyncResult, "stored" | "kept">;
 
-const empty = (): SyncResult => ({ days: 0, agents: [], records: 0, stored: 0, kept: 0 });
+const empty = (): SyncResult => ({ days: 0, agents: [], records: 0, stored: 0, kept: 0, outOfWindow: 0 });
 
 /**
  * Single-flight: a `wx`-created lock file in the config directory. Returns a release function, or null when
@@ -222,41 +221,6 @@ async function run(deps: Deps, opts: SyncOptions): Promise<SyncResult> {
   } finally {
     release();
   }
-}
-
-/** The record lists to upload, in order, and what they hold. */
-interface UploadPlan {
-  passes: UsageRecord[][];
-  summary: Collected;
-}
-
-const summarize = (records: UsageRecord[]): Collected => ({
-  days: new Set(records.map((r) => r.date)).size,
-  agents: [...new Set(records.map((r) => r.agent))].sort(),
-  records: records.length,
-});
-
-/**
- * Collects and labels what to upload. A plain sync is one pass from `since`. With --label-history a normal pass goes
- * first (labels only today and yesterday, as a plain sync does), so the totals on the server are already equal when the
- * history pass (all history, every day labelled) arrives: it can then only fill labels and plans that are missing,
- * never replace one. A dry run shows only the history pass.
- */
-async function planUpload(
-  deps: Deps,
-  labels: { logins: Logins; today: string },
-  since: string | undefined,
-  opts: Pick<SyncOptions, "history" | "dryRun">,
-): Promise<UploadPlan> {
-  const pass = async (from: string | undefined, labelAll: boolean) =>
-    labelRecords((await deps.collect(from)).map(onlyRecordFields), labels.logins, labels.today, { history: labelAll });
-  if (!opts.history) {
-    const plain = await pass(since, false);
-    return { passes: [plain], summary: summarize(plain) };
-  }
-  const all = await pass(undefined, true);
-  const passes = opts.dryRun ? [all] : [await pass(since, false), all];
-  return { passes, summary: summarize(all) };
 }
 
 /** Sends every pass in order, in chunks of CHUNK records, and adds up the server's counts. */
@@ -348,6 +312,7 @@ async function collectAndUpload(deps: Deps, cfg: Config, opts: SyncOptions): Pro
   const labels = { logins: deps.accounts(), today };
   const plan = await planUpload(deps, labels, since, opts);
   if (opts.history && !opts.quiet) logHistoryLabels(deps.log, plan.summary.agents, labels.logins);
+  if (plan.summary.outOfWindow > 0 && !opts.quiet) deps.log(leftOutMessage(plan.summary.outOfWindow));
   const identity = lazyIdentity(cfg);
   if (opts.dryRun) {
     if (!opts.quiet) printDryRun(deps.log, plan.passes[0] ?? [], identity());
