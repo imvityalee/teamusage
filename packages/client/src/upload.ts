@@ -16,11 +16,13 @@ export interface Pacing {
   sleep: (ms: number) => Promise<void>;
   /** Told before each wait, with the seconds. */
   onWait: (seconds: number) => void;
+  /** The waits this sync has made: one object for the whole sync, shared by every call of uploadPasses in it. */
+  waits: { made: number };
 }
 
 /** The seconds the server asked to wait when waiting them out is allowed; undefined when the refusal is final. */
-function secondsToWait(refusal: unknown, pacing: Pacing, waitsSoFar: number): number | undefined {
-  if (!pacing.patient || waitsSoFar >= MAX_WAITS) return undefined;
+function secondsToWait(refusal: unknown, pacing: Pacing): number | undefined {
+  if (!pacing.patient || pacing.waits.made >= MAX_WAITS) return undefined;
   if (!(refusal instanceof ApiError) || refusal.status !== 429) return undefined;
   const seconds = refusal.retryAfterSeconds;
   return seconds !== undefined && seconds <= MAX_WAIT_SECONDS ? seconds : undefined;
@@ -29,18 +31,18 @@ function secondsToWait(refusal: unknown, pacing: Pacing, waitsSoFar: number): nu
 /**
  * Sends every pass in order, in chunks of CHUNK records, and adds up the server's counts. When the server answers 429
  * with a Retry-After of at most MAX_WAIT_SECONDS and `pacing.patient`, waits that long and one second more and sends
- * the same chunk again, at most MAX_WAITS times in all; any other refusal, and the one after the last wait, is thrown.
+ * the same chunk again, at most MAX_WAITS times in the whole sync (`pacing.waits` counts them over every call); any
+ * other refusal, and the one after the last wait, is thrown.
  */
 export async function uploadPasses(serverUrl: string, token: string, passes: UsageRecord[][], pacing: Pacing): Promise<Counts> {
-  let waits = 0;
   const send = async (chunk: UsageRecord[]): Promise<Counts> => {
     for (;;) {
       try {
         return await upload(serverUrl, token, chunk);
       } catch (e) {
-        const seconds = secondsToWait(e, pacing, waits);
+        const seconds = secondsToWait(e, pacing);
         if (seconds === undefined) throw e;
-        waits++;
+        pacing.waits.made++;
         pacing.onWait(seconds);
         await pacing.sleep((seconds + 1) * 1000);
       }

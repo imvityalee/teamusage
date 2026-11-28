@@ -1,10 +1,10 @@
 import { readFileSync, statSync, utimesSync } from "node:fs";
-import path from "node:path";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import { HOSTED_CAPS } from "../../server/src/team-limits.js";
 import { configPath, type Config } from "./config.js";
 import { handleTool, resetSyncThrottle } from "./mcp.js";
 import { deps as baseDeps, INVITE, makeConfigHome, many, removeConfigHome, type DepsOverride } from "./sync.fixture.js";
+import { lockPath } from "./sync-lock.js";
 import { sync, type SyncResult } from "./sync.js";
 import { countRows, startLimitedServer, type TestServer } from "./test-server.js";
 
@@ -23,7 +23,6 @@ const serverClock = () => clock;
 const deps = (over: DepsOverride = {}) => baseDeps(srv.url, over);
 const count = (table: string) => countRows(srv.db, table);
 const readFile = (): Config => JSON.parse(readFileSync(configPath(), "utf8"));
-const lockFile = () => path.join(path.dirname(configPath()), "sync.lock");
 
 beforeEach(async () => {
   home = makeConfigHome();
@@ -88,6 +87,26 @@ test("sync_usage over MCP does not wait", async () => {
   expect(count("usage")).toBe(1000);
 });
 
+test("a sync whose collection took nine minutes keeps its lock through its first wait", async () => {
+  let secondSync: SyncResult | undefined;
+  const collect = async () => {
+    // The lock's age is measured on the real clock (acquireLock reads Date.now()), so the test ages the lock on it too.
+    const nineMinutesAgo = new Date(Date.now() - 9 * 60 * 1000);
+    utimesSync(lockPath(), nineMinutesAgo, nineMinutesAgo);
+    return many(1700);
+  };
+  const sleep = vi.fn(async (ms: number) => {
+    clock += ms;
+    // This wait passes no real time, so the time it would take is shown by moving the lock's time back by it.
+    const mtime = statSync(lockPath()).mtimeMs - ms;
+    utimesSync(lockPath(), mtime / 1000, mtime / 1000);
+    secondSync = await sync({ deps: deps({ sleep: advanceClock }) });
+  });
+  expect(await sync({ deps: deps({ collect, sleep }) })).toMatchObject({ stored: 1700 });
+  expect(sleep).toHaveBeenCalledTimes(1);
+  expect(secondSync).toMatchObject({ skipped: true });
+});
+
 test("while a sync waits a second sync is skipped, because each wait sets the lock's time to now", async () => {
   // 2,500 records: five requests, two a minute, so two waits. The second sync starts during the second wait.
   let atSecondWait = () => {};
@@ -98,11 +117,12 @@ test("while a sync waits a second sync is skipped, because each wait sets the lo
   const sleep = vi.fn(async (ms: number) => {
     clock += ms;
     if (sleep.mock.calls.length === 1) {
+      // The lock's age is measured on the real clock (acquireLock reads Date.now()), so the test ages the lock on it too.
       const longAgo = new Date(Date.now() - 11 * 60 * 1000);   // as if this wait had lasted eleven minutes
-      utimesSync(lockFile(), longAgo, longAgo);
+      utimesSync(lockPath(), longAgo, longAgo);
       return;
     }
-    lockAgeAtSecondWait = Date.now() - statSync(lockFile()).mtimeMs;
+    lockAgeAtSecondWait = Date.now() - statSync(lockPath()).mtimeMs;
     atSecondWait();
     await firstMayGoOn;
   });

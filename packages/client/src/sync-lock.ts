@@ -6,13 +6,16 @@ import { SyncError } from "./errors.js";
 const LOCK_FILE = "sync.lock";
 const LOCK_STALE_MS = 10 * 60 * 1000;
 
+/** Where the lock file is: in the config directory. */
+export const lockPath = (): string => configFile(LOCK_FILE);
+
 /**
  * Single-flight: a `wx`-created lock file in the config directory. Returns a release function, or null when
  * another sync holds a lock younger than 10 minutes. An older lock is treated as left by a crash and replaced.
  */
 export function acquireLock(): (() => void) | null {
   ensureConfigDir();
-  const file = configFile(LOCK_FILE);
+  const file = lockPath();
   const mine = `${process.pid} ${randomBytes(8).toString("hex")}`;
   for (let attempt = 0; attempt < 3; attempt++) {
     try {
@@ -45,11 +48,18 @@ export function acquireLock(): (() => void) | null {
 }
 
 /** Sets the lock file's time to now, so a sync that is still working is not taken for a crashed one; best effort. */
-export function refreshLock(): void {
+function refreshLock(): void {
   const now = new Date();
   try {
-    utimesSync(configFile(LOCK_FILE), now, now);
+    utimesSync(lockPath(), now, now);
   } catch {
     // no lock file: nothing to keep fresh
   }
+}
+
+/** Waits `ms` with `sleep`, the lock's time set to now before and after, so during a wait the lock is never older than the wait. */
+export async function sleepHoldingLock(sleep: (ms: number) => Promise<void>, ms: number): Promise<void> {
+  refreshLock();
+  await sleep(ms);
+  refreshLock();
 }

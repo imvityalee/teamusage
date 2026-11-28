@@ -24,7 +24,7 @@ import { clearCodexNotice, isSetupProblem, writeCodexNotice } from "./notice.js"
 import { leftOutMessage } from "./usage-window.js";
 import { planUpload, type UploadPlan } from "./upload-plan.js";
 import { CHUNK, uploadPasses, type Counts, type Pacing } from "./upload.js";
-import { acquireLock, refreshLock } from "./sync-lock.js";
+import { acquireLock, sleepHoldingLock } from "./sync-lock.js";
 import { machineId, machineLabel, readOsId } from "./machine.js";
 
 export interface Deps {
@@ -185,13 +185,11 @@ async function run(deps: Deps, opts: SyncOptions): Promise<SyncResult> {
   }
 }
 
-/** How this sync waits on the server: told unless quiet, and the lock's time set to now after each wait. */
+/** How this sync waits on the server: told unless quiet, holding the lock, with one wait budget for the whole sync. */
 const pacing = (deps: Deps, opts: SyncOptions): Pacing => ({
   patient: opts.patient,
-  sleep: async (ms) => {
-    await deps.sleep(ms);
-    refreshLock();
-  },
+  sleep: (ms) => sleepHoldingLock(deps.sleep, ms),
+  waits: { made: 0 },
   onWait: (seconds) => {
     if (!opts.quiet) deps.log(`The server asked to wait ${seconds} s before more is sent; waiting.`);
   },
