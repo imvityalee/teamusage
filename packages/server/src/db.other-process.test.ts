@@ -23,7 +23,7 @@ const DAN = { githubId: 704, login: "dan" };
 const B_EMAIL = "zebulon@example.com";
 
 /** A database file with two hosted teams; B, the one that acts, has one member with one machine, usage and a dashboard link. */
-type World = { file: string; db: Db; app: Hono; teamB: number; machineB: MachineIdentity; linkB: string };
+type World = { file: string; db: Db; app: Hono; teamA: number; teamB: number; machineB: MachineIdentity; linkB: string };
 
 const dirs: string[] = [];
 const dbs: Db[] = [];
@@ -32,17 +32,25 @@ afterEach(() => {
   for (const dir of dirs.splice(0)) rmSync(dir, { recursive: true, force: true });
 });
 
-/** Joins `n` members to team `teamId`, each with one machine numbered from `from`. */
-function joinMembers(db: Db, teamId: number, n: number, from: number): void {
-  for (let i = 0; i < n; i++) {
-    const machineId = machineIdOf(from + i);
-    forTeam(db, teamId, { clock }).registerMachine({ name: `Member ${i}`, email: `m${i}@example.com`, machineId, machineLabel: "mbp" });
-  }
+/** Joins one member to team `teamId` for each machine id, each machine with two usage rows. */
+function joinMembers(db: Db, teamId: number, machineIds: string[]): void {
+  const team = forTeam(db, teamId, { clock });
+  machineIds.forEach((machineId, i) => {
+    const { memberId } = team.registerMachine({ name: `Member ${i}`, email: `m${i}@example.com`, machineId, machineLabel: "mbp" });
+    team.upsertUsage({ memberId, machineId }, recordsOf(2));
+  });
+}
+
+/** What team `teamId` holds: its members, machines and usage rows, counted. */
+function holdings(db: Db, teamId: number): { members: number; machines: number; usage: number } {
+  const count = (table: string) => (db.prepare(`select count(*) as n from ${table} where team_id = ?`).get(teamId) as { n: number }).n;
+  return { members: count("members"), machines: count("machines"), usage: count("usage") };
 }
 
 /**
  * Team A (owner ann, admin eve, three members) and team B (owner bob, one member); so B's id (2), its owner's user id
- * (3), its member's id (4) and its owner's GitHub id (702) differ.
+ * (3), its member's id (4) and its owner's GitHub id (702) differ. One of A's machines has B's machine id, as one computer
+ * in both teams would, so a write that forgot its team would reach A's rows.
  */
 function world(): World {
   const dir = mkdtempSync(join(tmpdir(), "teamusage-other-process-"));
@@ -53,13 +61,13 @@ function world(): World {
   const { app } = hostedApp({ db, now: () => NOW });
   const teamA = hostedTeam(db, ANN, "members").team.id;
   grantRole(db, teamA, EVE, "admin");
-  joinMembers(db, teamA, 3, 0xa0);
-  const teamB = hostedTeam(db, BOB, "members").team.id;
   const machineId = machineIdOf(0xb0);
+  joinMembers(db, teamA, [machineIdOf(0xa0), machineIdOf(0xa1), machineId]);
+  const teamB = hostedTeam(db, BOB, "members").team.id;
   const { memberId } = forTeam(db, teamB, { clock }).registerMachine({ name: "Zebulon Vexworth", email: B_EMAIL, machineId, machineLabel: "zebra" });
   const machineB = { teamId: teamB, memberId, machineId };
   forTeam(db, teamB, { clock }).upsertUsage(machineB, recordsOf(3));
-  return { file, db, app, teamB, machineB, linkB: createDashboardLink(db, machineB, NOW) };
+  return { file, db, app, teamA, teamB, machineB, linkB: createDashboardLink(db, machineB, NOW) };
 }
 
 const teamB = (w: World): TeamData => forTeam(w.db, w.teamB, { clock });
@@ -108,12 +116,15 @@ const WRITES: { name: string; write: (w: World) => unknown; expected: (w: World)
 
 test.each(WRITES)("$name waits for another process's write and then succeeds", async ({ write, expected }) => {
   const w = world();
+  const teamAHeld = holdings(w.db, w.teamA);
   const { lockedAt, exited } = await otherProcessLocks(w.file, HOLD_MS);
+  // The real clock: the wait is for another process's lock, which no fake clock can move.
   const startedAt = Date.now();
   const result = await write(w);                                     // returns only when the other process has committed
   const returnedAt = Date.now();
   expect(startedAt).toBeLessThan(lockedAt + HOLD_MS);                // the lock was still held when the write began
   expect(returnedAt).toBeGreaterThanOrEqual(lockedAt + HOLD_MS);
   expect(result).toEqual(expected(w));
+  expect(holdings(w.db, w.teamA)).toEqual(teamAHeld);                // the team that is not named keeps what it had
   expect(await exited).toBe(0);
 });

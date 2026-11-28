@@ -13,7 +13,7 @@ export function createTeam(db: Db, name: string): number {
 
 /** The team of a self-hosted server: the lowest team id, created as "Team" when there is none. */
 export function ensureSingleTeam(db: Db): number {
-  // Immediate, so that two processes opening one empty database cannot each create a team.
+  // Taking the write lock first, so that two processes opening one empty database cannot each create a team.
   return writing(db, () => {
     const { id } = db.prepare("select min(id) as id from teams").get() as { id: number | null };
     return id ?? createTeam(db, "Team");

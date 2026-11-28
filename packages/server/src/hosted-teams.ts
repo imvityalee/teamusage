@@ -60,7 +60,7 @@ export function createHostedTeam(
     maxTeams: number;
   },
 ): { team: TeamInfo; code: string } {
-  // Immediate, so that two requests cannot both pass a limit before either inserts; a throw rolls every row back.
+  // Taking the write lock first, so that two requests cannot both pass a limit before either inserts; a throw rolls every row back.
   return writing(db, () => {
     if (countOf(db, "select count(*) as n from teams") >= a.maxTeams) throw new TeamLimitError("server");
     const user = ensureUser(db, a.owner);

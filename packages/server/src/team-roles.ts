@@ -58,7 +58,7 @@ function setRole(db: Db, teamId: number, githubId: number, role: Role): void {
 
 /** Makes the team's admin `toGithubId` its owner and its owner `fromGithubId` an admin, in one step. */
 export function handOver(db: Db, teamId: number, fromGithubId: number, toGithubId: number): void {
-  // Immediate, so that of two handovers open together the second reads the first one's roles.
+  // Taking the write lock first, so that of two handovers open together the second reads the first one's roles.
   writing(db, () => {
     if (roleIn(db, teamId, fromGithubId) !== "owner") throw new HandOverError("not-owner");
     if (roleIn(db, teamId, toGithubId) !== "admin") throw new HandOverError("not-admin");

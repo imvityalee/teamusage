@@ -37,7 +37,7 @@ const iso = (ms: number): string => new Date(ms).toISOString();
 
 /** A new invite of the team and its token, which is stored only as a hash and returned only here. `now` is epoch milliseconds. */
 export function createInvite(db: Db, teamId: number, role: InviteRole, now: number): { invite: Invite; token: string } {
-  // Immediate, so that of two invites made together the second counts the first.
+  // Taking the write lock first, so that of two invites made together the second counts the first.
   return writing(db, () => {
     db.prepare("delete from admin_invites where team_id = ? and expires_at <= ?").run(teamId, iso(now));
     if (countOf(db, "select count(*) as n from admin_invites where team_id = ?", teamId) >= MAX_PENDING_INVITES) {
@@ -89,7 +89,7 @@ export function previewInvite(db: Db, token: string, now: number): { teamName: s
 
 /** Gives the user the invite's role in its team and uses the invite up, in one step; returns the team as the user now sees it. */
 export function acceptInvite(db: Db, token: string, user: { githubId: number; login: string }, now: number): UserTeam {
-  // Immediate, so that of two accepts open together the second reads what the first wrote: the invite gone, a role more.
+  // Taking the write lock first, so that of two accepts open together the second reads what the first wrote: the invite gone, a role more.
   return writing(db, () => {
     const invite = liveInvite(db, token, now);
     if (invite === undefined) throw new InviteError("not-valid");
