@@ -1,5 +1,5 @@
 import { randomBytes } from "node:crypto";
-import { now, sha256, type Db } from "./db.js";
+import { now, sha256, writing, type Db } from "./db.js";
 import type { MachineIdentity } from "./team-data.js";
 
 const SESSION_TTL_MS = 30 * 24 * 60 * 60 * 1000;
@@ -57,11 +57,11 @@ type Owner = { dropOldest: string; values: number[] };
 function openSession(db: Db, owner: Owner, max: number, insert: (hashedId: string) => void): string {
   const id = newSessionId();
   const hashedId = sha256(id);
-  db.transaction(() => {
+  writing(db, () => {
     dropExpired(db);
     insert(hashedId);
     db.prepare(owner.dropOldest).run(...owner.values, hashedId, max - 1);
-  })();
+  });
   return id;
 }
 
@@ -121,10 +121,10 @@ export function endSession(db: Db, id: string): void {
  * returns the new session's id. A browser that signs in again keeps no earlier session alive.
  */
 export function replaceSession(db: Db, replaced: string | undefined, open: () => string): string {
-  return db.transaction(() => {
+  return writing(db, () => {
     if (replaced) endSession(db, replaced);
     return open();
-  })();
+  });
 }
 
 /** Ends every session of team `teamId`, opened with its code or by its members; user sessions are left alone. */

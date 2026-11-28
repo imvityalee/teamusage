@@ -1,7 +1,7 @@
 import { randomBytes } from "node:crypto";
 import type { UsageRecord } from "@teamusage/shared";
 import { dropMachineLink } from "./dashboard-links.js";
-import { now, sha256, type Db } from "./db.js";
+import { now, sha256, writing, type Db } from "./db.js";
 import { endMachineSessions } from "./sessions.js";
 import { refuseBeyondLimits, type TeamLimits } from "./team-limits.js";
 import { dropExpiredUsage, oldestDateKept } from "./team-retention.js";
@@ -94,7 +94,7 @@ function registerMachine(
   const email = a.email.trim().toLowerCase();
   const token = randomBytes(32).toString("hex");
   const tokenHash = sha256(token);
-  return db.transaction(() => {
+  return writing(db, () => {
     const at = o.clock();
     const knownMember = db.prepare("select 1 from members where team_id = ? and email = ?").get(teamId, email);
     if (!knownMember) refuseNewMember(db, teamId, o.limits);
@@ -119,7 +119,7 @@ function registerMachine(
       ).run(teamId, a.machineId, memberId, a.machineLabel, tokenHash, at);
     }
     return { token, memberId };
-  })();
+  });
 }
 
 /**

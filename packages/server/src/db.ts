@@ -15,6 +15,15 @@ export function safeEqual(a: string, b: string): boolean {
 /** The `n` of a `select count(*) as n` statement run with `params`. */
 export const countOf = (db: Db, sql: string, ...params: unknown[]): number => (db.prepare(sql).get(...params) as { n: number }).n;
 
+/**
+ * Runs `work` in one transaction that takes the database's write lock before it reads. Another process's write then
+ * makes it wait, up to the connection's busy timeout, where a transaction that read first would be refused at once.
+ * Inside another transaction it is a savepoint of that one.
+ */
+export function writing<T>(db: Db, work: () => T): T {
+  return db.transaction(work).immediate();
+}
+
 export function openDb(path: string): Db {
   const db = new Database(path);
   db.pragma("journal_mode = WAL");

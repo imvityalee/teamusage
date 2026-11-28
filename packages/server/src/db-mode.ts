@@ -1,5 +1,5 @@
 import type { ServerConfig } from "./config.js";
-import { getSetting, setSetting, type Db } from "./db.js";
+import { getSetting, setSetting, writing, type Db } from "./db.js";
 
 const MODE = "mode";
 const HOSTED = "hosted";
@@ -30,11 +30,10 @@ export function isHostedDatabase(db: Db): boolean {
  * self-hosted server creates, is left as it is and refused with SelfHostedDatabaseError.
  */
 export function markHostedDatabase(db: Db): void {
-  // Immediate: no other connection writes between the check and the mark.
-  db.transaction(() => {
+  writing(db, () => {
     if (db.prepare("select 1 from teams where code_hash is null limit 1").get() !== undefined) throw new SelfHostedDatabaseError();
     setSetting(db, MODE, HOSTED);
-  }).immediate();
+  });
 }
 
 /** Before anything else is written: a hosted start marks the database, a self-hosted one refuses a marked one. */

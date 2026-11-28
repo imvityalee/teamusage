@@ -1,4 +1,4 @@
-import type { Db } from "./db.js";
+import { writing, type Db } from "./db.js";
 import { countRemovedRows } from "./usage-counts.js";
 
 /** Usage rows removed in one slice of a removal: 9 to 22 ms of the thread when it was measured. */
@@ -56,17 +56,17 @@ function sliceSize(most: number): number {
 /** Removes up to `most` usage rows of the named members and machines in one transaction; returns how many. */
 export function removeUsageSlice(db: Db, teamId: number, what: Removal, most: number): number {
   const size = sliceSize(most);
-  return db.transaction(() => deleteUsageOf(db, teamId, what, size))();
+  return writing(db, () => deleteUsageOf(db, teamId, what, size));
 }
 
 /** Removes up to `most` of the team's usage rows in one transaction; returns how many. */
 export function removeAnyUsageSlice(db: Db, teamId: number, most: number): number {
   const size = sliceSize(most);
-  return db.transaction(() => {
+  return writing(db, () => {
     const removed = db.prepare(DELETE_ANY_USAGE).run({ teamId, most: size }).changes;
     countRemovedRows(db, teamId, removed);
     return removed;
-  })();
+  });
 }
 
 /**
@@ -74,25 +74,25 @@ export function removeAnyUsageSlice(db: Db, teamId: number, most: number): numbe
  * The usage is deleted and counted here, before the machines and members: the cascade that would take it counts nothing.
  */
 export function remove(db: Db, teamId: number, what: Removal): { members: number; machines: number } {
-  return db.transaction(() => {
+  return writing(db, () => {
     deleteUsageOf(db, teamId, what, NO_LIMIT);
     const ids = boundIds(teamId, what);
     const machines = db.prepare(DELETE_MACHINES).run(ids).changes;
     const members = db.prepare(DELETE_MEMBERS).run(ids).changes;
     return { members, machines };
-  })();
+  });
 }
 
 /** Removes the member of `email` (any case, any surrounding space) with everything they hold; false when there is none. */
 export function removeMember(db: Db, teamId: number, email: string): boolean {
-  return db.transaction(() => {
+  return writing(db, () => {
     const row = db
       .prepare("select id from members where team_id = ? and email = ?")
       .get(teamId, email.trim().toLowerCase()) as { id: number } | undefined;
     if (!row) return false;
     remove(db, teamId, { members: [row.id], machines: [] });
     return true;
-  })();
+  });
 }
 
 /** Removes the machine with its usage; false when the team has no such machine. */

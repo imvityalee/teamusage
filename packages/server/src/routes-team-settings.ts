@@ -1,6 +1,6 @@
 import type { Hono } from "hono";
 import type { RouteContext } from "./app-context.js";
-import type { Db } from "./db.js";
+import { writing, type Db } from "./db.js";
 import { deleteTeam, isDashboardAccess, isTeamName, type DashboardAccess } from "./hosted-teams.js";
 import { crossSite, fail, readObject } from "./http.js";
 import { removeInSlices } from "./sliced-removal.js";
@@ -32,10 +32,10 @@ const sameName = (sent: string, stored: string): boolean => sent.trim().normaliz
 
 /** Applies every change of `changes` to team `teamId` in one transaction. */
 function applyChanges(db: Db, teamId: number, changes: Changes): void {
-  db.transaction(() => {
+  writing(db, () => {
     if (changes.name !== undefined) renameTeam(db, teamId, changes.name);
     if (changes.dashboardAccess !== undefined) setDashboardAccess(db, teamId, changes.dashboardAccess);
-  })();
+  });
 }
 
 /** Reading a team, changing its name and dashboard access, showing and rotating its code, and deleting it. Mounted only on a hosted server. */

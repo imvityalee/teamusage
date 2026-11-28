@@ -1,4 +1,4 @@
-import type { Db } from "./db.js";
+import { writing, type Db } from "./db.js";
 import { MAX_TEAMS_PER_USER, roleIn, type Role } from "./hosted-teams.js";
 import { dropUsersWithoutRole } from "./users.js";
 
@@ -40,11 +40,11 @@ export function listRoles(db: Db, teamId: number): RoleEntry[] {
  * no role in any team loses their `users` row in the same step.
  */
 export function removeRole(db: Db, teamId: number, githubId: number): boolean {
-  return db.transaction(() => {
+  return writing(db, () => {
     const { changes } = db.prepare(`delete from team_roles where team_id = ? and role <> 'owner' and user_id = ${USER_ID}`).run(teamId, githubId);
     if (changes > 0) dropUsersWithoutRole(db);
     return changes > 0;
-  })();
+  });
 }
 
 /** How many teams the GitHub user owns. */
@@ -59,12 +59,12 @@ function setRole(db: Db, teamId: number, githubId: number, role: Role): void {
 /** Makes the team's admin `toGithubId` its owner and its owner `fromGithubId` an admin, in one step. */
 export function handOver(db: Db, teamId: number, fromGithubId: number, toGithubId: number): void {
   // Immediate, so that of two handovers open together the second reads the first one's roles.
-  db.transaction(() => {
+  writing(db, () => {
     if (roleIn(db, teamId, fromGithubId) !== "owner") throw new HandOverError("not-owner");
     if (roleIn(db, teamId, toGithubId) !== "admin") throw new HandOverError("not-admin");
     if (teamsOwnedBy(db, toGithubId) >= MAX_TEAMS_PER_USER) throw new HandOverError("owns-most");
     // The owner is demoted first: a team has one owner at a time (team_roles_one_owner).
     setRole(db, teamId, fromGithubId, "admin");
     setRole(db, teamId, toGithubId, "owner");
-  }).immediate();
+  });
 }

@@ -1,6 +1,6 @@
 import { codeHash, newTeamCode, openCode, sealCode } from "./codes.js";
 import { dropDashboardLinks } from "./dashboard-links.js";
-import type { Db } from "./db.js";
+import { writing, type Db } from "./db.js";
 import type { DashboardAccess } from "./hosted-teams.js";
 import { endTeamSessions } from "./sessions.js";
 
@@ -11,13 +11,13 @@ export function renameTeam(db: Db, teamId: number, name: string): void {
 
 /** Sets who may see the team's numbers. Switching to "admins" ends its members' sessions and drops their pending links in the same step. */
 export function setDashboardAccess(db: Db, teamId: number, access: DashboardAccess): void {
-  db.transaction(() => {
+  writing(db, () => {
     db.prepare("update teams set dashboard_access = ? where id = ?").run(access, teamId);
     if (access === "admins") {
       endTeamSessions(db, teamId);
       dropDashboardLinks(db, teamId);
     }
-  })();
+  });
 }
 
 /** The team's code, opened with `key`; null when the team has none or it was sealed under another key. */

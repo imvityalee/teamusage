@@ -1,5 +1,5 @@
 import { randomBytes } from "node:crypto";
-import { countOf, sha256, type Db } from "./db.js";
+import { countOf, sha256, writing, type Db } from "./db.js";
 import { newPublicId, roleIn, type DashboardAccess, type UserTeam } from "./hosted-teams.js";
 import { MAX_ADMINS_AND_VIEWERS } from "./team-roles.js";
 import { ensureUser } from "./users.js";
@@ -38,7 +38,7 @@ const iso = (ms: number): string => new Date(ms).toISOString();
 /** A new invite of the team and its token, which is stored only as a hash and returned only here. `now` is epoch milliseconds. */
 export function createInvite(db: Db, teamId: number, role: InviteRole, now: number): { invite: Invite; token: string } {
   // Immediate, so that of two invites made together the second counts the first.
-  return db.transaction(() => {
+  return writing(db, () => {
     db.prepare("delete from admin_invites where team_id = ? and expires_at <= ?").run(teamId, iso(now));
     if (countOf(db, "select count(*) as n from admin_invites where team_id = ?", teamId) >= MAX_PENDING_INVITES) {
       throw new InviteError("too-many-pending");
@@ -48,7 +48,7 @@ export function createInvite(db: Db, teamId: number, role: InviteRole, now: numb
     db.prepare("insert into admin_invites (id, team_id, role, token_hash, created_at, expires_at) values (?, ?, ?, ?, ?, ?)")
       .run(invite.id, teamId, role, sha256(token), invite.createdAt, invite.expiresAt);
     return { invite, token };
-  }).immediate();
+  });
 }
 
 /** The team's invites that can still be accepted, oldest first. */
@@ -90,7 +90,7 @@ export function previewInvite(db: Db, token: string, now: number): { teamName: s
 /** Gives the user the invite's role in its team and uses the invite up, in one step; returns the team as the user now sees it. */
 export function acceptInvite(db: Db, token: string, user: { githubId: number; login: string }, now: number): UserTeam {
   // Immediate, so that of two accepts open together the second reads what the first wrote: the invite gone, a role more.
-  return db.transaction(() => {
+  return writing(db, () => {
     const invite = liveInvite(db, token, now);
     if (invite === undefined) throw new InviteError("not-valid");
     if (roleIn(db, invite.teamId, user.githubId) !== null) throw new InviteError("has-role");
@@ -100,5 +100,5 @@ export function acceptInvite(db: Db, token: string, user: { githubId: number; lo
     db.prepare("insert into team_roles (team_id, user_id, role, created_at) values (?, ?, ?, ?)").run(invite.teamId, userId, invite.role, iso(now));
     db.prepare("delete from admin_invites where id = ?").run(invite.id);
     return { id: invite.publicId, name: invite.name, role: invite.role, dashboardAccess: invite.dashboardAccess };
-  }).immediate();
+  });
 }

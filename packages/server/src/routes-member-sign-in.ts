@@ -2,7 +2,7 @@ import type { Hono } from "hono";
 import { getCookie } from "hono/cookie";
 import type { RouteContext } from "./app-context.js";
 import { createDashboardLink, DASHBOARD_LINK_SECONDS, takeDashboardLink } from "./dashboard-links.js";
-import type { Db } from "./db.js";
+import { writing, type Db } from "./db.js";
 import { membersSeeTeam } from "./hosted-teams.js";
 import { bearerToken, fail, readObject, SESSION_COOKIE, setSessionCookie, signInCrossSite } from "./http.js";
 import { createMemberSession, replaceSession } from "./sessions.js";
@@ -19,12 +19,12 @@ const LINK_TOKEN = /^[a-f0-9]{64}$/;
  * it is used up and opens nothing.
  */
 function openWithLink(db: Db, token: string, now: number, replaced: string | undefined): { sessionId: string } | { refused: string } {
-  return db.transaction(() => {
+  return writing(db, () => {
     const who = takeDashboardLink(db, token, now);
     if (who === null) return { refused: LINK_NOT_VALID };
     if (!membersSeeTeam(db, who.teamId)) return { refused: DASHBOARD_ADMINS_ONLY };
     return { sessionId: replaceSession(db, replaced, () => createMemberSession(db, who)) };
-  }).immediate();
+  });
 }
 
 /** A member opening the dashboard: their machine asks for a one-time link and their browser opens it. Mounted in both modes. */

@@ -1,5 +1,5 @@
 import type { UsageRecord } from "@teamusage/shared";
-import type { Db } from "./db.js";
+import { writing, type Db } from "./db.js";
 import { refuseBeyondLimits, type TeamLimits } from "./team-limits.js";
 import { countAddedRows } from "./usage-counts.js";
 
@@ -52,7 +52,7 @@ export function upsertUsage(
       account_kind = case when ${TAKE_LABEL} then excluded.account_kind else usage.account_kind end,
       account_plan = ${PLAN}
     where ${GROWS} or (${FILLS})`);
-  return db.transaction(() => {
+  return writing(db, () => {
     const rowsBefore = machineRows(db, teamId, who.machineId);
     let stored = 0;
     let kept = 0;
@@ -91,5 +91,5 @@ export function upsertUsage(
     }
     db.prepare("update machines set last_sync_at = ? where team_id = ? and id = ?").run(at, teamId, who.machineId);
     return { stored, kept };
-  })();
+  });
 }

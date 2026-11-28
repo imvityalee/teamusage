@@ -1,5 +1,5 @@
 import { addDays } from "@teamusage/shared";
-import type { Db } from "./db.js";
+import { writing, type Db } from "./db.js";
 import { countRemovedRows } from "./usage-counts.js";
 
 /**
@@ -18,7 +18,7 @@ export function oldestDateKept(at: string, daysKept: number): string {
 
 /** Drops up to `most` of team `teamId`'s usage rows dated before `oldest` and takes them off its count; returns how many. */
 export function dropExpiredUsage(db: Db, teamId: number, oldest: string, most = EXPIRED_ROWS_PER_UPLOAD): number {
-  return db.transaction(() => {
+  return writing(db, () => {
     // The oldest dates go first, found through usage_by_day, which starts with (team_id, date).
     const dropped = db
       .prepare(
@@ -27,5 +27,5 @@ export function dropExpiredUsage(db: Db, teamId: number, oldest: string, most = 
       .run(teamId, oldest, most).changes;
     if (dropped > 0) countRemovedRows(db, teamId, dropped);
     return dropped;
-  })();
+  });
 }

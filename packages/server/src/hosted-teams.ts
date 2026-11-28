@@ -1,7 +1,7 @@
 import { randomBytes } from "node:crypto";
 import { isDisplayName, MAX_TEAM_NAME_CHARS } from "@teamusage/shared";
 import { codeHash, isTeamCode, newTeamCode, sealCode } from "./codes.js";
-import { countOf, now, type Db } from "./db.js";
+import { countOf, now, writing, type Db } from "./db.js";
 import { dropUsersWithoutRole, ensureUser } from "./users.js";
 
 export type Role = "owner" | "admin" | "viewer";
@@ -61,7 +61,7 @@ export function createHostedTeam(
   },
 ): { team: TeamInfo; code: string } {
   // Immediate, so that two requests cannot both pass a limit before either inserts; a throw rolls every row back.
-  return db.transaction(() => {
+  return writing(db, () => {
     if (countOf(db, "select count(*) as n from teams") >= a.maxTeams) throw new TeamLimitError("server");
     const user = ensureUser(db, a.owner);
     const owned = countOf(db, "select count(*) as n from team_roles where user_id = ? and role = 'owner'", user.id);
@@ -71,7 +71,7 @@ export function createHostedTeam(
     const id = insertTeam(db, fields, code, a.codeKey);
     db.prepare("insert into team_roles (team_id, user_id, role, created_at) values (?, ?, 'owner', ?)").run(id, user.id, now());
     return { team: { id, ...fields }, code };
-  }).immediate();
+  });
 }
 
 /** The team a code opens: a 24-character lowercase hex string whose hash is a team's; otherwise null. */
@@ -109,11 +109,11 @@ export function roleIn(db: Db, teamId: number, githubId: number): Role | null {
  */
 export function deleteTeam(db: Db, teamId: number): boolean {
   // The database's cascades take every row that refers to the team.
-  return db.transaction(() => {
+  return writing(db, () => {
     const deleted = db.prepare("delete from teams where id = ?").run(teamId).changes > 0;
     if (deleted) dropUsersWithoutRole(db);
     return deleted;
-  })();
+  });
 }
 
 /** The teams the GitHub user has a role in, by name, then public id. */

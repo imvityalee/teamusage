@@ -1,5 +1,6 @@
 import type { Hono } from "hono";
 import type { RouteContext } from "./app-context.js";
+import { writing } from "./db.js";
 import { crossSite, fail, readObject } from "./http.js";
 import { removeInSlices } from "./sliced-removal.js";
 import { githubSession, MANAGERS, teamAccess } from "./team-access.js";
@@ -47,10 +48,10 @@ export function teamMembersRoutes(app: Hono, ctx: RouteContext): void {
 
   /** The last step of a removal, in one transaction: the members and machines, and the new code when it was asked for. */
   const finishRemoval = (teamId: number, asked: RemovalRequest) =>
-    ctx.db.transaction(() => {
+    writing(ctx.db, () => {
       const removed = ctx.team(teamId).remove(asked.what);
       return asked.rotateCode ? { removed, code: rotateTeamCode(ctx.db, teamId, hosted.codeKey) } : { removed };
-    })();
+    });
 
   app.post("/api/teams/:team/removals", async (c) => {
     c.header("Cache-Control", "no-store");
