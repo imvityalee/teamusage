@@ -19,7 +19,7 @@ let db: Db;
 let A: { id: number; publicId: string; createdAt: string; machines: string[] };
 let B: { id: number; publicId: string; createdAt: string };
 
-/** Registers machine `n` of the person `name` with `code`; returns its token. */
+/** Registers machine `n` of the person `name` through `client`, which holds the team's code; returns its token. */
 async function join(client: ReturnType<typeof machineClient>, name: string, n: number): Promise<string> {
   const res = await client.register({ name, email: `${name.toLowerCase()}@example.com`, machineId: machineIdOf(n), machineLabel: `${name}-${n}` });
   if (res.status !== 200) throw new Error(`joining answered ${res.status}`);
@@ -66,8 +66,11 @@ test("every team with what it holds, newest first", () => {
 
 test("the list reads no usage row", () => {
   const plan = (db.prepare(`explain query plan ${ALL_TEAMS_SQL}`).all() as { detail: string }[]).map((r) => r.detail).join("\n");
-  expect(plan).not.toMatch(/\b(SCAN|SEARCH) (g|usage)\b/);
+  // Every table the plan reads, by the alias the statement gives it: teams, the owner's role and user, members, machines, the counter.
+  const read = new Set([...plan.matchAll(/\b(?:SCAN|SEARCH) (\w+)/g)].map((m) => m[1]));
+  expect(read).toEqual(new Set(["t", "r", "u", "m", "x", "c"]));
   expect(plan).toMatch(/usage_counts|SEARCH c /);
+  expect(ALL_TEAMS_SQL).not.toMatch(/\busage\b(?!_counts)/);
 });
 
 test("a team that removed usage shows its counter after the removal", () => {
@@ -93,5 +96,6 @@ test("teams created in the same millisecond keep a stable order, by id", () => {
   const made = [hostedTeam(db, CYD, "members", "C one"), hostedTeam(db, CYD, "members", "C two"), hostedTeam(db, CYD, "members", "C three")];
   const newest = made.map((m) => m.team.publicId).reverse();
   expect(allTeams(db).map((t) => t.id)).toEqual([...newest, B.publicId, A.publicId]);
+  // A second reading gives the same order.
   expect(allTeams(db).map((t) => t.id)).toEqual([...newest, B.publicId, A.publicId]);
 });
