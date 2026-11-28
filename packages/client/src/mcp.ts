@@ -4,12 +4,13 @@ import { CallToolRequestSchema, ListToolsRequestSchema } from "@modelcontextprot
 import { APP_NAME } from "@teamusage/shared";
 import { z } from "zod";
 import { ApiError } from "./api.js";
+import { dashboardDefaults, openDashboard, type DashboardDeps } from "./dashboard.js";
 import { errorMessage } from "./errors.js";
 import { COST_NOTE, loadReport, RANGES, reportDefaults, type ReportDeps } from "./report.js";
 import { sync, syncDefaults, type Deps as SyncDeps } from "./sync.js";
 import { clientVersion } from "./version.js";
 
-export interface Deps extends SyncDeps, ReportDeps {
+export interface Deps extends SyncDeps, ReportDeps, DashboardDeps {
   nowMs?: () => number;
 }
 
@@ -20,6 +21,7 @@ export const rangeInput = z.strictObject({
   range: z.enum(RANGES).default("1m").describe("Last 1, 3 or 6 months (30, 90 or 180 days) ending today."),
 });
 export const syncInput = z.strictObject({ labelHistory: z.boolean().optional() });
+export const dashboardInput = z.strictObject({});
 
 /** A tool's input schema as MCP clients see it, generated from the zod schema that checks the input. */
 function inputSchema(schema: z.ZodType): { type: "object"; [key: string]: unknown } {
@@ -47,10 +49,21 @@ export const TOOLS = [
     description: "Team token usage and estimated cost: totals, per member and per model.",
     inputSchema: inputSchema(rangeInput),
   },
+  {
+    name: "open_dashboard",
+    description:
+      "Open the team dashboard in the user's browser, signed in as this machine's member, with a link that works once. Returns no link.",
+    inputSchema: inputSchema(dashboardInput),
+  },
 ];
 
 /** stdout carries the MCP protocol, so sync's log lines go to stderr. */
-const mcpDefaults = (): Deps => ({ ...syncDefaults(), ...reportDefaults(), log: (line) => process.stderr.write(`${line}\n`) });
+const mcpDefaults = (): Deps => ({
+  ...syncDefaults(),
+  ...reportDefaults(),
+  ...dashboardDefaults(),
+  log: (line) => process.stderr.write(`${line}\n`),
+});
 
 const MAX_MEMBERS = 100;
 const MAX_MODELS = 200;
@@ -107,6 +120,11 @@ export async function handleTool(
         const mod = capped(models, MAX_MODELS, (m) => m.total, "modelCount");
         return ok({ from, to, totals, members: mem.kept, models: mod.kept, ...mem.extra, ...mod.extra });
       }
+      case "open_dashboard": {
+        if (!dashboardInput.safeParse(input).success) return fail(INVALID_INPUT);
+        const { serverUrl, expiresIn } = await openDashboard(d);
+        return { text: JSON.stringify({ opened: true, server: serverUrl, expiresInSeconds: expiresIn }) };
+      }
       default:
         return fail("unknown tool");
     }
@@ -122,7 +140,7 @@ export function mcpServerInfo(): { name: string; version: string } {
   return { name: APP_NAME, version: clientVersion() };
 }
 
-/** Serves the three tools over stdio. stdout carries only protocol messages; nothing is logged there. */
+/** Serves the four tools over stdio. stdout carries only protocol messages; nothing is logged there. */
 export async function startMcp(): Promise<void> {
   const server = new Server(mcpServerInfo(), { capabilities: { tools: {} } });
   server.setRequestHandler(ListToolsRequestSchema, async () => ({ tools: TOOLS }));

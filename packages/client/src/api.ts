@@ -94,7 +94,8 @@ async function request(url: string, init: RequestInit): Promise<unknown> {
 }
 
 const isObj = (v: unknown): v is Record<string, unknown> => typeof v === "object" && v !== null && !Array.isArray(v);
-const unexpected = () => new ApiError(200, "the server sent an unexpected response");
+/** An answer whose status was fine but whose body was not what the client asked for. */
+export const unexpectedResponse = () => new ApiError(200, "the server sent an unexpected response");
 const json = (body: unknown, token?: string): RequestInit => ({
   method: "POST",
   headers: { "Content-Type": "application/json", ...(token ? { Authorization: `Bearer ${token}` } : {}) },
@@ -103,7 +104,7 @@ const json = (body: unknown, token?: string): RequestInit => ({
 
 export async function register(serverUrl: string, body: RegisterBody): Promise<{ token: string }> {
   const res = await request(`${serverUrl}/api/register`, json(body));
-  if (!isObj(res) || typeof res.token !== "string" || res.token === "") throw unexpected();
+  if (!isObj(res) || typeof res.token !== "string" || res.token === "") throw unexpectedResponse();
   return { token: res.token };
 }
 
@@ -113,7 +114,7 @@ export async function upload(
   records: UsageRecord[],
 ): Promise<{ stored: number; kept: number }> {
   const res = await request(`${serverUrl}/api/usage`, json({ records }, token));
-  if (!isObj(res) || typeof res.stored !== "number" || typeof res.kept !== "number") throw unexpected();
+  if (!isObj(res) || typeof res.stored !== "number" || typeof res.kept !== "number") throw unexpectedResponse();
   return { stored: res.stored, kept: res.kept };
 }
 
@@ -126,6 +127,13 @@ export async function fetchStats(
   const params = new URLSearchParams({ from: q.from, to: q.to });
   if (q.member) params.set("member", q.member);
   return request(`${serverUrl}/api/stats?${params}`, { method: "GET", headers: { Authorization: `Bearer ${token}` } });
+}
+
+/** Asks the server for this machine's one-time sign-in link: the path to open on the server's own address, and the seconds it works. */
+export async function requestDashboardLink(serverUrl: string, token: string): Promise<{ path: string; expiresIn: number }> {
+  const res = await request(`${serverUrl}/api/dashboard-link`, json({}, token));
+  if (!isObj(res) || typeof res.path !== "string" || typeof res.expiresIn !== "number") throw unexpectedResponse();
+  return { path: res.path, expiresIn: res.expiresIn };
 }
 
 /** True when GET /api/health answers 200. */

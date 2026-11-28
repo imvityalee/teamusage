@@ -6,16 +6,19 @@ import { Writable } from "node:stream";
 import { fileURLToPath } from "node:url";
 import { parseArgs } from "node:util";
 import { APP_NAME } from "@teamusage/shared";
+import { runDashboard, SIGNED_OUT_AFTER_SETUP } from "./cli-dashboard.js";
+import { runStats } from "./cli-stats.js";
 import { codexDeps, registerCodex, type CodexDeps } from "./codex.js";
 import { insecureHttpAllowedByEnv, isInsecureRemoteHttp, loadConfig, type Config } from "./config.js";
+import type { DashboardDeps } from "./dashboard.js";
 import { errorMessage, UsageError } from "./errors.js";
 import { startMcp } from "./mcp.js";
-import { runStats } from "./cli-stats.js";
+import { err, out } from "./output.js";
 import { installSchedule, removeSchedule, scheduleStatus, type ScheduleDeps } from "./schedule.js";
 import { getStatus, parseThrottle, readLastAttempt, setup, shouldSkip, sync, writeLastAttempt, type Deps } from "./sync.js";
 
-/** `Deps` plus test hooks for the scheduled job, Codex and the terminal; the real entry point passes none. */
-export type CliDeps = Partial<Deps> & {
+/** `Deps` and `DashboardDeps` plus test hooks for the scheduled job, Codex and the terminal; the real entry point passes none. */
+export type CliDeps = Partial<Deps & DashboardDeps> & {
   schedule?: Partial<ScheduleDeps>;
   platform?: NodeJS.Platform;
   codex?: Partial<CodexDeps>;
@@ -50,12 +53,12 @@ Commands:
       Show the configuration, the last successful sync and whether the server is reachable.
   stats [--range 1m|3m|6m]
       Show your own usage per model and the team total (default 1m = the last 30 days).
+  dashboard [--print]
+      Open your team's dashboard in the browser, signed in as you. The server makes a link that works once, for
+      five minutes; --print writes the link instead of opening it (for a machine without a browser).
   mcp
-      Serve the tools sync_usage, get_my_usage and get_team_usage to an MCP client over stdio.
+      Serve the tools sync_usage, get_my_usage, get_team_usage and open_dashboard to an MCP client over stdio.
 `;
-
-const out = (s: string) => process.stdout.write(s);
-const err = (s: string) => process.stderr.write(s);
 
 /** Prompts on the terminal; `secret` does not echo what is typed. No history, so nothing can be recalled. */
 function prompter() {
@@ -158,6 +161,7 @@ async function runSetup(args: string[], deps: CliDeps): Promise<number> {
   }
   const who = await setup(input, env);
   out(`Registered ${who.name} <${who.email}> with ${who.serverUrl}.\n`);
+  if (existing?.token) out(`${SIGNED_OUT_AFTER_SETUP}\n`);
   let code = 0;
   // Only what the user asked for: --schedule or --codex. Without --codex, Codex only gets a hint.
   if (values.schedule) {
@@ -314,16 +318,12 @@ export async function main(argv: string[], deps: CliDeps = {}): Promise<number> 
   }
   try {
     switch (command) {
-      case "setup":
-        return await runSetup(rest, deps);
-      case "schedule":
-        return await runSchedule(rest, deps);
-      case "sync":
-        return await runSync(rest, deps);
-      case "status":
-        return await runStatus(rest, deps);
-      case "stats":
-        return await runStats(rest, deps);
+      case "setup": return await runSetup(rest, deps);
+      case "schedule": return await runSchedule(rest, deps);
+      case "sync": return await runSync(rest, deps);
+      case "status": return await runStatus(rest, deps);
+      case "stats": return await runStats(rest, deps);
+      case "dashboard": return await runDashboard(rest, deps);
       case "mcp":
         parseArgs({ args: rest, options: {}, strict: true, allowPositionals: false });
         await startMcp();

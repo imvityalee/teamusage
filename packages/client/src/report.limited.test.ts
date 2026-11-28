@@ -1,16 +1,8 @@
 import { expect, test, vi } from "vitest";
 import { ApiError } from "./api.js";
-import type { Config } from "./config.js";
+import { boundConfig } from "./config.fixture.js";
 import { loadReport, TEAM_NUMBERS_LIMITED, TeamNumbersLimited, type ReportDeps } from "./report.js";
 
-const cfg: Config = {
-  serverUrl: "https://usage.example.com",
-  name: "Ann",
-  email: "ann@example.com",
-  token: "tok-SECRET-limited",
-  tokenServerUrl: "https://usage.example.com",
-  tokenEmail: "ann@example.com",
-};
 const SERVER_TEXT = "server responded 403: this team's dashboard is limited to its admins; update teamusage to see your own numbers here";
 
 const refusing = (error: Error): ReportDeps => ({
@@ -19,7 +11,7 @@ const refusing = (error: Error): ReportDeps => ({
   fetchStats: vi.fn(async () => {
     throw error;
   }),
-  loadConfig: () => cfg,
+  loadConfig: () => boundConfig(),
 });
 
 test("a 403 on the team's numbers is TeamNumbersLimited, with the one fixed text", async () => {

@@ -1,5 +1,6 @@
 import { parseArgs } from "node:util";
 import { APP_NAME } from "@teamusage/shared";
+import { err, out } from "./output.js";
 import {
   COST_NOTE,
   loadReport,
@@ -15,9 +16,6 @@ import type { Deps } from "./sync.js";
 // `teamusage stats`: the member's own usage per model and the team's total.
 
 export const TEAM_TOTAL_NOT_SHOWN = "Team total: not shown. This team's dashboard is limited to its admins.";
-
-const out = (s: string) => process.stdout.write(s);
-const err = (s: string) => process.stderr.write(s);
 
 const n = (v: number) => Math.round(v).toLocaleString("en-US");
 const usd = (v: number) => v.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
