@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="light dark">
+<meta name="theme-color" media="(prefers-color-scheme: light)" content="#f5f5f7">
+<meta name="theme-color" media="(prefers-color-scheme: dark)" content="#000000">
+<title>Operator · teamusage</title>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="./site.css">
+<link rel="stylesheet" href="./operator.css">
+<script type="module" src="./src/operator/main.ts"></script>
+</head>
+<body class="site">
+<noscript><p class="notice warn" data-i18n="noscript">This page needs JavaScript to show the teams.</p></noscript>
+<header class="site-head">
+  <a class="brand" href="/">teamusage</a>
+  <div class="head-tools">
+    <div class="account" id="account" hidden>
+      <span class="identity-mark" id="initials" aria-hidden="true"></span>
+      <span class="account-login" id="login"></span>
+      <button type="button" class="link-button" id="sign-out" data-i18n="signOut">Sign out</button>
+    </div>
+    <div class="seg" id="lang" role="group" aria-label="Language" data-i18n-label="language">
+      <button type="button" data-lang="en" lang="en" aria-pressed="true">EN</button><button type="button" data-lang="ru" lang="ru" aria-pressed="false">RU</button>
+    </div>
+  </div>
+</header>
+<main class="page operator">
+  <p class="notice warn" id="signout-error" role="alert" data-i18n="signOutFailed" hidden>Could not sign out. Try again.</p>
+  <p data-view="loading" class="lede" role="status" data-i18n="loading">Loading…</p>
+
+  <section data-view="failed" role="alert" hidden>
+    <h1 id="failed-text" data-i18n="failedText">The server could not be reached.</h1>
+    <div class="actions">
+      <button type="button" class="btn primary" id="retry" data-i18n="tryAgain">Try again</button>
+    </div>
+  </section>
+
+  <section data-view="signedOut" hidden>
+    <h1 data-i18n="signedOutTitle">Sign in to open the operator page</h1>
+    <div class="actions">
+      <a class="btn primary" id="sign-in" href="/auth/github/start?to=operator" data-i18n="signInGithub">Sign in with GitHub</a>
+    </div>
+  </section>
+
+  <section data-view="notOperator" hidden>
+    <h1 data-i18n="notOperatorTitle">This page is for the operator of this service.</h1>
+    <p class="lede" id="operator-login"></p>
+    <div class="actions">
+      <a class="btn quiet" id="your-teams" href="/teams" data-i18n="yourTeams">Your teams</a>
+    </div>
+  </section>
+
+  <section data-view="list" hidden>
+    <div class="list-head">
+      <h1 data-i18n="heading">Teams</h1>
+      <p class="small" id="count-line"></p>
+    </div>
+    <div id="teams-slot"></div>
+  </section>
+</main>
+</body>
+</html>

@@ -1,5 +1,7 @@
 import { afterEach, describe, expect, test } from "vitest";
 import { bootDashboard } from "../dashboard/page.fixture.js";
+import { boot as bootOperator, operatorList } from "../operator/page.fixture.js";
+import { team } from "../operator/teams.fixture.js";
 import { bootTeam, teamInfo } from "../team/page.fixture.js";
 import { boot as bootTeams } from "../teams/page.fixture.js";
 import { statsFixture } from "../test-fixtures.js";
@@ -18,6 +20,7 @@ const signedInPages: [string, () => Promise<Page>][] = [
   ["a hosted team's dashboard", () => bootDashboard("/dashboard", member("Acme"), stats())],
   ["the team page", () => bootTeam(teamInfo("owner"))],
   ["the teams page", () => bootTeams("", user([{ id: "1111111111111111", name: "Acme", role: "owner" }]))],
+  ["the operator page", () => bootOperator("en", user([], "root-operator"), operatorList([team(1)]))],
   ["/open asking a GitHub user", () => bootPage({ url: `/open#${TOKEN}`, html: "open.html", load: () => import("../open/main.js") }, [user([], "bob")])],
   [
     "/invite naming the team",

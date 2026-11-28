@@ -9,13 +9,14 @@ const SELF_HOSTED_PAGES: Readonly<Record<string, string>> = Object.freeze({
   "/open": "open.html",
 });
 
-/** A hosted server: the landing page at `/`, the dashboard, the team pages and the legal pages. */
+/** A hosted server: the landing page at `/`, the dashboard, the team pages, the operator's page and the legal pages. */
 const HOSTED_PAGES: Readonly<Record<string, string>> = Object.freeze({
   "/": "landing.html",
   "/dashboard": "index.html",
   "/demo": "index.html",
   "/open": "open.html",
   "/teams": "teams.html",
+  "/operator": "operator.html",
   "/team": "team.html",
   "/invite": "invite.html",
   "/privacy": "privacy.html",
