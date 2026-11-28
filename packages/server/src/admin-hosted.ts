@@ -20,7 +20,7 @@ const YES = "--yes";
 type Out = (line: string) => void;
 
 /** One line of `teams`. */
-const teamLine = (t: OperatorTeam): string =>
+export const teamLine = (t: OperatorTeam): string =>
   [
     t.id,
     clean(t.name),

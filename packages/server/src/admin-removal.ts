@@ -26,10 +26,9 @@ function removeWithUsage(team: TeamData, what: Removal, pause: () => void): { me
 
 /** Removes the team's member of `email` (any case, any surrounding space) with everything they hold; false when there is none. */
 export function removeMemberInSlices(team: TeamData, email: string, pause: () => void): boolean {
-  const wanted = email.trim().toLowerCase();
-  const member = team.listMembers().find((m) => m.email === wanted);
-  if (member === undefined) return false;
-  return removeWithUsage(team, { members: [member.id], machines: [] }, pause).members > 0;
+  const memberId = team.memberIdOfEmail(email);
+  if (memberId === null) return false;
+  return removeWithUsage(team, { members: [memberId], machines: [] }, pause).members > 0;
 }
 
 /** Removes the team's machine with its usage; false when the team has no such machine. */

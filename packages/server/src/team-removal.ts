@@ -83,14 +83,20 @@ export function remove(db: Db, teamId: number, what: Removal): { members: number
   });
 }
 
+/** The id of team `teamId`'s member of `email` (any case, any surrounding space); null when the team has none. */
+export function memberIdOfEmail(db: Db, teamId: number, email: string): number | null {
+  const row = db.prepare("select id from members where team_id = ? and email = ?").get(teamId, email.trim().toLowerCase()) as
+    | { id: number }
+    | undefined;
+  return row?.id ?? null;
+}
+
 /** Removes the member of `email` (any case, any surrounding space) with everything they hold; false when there is none. */
 export function removeMember(db: Db, teamId: number, email: string): boolean {
   return writing(db, () => {
-    const row = db
-      .prepare("select id from members where team_id = ? and email = ?")
-      .get(teamId, email.trim().toLowerCase()) as { id: number } | undefined;
-    if (!row) return false;
-    remove(db, teamId, { members: [row.id], machines: [] });
+    const memberId = memberIdOfEmail(db, teamId, email);
+    if (memberId === null) return false;
+    remove(db, teamId, { members: [memberId], machines: [] });
     return true;
   });
 }

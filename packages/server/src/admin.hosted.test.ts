@@ -1,8 +1,9 @@
 import { beforeEach, describe, expect, test } from "vitest";
-import { adminWorld, B_ROWS, run, stateOf } from "./admin.hosted.fixture.js";
+import { run } from "./admin.fixture.js";
+import { teamLine } from "./admin-hosted.js";
+import { A_ROWS, adminWorld, B_ROWS, stateOf } from "./admin.hosted.fixture.js";
 import { openDb, type Db } from "./db.js";
 import { markHostedDatabase } from "./db-mode.js";
-import { hostedTeam } from "./hosted.fixture.js";
 import { everythingOf, T0, teamRow, type ManageWorld } from "./manage.fixture.js";
 import { allTeams } from "./operator-teams.js";
 
@@ -34,7 +35,7 @@ describe("on a hosted database with teams A and B", () => {
       code: 0,
       lines: [
         `${w.B.publicId}  Borealis Zephyrine Guild  owner @bob  created ${createdDay(w.db, w.B.id)}  2 members  3 machines  ${B_ROWS} rows  last sync ${T0}`,
-        `${w.A.publicId}  Aurora Quillfeather Collective  owner @ann  created ${createdDay(w.db, w.A.id)}  5 members  5 machines  0 rows  last sync never`,
+        `${w.A.publicId}  Aurora Quillfeather Collective  owner @ann  created ${createdDay(w.db, w.A.id)}  5 members  5 machines  ${A_ROWS} rows  last sync ${T0}`,
       ],
     });
   });
@@ -67,7 +68,8 @@ describe("on a hosted database with teams A and B", () => {
     expect(b.dashboard_links).toEqual([]);
     expect(counterOf(w.db, w.B.publicId)).toBe(2);                   // Tia's rows
     expect(b.usage).toHaveLength(2);
-    expect(everythingOf(w.db, w.A.id)).toEqual(beforeA);
+    expect(counterOf(w.db, w.A.publicId)).toBe(A_ROWS);
+    expect(everythingOf(w.db, w.A.id)).toEqual(beforeA);                // A's usage and counter among its rows
   });
 
   test("remove-machine removes B's machine with its session, link and rows, and leaves A's machine of that id", () => {
@@ -81,11 +83,13 @@ describe("on a hosted database with teams A and B", () => {
     expect(b.dashboard_links).toEqual([]);
     expect(counterOf(w.db, w.B.publicId)).toBe(5);                   // Sam's machine two: 3, Tia: 2
     expect(b.usage).toHaveLength(5);
-    expect(everythingOf(w.db, w.A.id)).toEqual(beforeA);
+    expect(counterOf(w.db, w.A.publicId)).toBe(A_ROWS);
+    expect(everythingOf(w.db, w.A.id)).toEqual(beforeA);                // A's usage and counter among its rows
   });
 
-  test("a machine id that only A has, or A's id with B's member or machine, removes nothing", () => {
+  test("a machine id or an email that only A has, or A's id with B's member or machine, removes nothing", () => {
     const before = stateOf(w.db);
+    expect(run(w.db, ["remove-member", w.B.publicId, w.A.members[1]!.email])).toEqual({ code: 1, lines: ["no such member"] });
     expect(run(w.db, ["remove-machine", w.B.publicId, w.A.members[1]!.one.id])).toEqual({ code: 1, lines: ["no such machine"] });
     expect(run(w.db, ["remove-member", w.A.publicId, w.B.tia.email])).toEqual({ code: 1, lines: ["no such member"] });
     expect(run(w.db, ["remove-machine", w.A.publicId, w.B.tia.one.id])).toEqual({ code: 1, lines: ["no such machine"] });
@@ -135,20 +139,9 @@ describe("on a hosted database with teams A and B", () => {
 });
 
 describe("on a hosted database of its own", () => {
-  const hostedDb = (): Db => {
+  test("with no team, every command answers and creates no team, code or setting", () => {
     const db = openDb(":memory:");
     markHostedDatabase(db);
-    return db;
-  };
-
-  test("a team name with a control character prints ? in its place", () => {
-    const db = hostedDb();
-    const { team } = hostedTeam(db, { githubId: 9101, login: "kit" }, "members", "Kestrel\u0007Works\u007f");
-    expect(run(db, ["teams"]).lines).toEqual([`${team.publicId}  Kestrel?Works?  owner @kit  created ${createdDay(db, team.id)}  0 members  0 machines  0 rows  last sync never`]);
-  });
-
-  test("with no team, every command answers and creates no team, code or setting", () => {
-    const db = hostedDb();
     const before = stateOf(db);
     expect(run(db, ["teams"])).toEqual({ code: 0, lines: ["no teams"] });
     for (const argv of [["members", NO_TEAM_ID], ["remove-member", NO_TEAM_ID, "a@x.com"], ["remove-machine", NO_TEAM_ID, "a".repeat(32)], ["remove-team", NO_TEAM_ID, "--yes"]]) {
@@ -158,4 +151,11 @@ describe("on a hosted database of its own", () => {
     expect(run(db, ["members"]).code).toBe(2);
     expect(stateOf(db)).toEqual(before);
   });
+});
+
+// Defence in depth: the routes refuse a team name with a control character and GitHub logins hold none, so only the
+// formatter can be given one.
+test("a teams line prints ? for each control character of a name or a login", () => {
+  const team = { id: NO_TEAM_ID, name: "Kestrel\u0007Works\u007f", createdAt: T0, owner: "k\u001bit", members: 1, machines: 2, usageRows: 3, lastSyncAt: null };
+  expect(teamLine(team)).toBe(`${NO_TEAM_ID}  Kestrel?Works?  owner @k?it  created 2026-11-02  1 members  2 machines  3 rows  last sync never`);
 });

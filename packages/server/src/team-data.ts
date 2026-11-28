@@ -5,7 +5,7 @@ import { now, sha256, writing, type Db } from "./db.js";
 import { endMachineSessions } from "./sessions.js";
 import { refuseBeyondLimits, type TeamLimits } from "./team-limits.js";
 import { dropExpiredUsage, oldestDateKept } from "./team-retention.js";
-import { remove, removeAnyUsageSlice, removeMachine, removeMember, removeUsageSlice, type Removal } from "./team-removal.js";
+import { memberIdOfEmail, remove, removeAnyUsageSlice, removeMachine, removeMember, removeUsageSlice, type Removal } from "./team-removal.js";
 import { upsertUsage, type WriteOptions } from "./team-usage.js";
 
 /** The machine id is already registered to a different member. */
@@ -52,6 +52,8 @@ export interface TeamData {
   removeMember(email: string): boolean;
   removeMachine(machineId: string): boolean;
   memberExists(memberId: number): boolean;
+  /** The id of the team's member of `email` (any case, any surrounding space); null when the team has none. */
+  memberIdOfEmail(email: string): number | null;
 }
 
 /** The machine a token belongs to, in whichever team it is registered. */
@@ -82,6 +84,7 @@ export function forTeam(
     removeMember: (email) => removeMember(db, teamId, email),
     removeMachine: (machineId) => removeMachine(db, teamId, machineId),
     memberExists: (memberId) => memberExists(db, teamId, memberId),
+    memberIdOfEmail: (email) => memberIdOfEmail(db, teamId, email),
   };
 }
 

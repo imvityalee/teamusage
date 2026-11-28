@@ -1,8 +1,9 @@
 import { describe, expect, test } from "vitest";
-import { run } from "./admin.hosted.fixture.js";
+import { run } from "./admin.fixture.js";
 import { removeInSlices } from "./admin-removal.js";
 import { openDb, type Db } from "./db.js";
 import { recordsOf } from "./hosted.fixture.js";
+import { allTeams } from "./operator-teams.js";
 import { forTeam } from "./team-data.js";
 import { ensureSingleTeam } from "./teams.js";
 
@@ -54,5 +55,17 @@ describe("on a self-hosted database", () => {
     expect(run(db, argv, {}, () => pauses.n++)).toEqual({ code: 0, lines: [line] });
     expect(pauses.n).toBe(2);
     expect(db.prepare("select count(*) as n from usage").get()).toEqual({ n: 0 });
+  });
+
+  test("a remove-member stopped after its first slice leaves the member, a true counter and the rest, which the same command removes", () => {
+    const db = selfHosted();
+    const stop = () => {
+      throw new Error("stopped");
+    };
+    expect(() => run(db, ["remove-member", "ann@x.com"], {}, stop)).toThrow("stopped");
+    expect(run(db, ["members"]).lines[0]).toBe("Ann <ann@x.com>");
+    expect(db.prepare("select count(*) as n from usage").get()).toEqual({ n: ROWS - 5000 });
+    expect(allTeams(db)[0]!.usageRows).toBe(ROWS - 5000);
+    expect(run(db, ["remove-member", "ann@x.com"])).toEqual({ code: 0, lines: ["member removed"] });
   });
 });

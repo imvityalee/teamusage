@@ -1,4 +1,3 @@
-import { runAdmin } from "./admin.js";
 import { openDb, type Db } from "./db.js";
 import { markHostedDatabase } from "./db-mode.js";
 import { askForLink, recordsOf } from "./hosted.fixture.js";
@@ -9,6 +8,10 @@ import { forTeam } from "./team-data.js";
 export const B_ROWS = 12_000;
 /** The rows `manageWorld` uploads for `B`: Sam's machines 4 and 3, Tia's 2. */
 const B_UPLOADED = 9;
+/** The usage rows team `A` of `adminWorld` holds, all on Ada's machine, whose id is Sam's machine `one`'s. */
+export const A_ROWS = 10;
+/** The rows `manageWorld` uploads from Sam's machine `one`: models m0 to m3 of the default date and agent. */
+const SAM_ONE_UPLOADED = 4;
 /** The first model number of the rows added to Sam's machine `one`, past the models `manageWorld` uploads. */
 const ADDED_MODELS_FROM = 100;
 
@@ -41,13 +44,6 @@ export function stateOf(db: Db): Record<string, unknown[]> {
   return Object.fromEntries(tables.map(({ name }) => [name, db.prepare(`select * from ${name} order by rowid`).all()]));
 }
 
-/** Runs `teamusage-admin argv` on `db`; `pause` is the wait between slices, a no-op unless a test counts it. */
-export function run(db: Db, argv: string[], env: Record<string, string | undefined> = {}, pause: () => void = () => {}) {
-  const lines: string[] = [];
-  const code = runAdmin(db, argv, (l) => lines.push(l), env, pause);
-  return { code, lines };
-}
-
 /** Asks for a sign-in link as the machine and leaves it unopened. */
 async function pendingLink(w: ManageWorld, token: string): Promise<void> {
   const res = await askForLink(w.app, token);
@@ -57,8 +53,10 @@ async function pendingLink(w: ManageWorld, token: string): Promise<void> {
 /**
  * The management world of `manageWorld` on `db`, marked first as a hosted start marks it, with what the operator's tool
  * must keep apart: each team also has a pending sign-in link (`A` on the machine whose id is Sam's machine `one`, `B` on
- * Sam's machine `one`) and a pending invite, and Sam's machine `one` holds enough rows that `B` holds `B_ROWS`, uploaded
- * through the product's upsert at the world's time `T0`.
+ * Sam's machine `one`) and a pending invite, and Sam's machine `one` holds enough rows that `B` holds `B_ROWS`. Ada's
+ * machine in `A`, which has Sam's machine id, holds `A_ROWS` rows of the same dates, agents and models as rows of Sam's
+ * machine, so a removal that forgot its team would take them. Both are uploaded through the product's upsert at the
+ * world's time `T0`.
  */
 export async function adminWorld(db: Db = openDb(":memory:")): Promise<ManageWorld> {
   markHostedDatabase(db);
@@ -69,5 +67,8 @@ export async function adminWorld(db: Db = openDb(":memory:")): Promise<ManageWor
   await newInvite(w, "bob", w.B, "admin");
   const samOne = { memberId: w.B.sam.memberId, machineId: w.B.sam.one.id };
   forTeam(w.db, w.B.id, { clock: () => T0 }).upsertUsage(samOne, recordsOf(B_ROWS - B_UPLOADED, ADDED_MODELS_FROM));
+  const ada = { memberId: w.A.members[0]!.memberId, machineId: w.A.members[0]!.one.id };
+  const sameAsSams = [...recordsOf(SAM_ONE_UPLOADED), ...recordsOf(A_ROWS - SAM_ONE_UPLOADED, ADDED_MODELS_FROM)];
+  forTeam(w.db, w.A.id, { clock: () => T0 }).upsertUsage(ada, sameAsSams);
   return w;
 }

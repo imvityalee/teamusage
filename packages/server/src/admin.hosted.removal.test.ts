@@ -2,7 +2,8 @@ import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, expect, test } from "vitest";
-import { adminWorld, B_ROWS, NOTHING, rowsNaming, run, usersWithoutRole } from "./admin.hosted.fixture.js";
+import { run } from "./admin.fixture.js";
+import { A_ROWS, adminWorld, B_ROWS, NOTHING, rowsNaming, usersWithoutRole } from "./admin.hosted.fixture.js";
 import { openDb, type Db } from "./db.js";
 import { everythingOf } from "./manage.fixture.js";
 import { allTeams } from "./operator-teams.js";
@@ -49,7 +50,8 @@ test("remove-team --yes removes B in slices and leaves A as it was", async () =>
   expect(run(db, ["remove-team", B.publicId, "--yes"], {}, () => pauses.n++)).toMatchObject({ code: 0, lines: ["team removed"] });
   expect(pauses.n).toBe(2);                           // 12,000 rows: two full slices, then 2,000
   expect(rowsNaming(db, B.id)).toEqual(NOTHING);      // teams, members, machines, usage, usage_counts, sessions, dashboard_links, team_roles, admin_invites
-  expect(everythingOf(db, A.id)).toEqual(beforeA);
+  expect(listed(db, A.id, A.publicId)).toEqual({ counter: A_ROWS, held: A_ROWS });
+  expect(everythingOf(db, A.id)).toEqual(beforeA);    // A's usage and counter among its rows
   expect(usersWithoutRole(db)).toEqual([]);
 });
 
