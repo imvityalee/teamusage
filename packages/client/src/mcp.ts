@@ -87,7 +87,7 @@ export async function handleTool(
         if (!labelHistory && lastSync && now - lastSync.at >= 0 && now - lastSync.at < SYNC_MIN_INTERVAL_MS) {
           return ok({ ...lastSync.result, cached: true, ageSeconds: Math.floor((now - lastSync.at) / 1000) });
         }
-        const r = await sync({ quiet: false, labelHistory, deps: d });
+        const r = await sync({ quiet: false, labelHistory, patient: false, deps: d });
         if (r.skipped) return ok({ skipped: true });
         lastSync = { at: now, result: r };
         return ok(r);

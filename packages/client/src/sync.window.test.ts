@@ -1,11 +1,10 @@
 import { readFileSync } from "node:fs";
 import { afterEach, beforeEach, describe, expect, test, vi, type MockInstance } from "vitest";
 import type { UsageRecord } from "@teamusage/shared";
-import { configPath, type Config } from "./config.js";
-import { RECORD_KEYS, deps as baseDeps, many, makeConfigHome, rec, removeConfigHome } from "./sync.fixture.js";
-import { sync, type Deps } from "./sync.js";
+import { configPath, saveConfig, type Config } from "./config.js";
+import { INVITE, RECORD_KEYS, TOKEN, deps as baseDeps, many, makeConfigHome, rec, removeConfigHome, type DepsOverride } from "./sync.fixture.js";
+import { sync } from "./sync.js";
 import { startServer, type TestServer } from "./test-server.js";
-import { INVITE } from "./sync.fixture.js";
 
 const NOW = new Date("2026-11-18T12:00:00Z");
 const LEFT_OUT_LINE = (n: number) => `Left out ${n} records dated outside 2024-01-01 to tomorrow; the server does not accept them.`;
@@ -14,9 +13,10 @@ const tooOld = (i: number) => rec(i, { date: "2023-12-31" });
 let home: string;
 let srv: TestServer;
 let fetchSpy: MockInstance<typeof fetch>;
-const deps = (over: Partial<Deps> = {}) => baseDeps(srv.url, { now: () => NOW, ...over });
+const deps = (over: DepsOverride = {}) => baseDeps(srv.url, { now: () => NOW, ...over });
 const calls = (suffix: string) =>
   fetchSpy.mock.calls.filter(([u]) => String(u).endsWith(suffix)).map(([, init]) => JSON.parse(String(init?.body)));
+const leftOutLines = (d: ReturnType<typeof deps>) => d.log.mock.calls.map(([line]) => line).filter((l) => l.startsWith("Left out"));
 const sentDates = () => calls("/api/usage").flatMap((b) => b.records.map((r: UsageRecord) => r.date));
 
 beforeEach(async () => {
@@ -76,7 +76,7 @@ test("when every record is left out nothing is uploaded and the sync succeeds", 
 test("a normal sync answers outOfWindow 0 and logs no line about it", async () => {
   const d = deps();
   expect(await sync({ deps: d })).toMatchObject({ records: 3, outOfWindow: 0 });
-  expect(d.log.mock.calls.map(([line]) => String(line)).filter((l) => l.startsWith("Left out"))).toEqual([]);
+  expect(leftOutLines(d)).toEqual([]);
 });
 
 test("the upload body keeps the same keys", async () => {
@@ -84,6 +84,16 @@ test("the upload body keeps the same keys", async () => {
   const [body] = calls("/api/usage");
   expect(Object.keys(body)).toEqual(["records"]);
   for (const r of body.records) expect(Object.keys(r).sort()).toEqual(RECORD_KEYS);
+});
+
+test("after a 401 the line counts the records left out of the plan that was sent: all history", async () => {
+  saveConfig({
+    serverUrl: srv.url, name: "Ann", email: "ann@example.com", token: TOKEN, tokenServerUrl: srv.url,
+    tokenEmail: "ann@example.com", inviteCode: INVITE, lastSuccessfulSync: "2026-11-10",
+  });
+  const d = deps({ env: {}, collect: async (since) => (since === undefined ? [tooOld(0), rec(1), rec(2)] : [rec(1)]) });
+  expect(await sync({ deps: d })).toMatchObject({ records: 2, outOfWindow: 1 });
+  expect(leftOutLines(d)).toEqual([LEFT_OUT_LINE(1)]);
 });
 
 describe("--label-history", () => {

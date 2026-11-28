@@ -8,9 +8,9 @@ import { CollectError } from "./collect.js";
 import { configPath, saveConfig, updateConfigFile, type Config } from "./config.js";
 import { clientVersion } from "./version.js";
 import { noticePath, writeCodexNotice } from "./notice.js";
-import { getStatus, setup, sync, syncSince, type Deps } from "./sync.js";
+import { getStatus, setup, sync, syncSince } from "./sync.js";
 import { machineId } from "./machine.js";
-import { INVITE, RECORD_KEYS, TOKEN, deps as baseDeps, envFor, makeConfigHome, many, rec, removeConfigHome } from "./sync.fixture.js";
+import { INVITE, RECORD_KEYS, TOKEN, deps as baseDeps, envFor, makeConfigHome, many, rec, removeConfigHome, type DepsOverride } from "./sync.fixture.js";
 import { countRows, startServer as start, type TestServer } from "./test-server.js";
 
 const osId = vi.hoisted(() => ({ value: "test-os-id" as string | null }));
@@ -49,7 +49,7 @@ let fetchSpy: MockInstance<typeof fetch>;
 const calls = (suffix: string) =>
   fetchSpy.mock.calls.filter(([u]) => String(u).endsWith(suffix)).map(([, init]) => JSON.parse(String(init?.body)));
 
-const deps = (over: Partial<Deps> = {}) => baseDeps(srv.url, over);
+const deps = (over: DepsOverride = {}) => baseDeps(srv.url, over);
 
 beforeEach(async () => {
   home = makeConfigHome();

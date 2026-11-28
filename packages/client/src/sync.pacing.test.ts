@@ -1,0 +1,127 @@
+import { readFileSync, statSync, utimesSync } from "node:fs";
+import path from "node:path";
+import { afterEach, beforeEach, expect, test, vi } from "vitest";
+import { HOSTED_CAPS } from "../../server/src/team-limits.js";
+import { configPath, type Config } from "./config.js";
+import { handleTool, resetSyncThrottle } from "./mcp.js";
+import { deps as baseDeps, INVITE, makeConfigHome, many, removeConfigHome, type DepsOverride } from "./sync.fixture.js";
+import { sync, type SyncResult } from "./sync.js";
+import { countRows, startLimitedServer, type TestServer } from "./test-server.js";
+
+const TOO_MANY_UPLOADS = "server responded 429: too many uploads; try again in a minute";
+const WAIT_LINE = "The server asked to wait 60 s before more is sent; waiting.";
+
+let home: string;
+let srv: TestServer;
+let clock: number;
+/** The server's clock moves by the milliseconds a sync asks to wait; nothing waits for real. */
+const advanceClock = vi.fn(async (ms: number) => {
+  clock += ms;
+});
+const serverClock = () => clock;
+
+const deps = (over: DepsOverride = {}) => baseDeps(srv.url, over);
+const count = (table: string) => countRows(srv.db, table);
+const readFile = (): Config => JSON.parse(readFileSync(configPath(), "utf8"));
+const lockFile = () => path.join(path.dirname(configPath()), "sync.lock");
+
+beforeEach(async () => {
+  home = makeConfigHome();
+  clock = Date.parse("2026-11-18T12:00:00Z");
+  advanceClock.mockClear();
+  srv = await startLimitedServer(INVITE, { uploadsPerMinute: 2 }, serverClock);
+});
+afterEach(async () => {
+  resetSyncThrottle();
+  vi.unstubAllEnvs();
+  await srv.close();
+  removeConfigHome(home);
+});
+
+test("a first sync larger than a minute's uploads finishes in one run", async () => {
+  const d = deps({ collect: async () => many(1700), sleep: advanceClock });   // 4 requests, 2 a minute
+  expect(await sync({ deps: d })).toMatchObject({ records: 1700, stored: 1700, kept: 0 });
+  expect(count("usage")).toBe(1700);
+  expect(readFile().lastSuccessfulSync).toBe("2026-11-18");
+});
+
+test("a sync that is not quiet says that it waits, once for each wait", async () => {
+  const d = deps({ collect: async () => many(1700), sleep: advanceClock });
+  await sync({ deps: d });
+  expect(advanceClock.mock.calls).toEqual([[61_000]]);
+  expect(d.log.mock.calls.filter(([line]) => line === WAIT_LINE)).toHaveLength(1);
+});
+
+test("with patient: false the same collection ends at the first refusal", async () => {
+  const d = deps({ collect: async () => many(1700), sleep: advanceClock });
+  await expect(sync({ patient: false, deps: d })).rejects.toThrow(TOO_MANY_UPLOADS);
+  expect(advanceClock).not.toHaveBeenCalled();
+  expect(count("usage")).toBe(1000);
+  expect(readFile().lastSuccessfulSync).toBeUndefined();
+});
+
+test("a quiet sync waits and logs nothing", async () => {
+  const d = deps({ collect: async () => many(1700), sleep: advanceClock });
+  expect(await sync({ quiet: true, deps: d })).toMatchObject({ stored: 1700 });
+  expect(advanceClock).toHaveBeenCalledTimes(1);
+  expect(d.log).not.toHaveBeenCalled();
+});
+
+test("a team over its day's rows ends the sync at once with the server's text", async () => {
+  const team = { ...HOSTED_CAPS, rowsAddedPerDay: 1000, storageLow: () => false };
+  const daily = await startLimitedServer(INVITE, { team }, serverClock);
+  try {
+    const d = baseDeps(daily.url, { collect: async () => many(1700), sleep: advanceClock });
+    await expect(sync({ deps: d })).rejects.toThrow("server responded 429: this team has added too many usage rows today; try again tomorrow");
+    expect(advanceClock).not.toHaveBeenCalled();
+    expect(countRows(daily.db, "usage")).toBe(1000);
+  } finally {
+    await daily.close();
+  }
+});
+
+test("sync_usage over MCP does not wait", async () => {
+  const d = deps({ collect: async () => many(1700), sleep: advanceClock });
+  const r = await handleTool("sync_usage", {}, { ...d, nowMs: () => clock });
+  expect(r).toEqual({ text: `server error: ${TOO_MANY_UPLOADS}`, isError: true });
+  expect(advanceClock).not.toHaveBeenCalled();
+  expect(count("usage")).toBe(1000);
+});
+
+test("while a sync waits a second sync is skipped, because each wait sets the lock's time to now", async () => {
+  // 2,500 records: five requests, two a minute, so two waits. The second sync starts during the second wait.
+  let atSecondWait = () => {};
+  const secondWait = new Promise<void>((resolve) => (atSecondWait = resolve));
+  let releaseFirst = () => {};
+  const firstMayGoOn = new Promise<void>((resolve) => (releaseFirst = resolve));
+  let lockAgeAtSecondWait = Number.NaN;
+  const sleep = vi.fn(async (ms: number) => {
+    clock += ms;
+    if (sleep.mock.calls.length === 1) {
+      const longAgo = new Date(Date.now() - 11 * 60 * 1000);   // as if this wait had lasted eleven minutes
+      utimesSync(lockFile(), longAgo, longAgo);
+      return;
+    }
+    lockAgeAtSecondWait = Date.now() - statSync(lockFile()).mtimeMs;
+    atSecondWait();
+    await firstMayGoOn;
+  });
+  const first = deps({ collect: async () => many(2500), sleep });
+  const second = deps({ collect: vi.fn(async () => many(5)), sleep: advanceClock });
+  const startSecond = async (): Promise<SyncResult> => {
+    await secondWait;
+    try {
+      return await sync({ deps: second });
+    } finally {
+      releaseFirst();
+    }
+  };
+  const [waited, skipped] = await Promise.all([sync({ deps: first }), startSecond()]);
+  expect(skipped).toMatchObject({ skipped: true });
+  expect(second.log).toHaveBeenCalledWith("Another sync is already running; skipped.");
+  expect(second.collect).not.toHaveBeenCalled();
+  expect(waited).toMatchObject({ records: 2500, stored: 2500 });
+  expect(sleep).toHaveBeenCalledTimes(2);
+  expect(lockAgeAtSecondWait).toBeLessThan(60_000);
+  expect(count("usage")).toBe(2500);
+});

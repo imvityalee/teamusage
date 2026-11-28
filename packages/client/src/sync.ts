@@ -1,15 +1,14 @@
 import { randomBytes } from "node:crypto";
-import { closeSync, openSync, readFileSync, rmSync, statSync, writeSync } from "node:fs";
+import { readFileSync } from "node:fs";
 import { addDays, isDisplayName, isEmail, localIsoDate, MAX_DISPLAY_NAME_CHARS, MAX_EMAIL_CHARS, type UsageRecord } from "@teamusage/shared";
 import { describeLogin, labelRecords, readLogins, type Logins } from "./account.js";
-import { ApiError, health, register, upload, type RegisterBody } from "./api.js";
+import { ApiError, health, register, type RegisterBody } from "./api.js";
 import { collect } from "./collect.js";
 import {
   assertTokenBound,
   ConfigError,
   configFile,
   configPath,
-  ensureConfigDir,
   insecureHttpAllowedByEnv,
   loadConfig,
   normalEmail,
@@ -24,6 +23,8 @@ import { errorMessage, SyncError } from "./errors.js";
 import { clearCodexNotice, isSetupProblem, writeCodexNotice } from "./notice.js";
 import { leftOutMessage } from "./usage-window.js";
 import { planUpload, type UploadPlan } from "./upload-plan.js";
+import { CHUNK, uploadPasses, type Counts, type Pacing } from "./upload.js";
+import { acquireLock, refreshLock } from "./sync-lock.js";
 import { machineId, machineLabel, readOsId } from "./machine.js";
 
 export interface Deps {
@@ -35,6 +36,8 @@ export interface Deps {
   /** The current Claude and Codex logins, read once per sync; never throws (see readLogins). */
   accounts: () => Logins;
   log: (line: string) => void;
+  /** Waits out the server's Retry-After. */
+  sleep: (ms: number) => Promise<void>;
 }
 
 export interface SyncResult {
@@ -49,9 +52,7 @@ export interface SyncResult {
   skipped?: boolean;
 }
 
-const CHUNK = 500;
 const LOG_LINES = 200;
-const LOCK_STALE_MS = 10 * 60 * 1000;
 const LAST_ATTEMPT_FILE = "last-attempt";
 const SYNC_LOG_FILE = "sync.log";
 
@@ -104,6 +105,7 @@ export const syncDefaults = (): Deps => ({
   now: () => new Date(),
   accounts: () => readLogins(),
   log: (line) => process.stdout.write(`${line}\n`),
+  sleep: (ms) => new Promise((resolve) => setTimeout(resolve, ms)),
 });
 
 /** undefined = all history; otherwise two calendar days before the last successful sync. */
@@ -141,59 +143,19 @@ function appendSyncLog(message: string): void {
   }
 }
 
-type Counts = Pick<SyncResult, "stored" | "kept">;
-
 const empty = (): SyncResult => ({ days: 0, agents: [], records: 0, stored: 0, kept: 0, outOfWindow: 0 });
-
-/**
- * Single-flight: a `wx`-created lock file in the config directory. Returns a release function, or null when
- * another sync holds a lock younger than 10 minutes. An older lock is treated as left by a crash and replaced.
- */
-function acquireLock(): (() => void) | null {
-  ensureConfigDir();
-  const file = configFile("sync.lock");
-  const mine = `${process.pid} ${randomBytes(8).toString("hex")}`;
-  for (let attempt = 0; attempt < 3; attempt++) {
-    try {
-      const fd = openSync(file, "wx", 0o600);
-      try {
-        writeSync(fd, mine);
-      } finally {
-        closeSync(fd);
-      }
-      return () => {
-        try {
-          if (readFileSync(file, "utf8") === mine) rmSync(file, { force: true });
-        } catch {
-          // already gone
-        }
-      };
-    } catch (e) {
-      if ((e as NodeJS.ErrnoException).code !== "EEXIST") throw new SyncError("lock");
-    }
-    let age: number;
-    try {
-      age = Date.now() - statSync(file).mtimeMs;
-    } catch {
-      continue; // released in the meantime: try again
-    }
-    if (age < LOCK_STALE_MS) return null;
-    rmSync(file, { force: true });
-  }
-  return null;
-}
 
 /** True when the invite code and the server URL both came from the config file, or both from the environment. */
 const sameSource = (cfg: Config): boolean =>
   cfg.inviteCode !== undefined && cfg.sources?.inviteCode !== undefined && cfg.sources.inviteCode === cfg.sources.serverUrl;
 
 export async function sync(
-  opts: { dryRun?: boolean; quiet?: boolean; labelHistory?: boolean; deps?: Partial<Deps> } = {},
+  opts: { dryRun?: boolean; quiet?: boolean; labelHistory?: boolean; patient?: boolean; deps?: Partial<Deps> } = {},
 ): Promise<SyncResult> {
   const deps: Deps = { ...syncDefaults(), ...opts.deps };
   const quiet = opts.quiet === true;
   try {
-    return await run(deps, { dryRun: opts.dryRun === true, quiet, history: opts.labelHistory === true });
+    return await run(deps, { dryRun: opts.dryRun === true, quiet, history: opts.labelHistory === true, patient: opts.patient !== false });
   } catch (e) {
     if (deps.env.TEAMUSAGE_HOOK === "codex" && isSetupProblem(e)) writeCodexNotice(errorMessage(e));
     if (!quiet) throw e;
@@ -202,8 +164,8 @@ export async function sync(
   }
 }
 
-/** `history`: --label-history. */
-type SyncOptions = { dryRun: boolean; quiet: boolean; history: boolean };
+/** `history`: --label-history; `patient`: waits out a short Retry-After (see uploadPasses). */
+type SyncOptions = { dryRun: boolean; quiet: boolean; history: boolean; patient: boolean };
 
 async function run(deps: Deps, opts: SyncOptions): Promise<SyncResult> {
   const cfg = loadConfig(deps.env);
@@ -223,18 +185,17 @@ async function run(deps: Deps, opts: SyncOptions): Promise<SyncResult> {
   }
 }
 
-/** Sends every pass in order, in chunks of CHUNK records, and adds up the server's counts. */
-async function uploadPasses(serverUrl: string, token: string, passes: UsageRecord[][]): Promise<Counts> {
-  const counts = { stored: 0, kept: 0 };
-  for (const pass of passes) {
-    for (let i = 0; i < pass.length; i += CHUNK) {
-      const res = await upload(serverUrl, token, pass.slice(i, i + CHUNK));
-      counts.stored += res.stored;
-      counts.kept += res.kept;
-    }
-  }
-  return counts;
-}
+/** How this sync waits on the server: told unless quiet, and the lock's time set to now after each wait. */
+const pacing = (deps: Deps, opts: SyncOptions): Pacing => ({
+  patient: opts.patient,
+  sleep: async (ms) => {
+    await deps.sleep(ms);
+    refreshLock();
+  },
+  onWait: (seconds) => {
+    if (!opts.quiet) deps.log(`The server asked to wait ${seconds} s before more is sent; waiting.`);
+  },
+});
 
 type Identity = Omit<RegisterBody, "inviteCode">;
 
@@ -289,6 +250,7 @@ async function reregisterAndResend(
   inviteCode: string,
   identity: Identity,
   fullPlan: () => Promise<UploadPlan>,
+  paced: Pacing,
 ): Promise<{ plan: UploadPlan; counts: Counts }> {
   let token: string;
   try {
@@ -300,7 +262,7 @@ async function reregisterAndResend(
   }
   const plan = await fullPlan();
   try {
-    return { plan, counts: await uploadPasses(cfg.serverUrl, token, plan.passes) };
+    return { plan, counts: await uploadPasses(cfg.serverUrl, token, plan.passes, paced) };
   } catch (e) {
     throw isUnauthorized(e) ? new SyncError("tokenRejected") : e;
   }
@@ -312,10 +274,12 @@ async function collectAndUpload(deps: Deps, cfg: Config, opts: SyncOptions): Pro
   const labels = { logins: deps.accounts(), today };
   const plan = await planUpload(deps, labels, since, opts);
   if (opts.history && !opts.quiet) logHistoryLabels(deps.log, plan.summary.agents, labels.logins);
-  if (plan.summary.outOfWindow > 0 && !opts.quiet) deps.log(leftOutMessage(plan.summary.outOfWindow));
   const identity = lazyIdentity(cfg);
   if (opts.dryRun) {
-    if (!opts.quiet) printDryRun(deps.log, plan.passes[0] ?? [], identity());
+    if (!opts.quiet) {
+      logLeftOut(deps.log, plan.summary.outOfWindow);
+      printDryRun(deps.log, plan.passes[0] ?? [], identity());
+    }
     return { ...plan.summary, stored: 0, kept: 0 };
   }
 
@@ -328,14 +292,15 @@ async function collectAndUpload(deps: Deps, cfg: Config, opts: SyncOptions): Pro
     token = await registerAndSave(cfg, inviteCode, identity(), false);
   }
 
+  const paced = pacing(deps, opts);
   let sent: { plan: UploadPlan; counts: Counts };
   try {
-    sent = { plan, counts: await uploadPasses(cfg.serverUrl, token, plan.passes) };
+    sent = { plan, counts: await uploadPasses(cfg.serverUrl, token, plan.passes, paced) };
   } catch (e) {
     if (!isUnauthorized(e)) throw e;
     if (!inviteCode) throw new SyncError("tokenRejected");
     const fullPlan = since === undefined ? async () => plan : () => planUpload(deps, labels, undefined, opts);
-    sent = await reregisterAndResend(cfg, inviteCode, identity(), fullPlan);
+    sent = await reregisterAndResend(cfg, inviteCode, identity(), fullPlan, paced);
   }
   const result: SyncResult = { ...sent.plan.summary, ...sent.counts };
 
@@ -347,6 +312,7 @@ async function collectAndUpload(deps: Deps, cfg: Config, opts: SyncOptions): Pro
   });
   clearCodexNotice();
   if (!opts.quiet) {
+    logLeftOut(deps.log, result.outOfWindow);
     const agents = result.agents.length ? result.agents.join(", ") : "none";
     deps.log(
       `Sent ${result.records} records over ${result.days} days (agents: ${agents}): ` +
@@ -354,6 +320,11 @@ async function collectAndUpload(deps: Deps, cfg: Config, opts: SyncOptions): Pro
     );
   }
   return result;
+}
+
+/** The line about records left out by date, when there are any. */
+function logLeftOut(log: Deps["log"], outOfWindow: number): void {
+  if (outOfWindow > 0) log(leftOutMessage(outOfWindow));
 }
 
 function printDryRun(log: Deps["log"], records: UsageRecord[], identity: Identity): void {
