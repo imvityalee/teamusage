@@ -7,8 +7,6 @@ import Database from "better-sqlite3";
 import { afterEach, describe, expect, test } from "vitest";
 import { createApp } from "./app.js";
 import { getInviteCode, openDb, setSetting, type Db } from "./db.js";
-import { markHostedDatabase } from "./db-mode.js";
-import { hostedTeam } from "./hosted.fixture.js";
 import { createTeamSession, findSession } from "./sessions.js";
 import { forTeam } from "./team-data.js";
 import { ensureSingleTeam, singleTeamCodes } from "./teams.js";
@@ -24,20 +22,6 @@ function setup(): { db: Db; token: string } {
   team.registerMachine({ name: "Bob", email: "bob@x.com", machineId: M2, machineLabel: "box" });
   return { db, token };
 }
-
-const HOSTED_REFUSAL = "this database belongs to a hosted server; teamusage-admin does not manage it yet";
-
-/** Marks `db` as a hosted server does; with `withTeam`, adds a hosted team with a member, a machine and a dashboard session. */
-function makeHosted(db: Db, withTeam: boolean): void {
-  markHostedDatabase(db);
-  if (!withTeam) return;
-  const { team } = hostedTeam(db, { githubId: 1, login: "ann" }, "members", "Acme");
-  forTeam(db, team.id).registerMachine({ name: "Ann", email: "ann@x.com", machineId: M1, machineLabel: "mbp" });
-  createTeamSession(db, team.id);
-}
-
-/** Every row an admin command could change. */
-const stateOf = (db: Db) => ["teams", "members", "machines", "sessions", "settings"].map((t) => db.prepare(`select * from ${t} order by rowid`).all());
 
 function run(db: Db, argv: string[], env: Record<string, string | undefined> = {}) {
   const lines: string[] = [];
@@ -183,21 +167,6 @@ describe("runAdmin", () => {
     expect(findSession(db, session)).not.toBeNull();
   });
 
-  test.each([["with a team", true], ["with no team yet", false]])(
-    "every command on a hosted server's database %s is refused and changes nothing",
-    (_, withTeam) => {
-      const db = openDb(":memory:");
-      makeHosted(db, withTeam);
-      const before = stateOf(db);
-      for (const argv of [["members"], ["remove-member", "ann@x.com"], ["remove-machine", M1], ["show-invite"], ["rotate-invite"]]) {
-        const r = run(db, argv);
-        expect(r.code, argv.join(" ")).toBe(1);
-        expect(r.lines, argv.join(" ")).toEqual([HOSTED_REFUSAL]);
-      }
-      expect(stateOf(db)).toEqual(before);
-    },
-  );
-
   test("show-invite and bad usage on a database without a team create none", () => {
     const db = openDb(":memory:");
     expect(run(db, ["show-invite"]).code).toBe(1);
@@ -284,25 +253,6 @@ describe.skipIf(!built)(built ? "built binaries" : "built binaries (skipped: run
     const r = runBin(link, d, ["members"]);
     expect(r.status).toBe(0);
     expect(r.stdout).toContain("no members");
-  });
-
-  test.each([["with a team", true], ["with no team yet", false]])("admin refuses a hosted server's database %s", (_, withTeam) => {
-    const d = tmp();
-    const file = join(d, "teamusage.sqlite");
-    const stateOfFile = () => {
-      const db = openDb(file);
-      const rows = stateOf(db);
-      db.close();
-      return rows;
-    };
-    const db = openDb(file);
-    makeHosted(db, withTeam);
-    db.close();
-    const before = stateOfFile();
-    const r = runBin(`${dist}admin.js`, d, ["rotate-invite"]);
-    expect(r.status).toBe(1);
-    expect(r.stdout).toBe(`${HOSTED_REFUSAL}\n`);
-    expect(stateOfFile()).toEqual(before);
   });
 
   test("admin refuses a missing, zero-byte or foreign file and leaves it untouched", () => {

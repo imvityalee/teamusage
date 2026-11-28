@@ -1,0 +1,73 @@
+import { runAdmin } from "./admin.js";
+import { openDb, type Db } from "./db.js";
+import { markHostedDatabase } from "./db-mode.js";
+import { askForLink, recordsOf } from "./hosted.fixture.js";
+import { everythingOf, manageWorld, newInvite, T0, type ManageWorld } from "./manage.fixture.js";
+import { forTeam } from "./team-data.js";
+
+/** The usage rows team `B` of `adminWorld` holds: two full slices of 5,000 and one of 2,000. */
+export const B_ROWS = 12_000;
+/** The rows `manageWorld` uploads for `B`: Sam's machines 4 and 3, Tia's 2. */
+const B_UPLOADED = 9;
+/** The first model number of the rows added to Sam's machine `one`, past the models `manageWorld` uploads. */
+const ADDED_MODELS_FROM = 100;
+
+/** A team with no row anywhere: what `rowsNaming` reads for a team that was removed. */
+export const NOTHING = {
+  admin_invites: 0,
+  dashboard_links: 0,
+  machines: 0,
+  members: 0,
+  sessions: 0,
+  team_roles: 0,
+  teams: 0,
+  usage: 0,
+  usage_counts: 0,
+};
+
+/** How many rows of each table carry the team's id (`teams`: its own row). */
+export function rowsNaming(db: Db, teamId: number): Record<string, number> {
+  const rows = Object.entries(everythingOf(db, teamId)).map(([table, found]) => [table, found.filter((r) => r !== undefined).length]);
+  return Object.fromEntries(rows);
+}
+
+/** The `users` rows that hold no role in any team. */
+export const usersWithoutRole = (db: Db): unknown[] =>
+  db.prepare("select * from users u where not exists (select 1 from team_roles r where r.user_id = u.id) order by id").all();
+
+/** Every row of every table, by table, so that a test sees a team, a code or a setting that a command created. */
+export function stateOf(db: Db): Record<string, unknown[]> {
+  const tables = db.prepare("select name from sqlite_master where type = 'table' and name not like 'sqlite_%' order by name").all() as { name: string }[];
+  return Object.fromEntries(tables.map(({ name }) => [name, db.prepare(`select * from ${name} order by rowid`).all()]));
+}
+
+/** Runs `teamusage-admin argv` on `db`; `pause` is the wait between slices, a no-op unless a test counts it. */
+export function run(db: Db, argv: string[], env: Record<string, string | undefined> = {}, pause: () => void = () => {}) {
+  const lines: string[] = [];
+  const code = runAdmin(db, argv, (l) => lines.push(l), env, pause);
+  return { code, lines };
+}
+
+/** Asks for a sign-in link as the machine and leaves it unopened. */
+async function pendingLink(w: ManageWorld, token: string): Promise<void> {
+  const res = await askForLink(w.app, token);
+  if (res.status !== 200) throw new Error(`asking for a sign-in link answered ${res.status}`);
+}
+
+/**
+ * The management world of `manageWorld` on `db`, marked first as a hosted start marks it, with what the operator's tool
+ * must keep apart: each team also has a pending sign-in link (`A` on the machine whose id is Sam's machine `one`, `B` on
+ * Sam's machine `one`) and a pending invite, and Sam's machine `one` holds enough rows that `B` holds `B_ROWS`, uploaded
+ * through the product's upsert at the world's time `T0`.
+ */
+export async function adminWorld(db: Db = openDb(":memory:")): Promise<ManageWorld> {
+  markHostedDatabase(db);
+  const w = await manageWorld({ db });
+  await pendingLink(w, w.A.members[0]!.one.token);
+  await pendingLink(w, w.B.sam.one.token);
+  await newInvite(w, "ann", w.A, "viewer");
+  await newInvite(w, "bob", w.B, "admin");
+  const samOne = { memberId: w.B.sam.memberId, machineId: w.B.sam.one.id };
+  forTeam(w.db, w.B.id, { clock: () => T0 }).upsertUsage(samOne, recordsOf(B_ROWS - B_UPLOADED, ADDED_MODELS_FROM));
+  return w;
+}
