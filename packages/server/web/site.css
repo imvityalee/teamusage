@@ -20,8 +20,9 @@ body.site { font-size: 16px; line-height: 1.5; }
 /* The link's hit area grows to a finger's height without moving the line. */
 .aside a { padding: 12px 0; }
 .small { margin: 0; font-size: 13px; color: var(--muted); }
-/* The agreement line: tall lines, so a link in it is easy to tap. */
-.legal { line-height: 1.7; overflow-wrap: anywhere; }
+/* The agreement line: a link's hit area grows to a finger's height without moving the line. */
+.agree { overflow-wrap: anywhere; }
+.agree a { padding: 12px 0; }
 
 /* Buttons: pressed, every one scales a little. */
 .btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 50px; padding: 10px 22px;
@@ -37,7 +38,7 @@ body.site { font-size: 16px; line-height: 1.5; }
 .site-head .seg button { transition: transform 160ms var(--ease-out); }
 @media (hover: hover) and (pointer: fine) { .btn.quiet:hover:not(:disabled) { background: var(--soft); } }
 /* Text-like controls dim while pressed. */
-.site-head .brand:active, .aside a:active { opacity: .6; }
+.site-head .brand:active, .aside a:active, .agree a:active { opacity: .6; }
 .actions { display: flex; flex-wrap: wrap; gap: 10px; }
 .actions .btn { flex: 1 1 200px; }
 /* The GitHub mark inside a sign-in button */

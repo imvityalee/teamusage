@@ -53,8 +53,6 @@ const en = {
   errorRefused: "The team could not be created. The server answered: {error}",
   errorNetwork: "The server could not be reached. Check your connection and try again.",
   agree: "By creating a team you agree to the {terms} and confirm that you have read the {privacy}.",
-  termsLabel: "Terms of service",
-  privacyLabel: "Privacy policy",
   githubNote: "Signing in with GitHub gives teamusage no access to your repositories or your email. Members never need an account.",
   backToTeams: "Back to your teams",
 };
@@ -112,8 +110,6 @@ const ru: Record<TeamsKey, string> = {
   errorRefused: "Не удалось создать команду. Ответ сервера: {error}",
   errorNetwork: "Не удалось связаться с сервером. Проверьте соединение и попробуйте ещё раз.",
   agree: "Создавая команду, вы принимаете {terms} и подтверждаете, что прочитали {privacy}.",
-  termsLabel: "Условия использования",
-  privacyLabel: "Политику конфиденциальности",
   githubNote: "Вход через GitHub не даёт teamusage доступа к вашим репозиториям и почте. Участникам аккаунт не нужен.",
   backToTeams: "К списку команд",
 };

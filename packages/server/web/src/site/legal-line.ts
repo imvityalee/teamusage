@@ -10,5 +10,5 @@ const MARKER = /\{(terms|privacy)\}/;
 /** A paragraph made of `text`, in which `{terms}` and `{privacy}` are links to /terms and /privacy labelled `terms` and `privacy`. */
 export function legalLine(doc: Document, text: string, labels: Record<Page, string>): HTMLElement {
   const parts = text.split(MARKER).map((part, at) => (at % 2 === 0 ? part : h(doc, "a", { href: PAGES[part as Page] }, labels[part as Page])));
-  return h(doc, "p", { class: "small legal" }, ...parts);
+  return h(doc, "p", { class: "small agree" }, ...parts);
 }

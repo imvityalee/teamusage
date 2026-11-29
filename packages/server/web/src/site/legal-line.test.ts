@@ -1,3 +1,4 @@
+import { readFileSync } from "node:fs";
 import { Window } from "happy-dom";
 import { afterEach, expect, test } from "vitest";
 import { legalLine } from "./legal-line.js";
@@ -45,4 +46,22 @@ test("a label holding markup is drawn as text", () => {
   expect(line.querySelector("b")).toBeNull();
   expect(line.querySelector("a")?.textContent).toBe("<b>Terms</b>");
   expect(line.querySelectorAll("a")[1]?.textContent).toBe("P & P");
+});
+
+const read = (file: string) => readFileSync(new URL(`../../${file}`, import.meta.url), "utf8");
+
+test("the line has a class of its own, which neither legal page uses", () => {
+  const line = legalLine(doc, SENTENCE, LABELS);
+  expect(line.className).toBe("small agree");
+  for (const page of ["privacy.html", "terms.html"]) {
+    const main = /<main class="([^"]*)"/.exec(read(page))?.[1] ?? "";
+    expect(main.split(" ")).not.toContain("agree");
+  }
+});
+
+test("its links have a finger's height of hit area, dim while pressed, and its long words break", () => {
+  const css = read("site.css");
+  expect(css).toMatch(/\.agree a \{ padding: 12px 0; \}/);
+  expect(css).toMatch(/\.agree a:active[^{]*\{ opacity: \.6; \}/);
+  expect(css).toMatch(/\.agree \{ overflow-wrap: anywhere; \}/);
 });

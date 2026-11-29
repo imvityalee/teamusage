@@ -43,3 +43,16 @@ test("the line sits in the form, after the button, and stays after a failed requ
   expect(page.$("#create").compareDocumentPosition(legal()) & 4).toBe(4);
   expect(links()).toHaveLength(2);
 });
+
+test("a link that has focus while the form repaints (a request is out) keeps it, and is the same element", async () => {
+  page = await boot("#new", user([]), "pending");
+  const terms = page.$<HTMLAnchorElement>("#legal a");
+  page.$<HTMLInputElement>("#team-name").value = "Acme";
+  page.$<HTMLInputElement>('input[name="dashboard-access"][value="members"]').checked = true;
+  page.press("#create");
+  terms.focus();
+  page.$<HTMLInputElement>('input[name="dashboard-access"][value="admins"]').click();
+  expect(page.$("#create").getAttribute("aria-busy")).toBe("true");
+  expect(page.$("#legal a")).toBe(terms);
+  expect(page.doc.activeElement).toBe(terms);
+});

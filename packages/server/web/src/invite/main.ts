@@ -1,9 +1,9 @@
 import { initials } from "../format.js";
 import type { Lang } from "../lang.js";
+import { agreeLine } from "../site/agree-line.js";
 import { shortDay } from "../site/day.js";
 import { request } from "../site/http.js";
 import { applyText, languageSwitch, translator } from "../site/i18n.js";
-import { legalLine } from "../site/legal-line.js";
 import { reloadWhenRestored } from "../site/restored.js";
 import { me, signInDidNotFinish, signOut } from "../site/session.js";
 import { reloadOnTokenLink } from "../site/token-link.js";
@@ -62,7 +62,7 @@ function paintAccount(): void {
   ui.login.textContent = `@${login}`;
   ui.initials.textContent = initials(login.replace(/[-_]+/g, " "));
   ui.accept.textContent = t(lang, "acceptAs", { login });
-  ui.legal.replaceChildren(legalLine(document, t(lang, "agree"), { terms: t(lang, "termsLabel"), privacy: t(lang, "privacyLabel") }));
+  ui.legal.replaceChildren(agreeLine(document, lang, t(lang, "agree")));
 }
 
 /** The sentence of `failed`: a refusal is named inside the page's own words, drawn as text. */
