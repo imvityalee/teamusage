@@ -45,8 +45,14 @@ describe("operator.css", () => {
     return (found?.[2] ?? "").replace(/\s+/g, " ");
   };
 
-  test.each([".team-name", ".team-id", ".sync-cell"])("%s wraps a long value anywhere instead of widening the table", (selector) => {
+  test.each([".team-name", ".team-id", ".teams-table .owner"])("%s wraps a long value anywhere instead of widening the table", (selector) => {
     expect(rule(selector)).toContain("overflow-wrap: anywhere");
+  });
+
+  test("the last sync's day and its pill never wrap, and the pill sits under the day", () => {
+    expect(rule(".sync-cell")).toContain("white-space: nowrap");
+    expect(rule(".sync-cell")).not.toContain("overflow-wrap");
+    expect(rule(".sync-cell .badge")).toContain("display: flex");
   });
 
   test("the team id is small monospace text", () => {

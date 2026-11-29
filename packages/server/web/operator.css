@@ -25,7 +25,10 @@
 .teams-table .who { min-width: 14em; }
 .team-name { font-weight: 600; overflow-wrap: anywhere; }
 .team-id { color: var(--muted); font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 12px; overflow-wrap: anywhere; }
-.teams-table .owner { overflow-wrap: anywhere; }
+/* Room for a login of 20 characters on one line, and for one of 39 in two when it can break near its middle; a login breaks inside a word only when it has to. */
+.teams-table .owner { min-width: 15.5em; overflow-wrap: anywhere; }
 .teams-table .created { white-space: nowrap; font-variant-numeric: tabular-nums; }
 .teams-table .muted { color: var(--muted); }
-.sync-cell { overflow-wrap: anywhere; font-variant-numeric: tabular-nums; }
+/* Neither the day nor "Not syncing" wraps, so the column is as wide as the longer one; the pill sits under the day in every row. */
+.sync-cell { white-space: nowrap; font-variant-numeric: tabular-nums; }
+.sync-cell .badge { display: flex; width: fit-content; margin-top: 4px; }
