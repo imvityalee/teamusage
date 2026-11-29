@@ -1,36 +1,33 @@
 # teamusage
 
-A small self-hosted server and command-line tool that show how much your team uses coding agents.
-Each person's machine reads its own local usage logs and sends token counts to a server you run.
-The server shows one dashboard for the whole team: tokens and estimated cost by person, agent and day.
-You can filter it by agent and model, and every member has a page of their own.
+<img src="packages/server/web/public/logo.svg" width="72" height="72" alt="">
 
-It is built for teams that want these numbers without handing them to a third party. You host the server,
-you hold the data, and the data sent is small and fixed (see [Exactly what is sent](#exactly-what-is-sent)).
-Only work that runs on a person's own machine can be counted; cloud sessions cannot (see
-[What is counted and what is not](#what-is-counted-and-what-is-not)).
+teamusage shows how much your team uses coding agents. Each person's machine reads its own local usage
+logs and sends token counts to the hosted service or to your own server. The server shows one dashboard
+for the whole team: tokens and estimated cost by person, agent and day. You can filter it by agent and
+model, and every member has a page of their own. The data sent is small and fixed (see
+[Exactly what is sent](#exactly-what-is-sent)). Only work that runs on a person's own machine can be
+counted; cloud sessions cannot (see [What is counted and what is not](#what-is-counted-and-what-is-not)).
 
-## Try it in two commands
+## Use it at teamusage.dev
 
-You need Docker. Build the image from a clone of this repository, then start it in demo mode:
+Open [teamusage.dev](https://teamusage.dev), sign in with GitHub and create a team. The team page gives you an invite
+message and the team's code. Send the message to your people and the code separately and privately.
+Each member connects from their coding agent (see [Invite your team](#invite-your-team)). The hosted
+service is free while it is in beta. Where the data is kept and for how long is on
+[the privacy page](https://teamusage.dev/privacy).
 
-```sh
-docker build -f packages/server/Dockerfile -t teamusage .
-docker run --rm -p 8787:8787 -e TEAMUSAGE_DEMO=1 teamusage
-```
+## Or run your own server
 
-Open <http://localhost:8787>. Demo mode shows made-up data kept in memory. Nothing is saved, and no
-invite code is needed. (A pre-built image is not published yet.)
-
-## Run it for your team
-
-The server is one Docker container with a SQLite file. Running it, upgrading, HTTPS, settings, operator
-commands and backups are in [SELF-HOSTING.md](SELF-HOSTING.md).
+You host the server and hold the data. It is one Docker container with a SQLite file. Running it,
+trying it with made-up data, upgrading, HTTPS, settings, operator commands and backups are in
+[SELF-HOSTING.md](SELF-HOSTING.md).
 
 ## Invite your team
 
-Once the server runs, send each person the message below with your own address. Send the invite code
-separately and privately (a password manager or a direct message), not in a group chat.
+Send each person the message below with your server's address; the message on a hosted team's page needs
+no address. Send the invite code separately and privately (a password manager or a direct message), not in
+a group chat.
 
 ```text
 teamusage: connect your machine (about 5 minutes)
@@ -435,6 +432,9 @@ can say "label my history" («отметь мою историю») and the skil
 ## Security model and limits
 
 Read this before you deploy. This version is deliberately simple.
+
+The invite-code rules below are those of your own server, which has one code. On the hosted service each
+team has its own code, which its owner shows and replaces on the team page.
 
 - There are no passwords, roles or email verification. Anyone holding the invite code can register
   under any email, and can open the dashboard.

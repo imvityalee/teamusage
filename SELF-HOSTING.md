@@ -1,5 +1,21 @@
 # Self-hosting teamusage
 
+A plain `docker build` of this repository gives the self-hosted image described here. The `hosted` stage of the
+same Dockerfile is the public service's image, with Litestream in it; [OPERATIONS.md](OPERATIONS.md) says how
+that service is run, and a self-hosted server does not need it.
+
+## Try it with made-up data
+
+You need Docker. Build the image from a clone of this repository, then start it in demo mode:
+
+```sh
+docker build -f packages/server/Dockerfile -t teamusage .
+docker run --rm -p 8787:8787 -e TEAMUSAGE_DEMO=1 teamusage
+```
+
+Open <http://localhost:8787>. Demo mode shows made-up data kept in memory. Nothing is saved, and no
+invite code is needed. (A pre-built image is not published yet.)
+
 ## Run it for your team
 
 The server is one container. It keeps everything in a SQLite file in `/data`, so mount a volume there.

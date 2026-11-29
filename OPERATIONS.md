@@ -1,0 +1,219 @@
+# Running the hosted service
+
+This is for whoever runs teamusage as a public service on Fly.io, possibly without the laptop it was set up from.
+It reads top to bottom: what the service is made of, how to deploy, how the copy outside the machine works, how
+to restore, and the rules never to break. A self-hosted server does not need any of it: see
+[SELF-HOSTING.md](SELF-HOSTING.md).
+
+Every command here is one the launch plan runs. A command the plan has not run is marked "not yet run". A figure
+shown as "measured: —" is filled in from the rehearsal on a throwaway Fly app. No secret value, account id, team
+code or token belongs in this file or in the repository.
+
+## What runs
+
+One Fly app, `teamusage`, in Frankfurt (`fra`): one machine, one volume mounted at `/data`, and a bucket on
+Cloudflare R2 (European Union jurisdiction) that holds the copy. The machine runs the `hosted` stage of
+`packages/server/Dockerfile`. Its command, `packages/server/hosted/start.sh`, restores the database from the bucket
+when the volume is empty, then starts the server under Litestream, which copies the database to the bucket
+continuously. The public address is `https://teamusage.dev`; it is written once as `HOSTED_SERVER_URL` in
+`packages/shared/src/hosted.ts`.
+
+### Settings in `fly.toml`
+
+`fly.toml` is committed and public. `node scripts/check-deploy.mjs` holds it to the code.
+
+| Setting | Value | Why |
+|---|---|---|
+| `app` | `teamusage` | the app's name on Fly; only `teamusage.fly.dev` shows it |
+| `primary_region` | `fra` | Frankfurt, as the landing page and the privacy page say |
+| `[build] dockerfile`, `build-target` | `packages/server/Dockerfile`, `hosted` | the stage with Litestream |
+| `[env] TEAMUSAGE_MODE` | `hosted` | |
+| `[env] TEAMUSAGE_PUBLIC_URL` | `https://teamusage.dev` | must equal `HOSTED_SERVER_URL`; a test holds it |
+| `[env] TEAMUSAGE_TRUSTED_PROXIES` | `2` | how many proxies are in front; measured: — |
+| `kill_signal`, `kill_timeout` | `SIGTERM`, `45` | see "A stop" below |
+| `[http_service]` | `internal_port = 8787`, `force_https = true`, `auto_stop_machines = "off"`, `auto_start_machines = true`, `min_machines_running = 1` | always on |
+| `[http_service.concurrency]` | `type = "requests"`, `soft_limit = 50`, `hard_limit = 100` | the only bound on the pages and the demo |
+| `[[http_service.checks]]` | `GET /api/health` every 15 s, timeout 3 s, grace 30 s | routing only; it never restarts the machine |
+| `[[mounts]]` | `source = "teamusage_data"`, `destination = "/data"`, `snapshot_retention = 30` | Fly's own daily volume snapshots, kept 30 days |
+| `[[vm]]` | `size = "shared-cpu-1x"`, `memory = "1gb"` | 512 MB only if the rehearsal allows: measured: — |
+| `[[restart]]` | `policy = "always"` | the default gives up after ten failed starts |
+
+Set by the image and not in `fly.toml`: `TEAMUSAGE_DATA_DIR` (`/data`) and `TEAMUSAGE_LITESTREAM_CONFIG`
+(`/etc/litestream.yml`; the start script and the server's backup check both read this one path). Left at the
+server's defaults and set nowhere: `PORT` (8787), `TEAMUSAGE_HOST` (`0.0.0.0`), `TEAMUSAGE_MAX_TEAMS` (200).
+
+### The secrets
+
+Eight Fly secrets, set by name and never written anywhere else. `fly secrets list -a teamusage` shows names and
+digests only; it may be run anywhere.
+
+| Name | What it is |
+|---|---|
+| `TEAMUSAGE_GITHUB_CLIENT_ID` | client id of the production GitHub OAuth app "teamusage" |
+| `TEAMUSAGE_GITHUB_CLIENT_SECRET` | that app's client secret |
+| `TEAMUSAGE_CODE_KEY` | the key that seals team codes: 32 random bytes in base64, new for production |
+| `TEAMUSAGE_OPERATOR_GITHUB_IDS` | the numeric GitHub id of the owner; it opens `/operator` (it is public) |
+| `TEAMUSAGE_BACKUP_BUCKET` | the name of the R2 bucket |
+| `TEAMUSAGE_BACKUP_ENDPOINT` | the bucket's S3 address, `https://<account id>.eu.r2.cloudflarestorage.com`, without the bucket name |
+| `TEAMUSAGE_BACKUP_ACCESS_KEY_ID` | the access key id of the R2 token (read and write, limited to the bucket) |
+| `TEAMUSAGE_BACKUP_SECRET_ACCESS_KEY` | that token's secret access key |
+
+Set each in your own terminal with the value on the clipboard, and clear the clipboard after:
+
+```sh
+fly secrets set --stage -a teamusage NAME="$(pbpaste)"; pbcopy < /dev/null
+```
+
+`--stage` means nothing restarts until the next deploy. Keep the values in the password manager: the R2 token's
+two values and the OAuth client secret are shown once. The sealing key is the one to guard: if it is lost, codes
+can no longer be shown and each team replaces its code on its team page.
+
+## Deploy
+
+From a clean checkout of `main`:
+
+```sh
+cd /path/to/teamusage && git status --short && fly deploy -a teamusage --ha=false
+```
+
+The `git status` must print nothing. There is one machine and one volume, so for the length of a deploy nothing
+answers: measured: — seconds. Clients and agents that cannot reach the server try again later; nothing is lost.
+After a deploy:
+
+1. `fly status -a teamusage`: one machine, started.
+2. `fly logs -a teamusage`: the start lines say hosted mode, `operator page: ... (1 set)` and `backup check: on`,
+   then Litestream's first snapshot, and no error.
+3. `https://teamusage.fly.dev/api/health` answers 200.
+4. After fifteen minutes `https://teamusage.fly.dev/api/status` answers 200.
+
+**The first second after any start.** A write made in about the first second after the server starts is on the
+volume at once but reaches the copy only if the start lasts longer than that second; Litestream stopped that
+early ends without its last copy (measured in Docker). So after the first deploy on an empty bucket, wait for
+Litestream's first snapshot line in `fly logs` before giving anyone the address. A machine that restarts in a
+loop copies nothing new, and `/api/status` shows it as `backup` within the half hour. Whether Fly sends a request
+to a machine before its first passing health check: measured: —.
+
+**A fresh volume.** Whether a new Fly volume belongs to the image's user `teamusage`, so that the restore and the
+server can write to it, is read from the boot log in the rehearsal: measured: —.
+
+**A stop.** Fly sends `SIGTERM`; Litestream passes it to the server, the server exits, and Litestream makes its
+last copy. Litestream gives that copy 30 seconds (its default `shutdown-timeout`); `kill_timeout = 45` leaves the
+rest.
+
+A plain `docker build -f packages/server/Dockerfile .` without a target still gives the self-hosted image. On
+Docker's classic builder it also downloads Litestream into a stage it throws away. The hosted image is
+`--target hosted`.
+
+## The copy outside the machine
+
+Litestream copies every change of `/data/teamusage.sqlite` to the bucket, takes a snapshot every 24 hours
+(`snapshot.interval: 24h`) and keeps snapshots for 30 days (`retention: 720h`). The bucket also has a lifecycle
+rule that deletes objects older than 90 days. Fly's volume snapshots are a second, separate copy.
+
+A point in time can be restored only as finely as Litestream still holds its small files (`l0-retention`, 5
+minutes by default). Beyond that, a restore lands on what the compacted levels and the daily snapshots hold, for
+30 days.
+
+The server watches the copy itself, and an outside monitor reads the answer. Every 10 minutes it writes a
+heartbeat row into the database; a minute later it lists the files in the copy (`litestream ltx`). The copy is
+fresh when the newest file is at most 30 minutes old. Objects written to the bucket a day: measured: —.
+
+### `/api/status`
+
+`GET /api/status` is for a monitor outside Fly. It tells a stranger nothing but "ok" or the names of what fails.
+
+| Answer | Meaning |
+|---|---|
+| `200 {"ok":true}` | the volume has room and the copy is fresh |
+| `503`, `failing` holds `storage` | 70% or more of the volume is used, counting free pages inside the database as free, or the volume cannot be measured |
+| `503`, `failing` holds `backup` | the newest file in the copy is older than 30 minutes |
+
+Point two monitors at it: `https://teamusage.dev/api/health` (is it up) and `https://teamusage.dev/api/status`
+(is it healthy), every 5 minutes, with email. When `backup` fails, read `fly logs -a teamusage` for Litestream's
+errors (an expired or revoked R2 token is the likely cause), fix the cause, and the status returns by itself. When
+`storage` fails, grow the volume (below). Below 15% free space the server also refuses requests that add rows.
+
+## Restore
+
+Everything here is for the owner, in their own terminal.
+
+**A fresh volume restores by itself.** If the volume is lost or empty, the start script restores the database from
+the bucket before it starts the server. To rebuild on purpose: destroy the machine and the volume, create a
+volume as in "Create the app" below, and deploy again.
+
+```sh
+fly machine destroy --force -a teamusage <machine id>
+fly volumes destroy -a teamusage <volume id>
+fly volumes create teamusage_data -a teamusage -r fra -s 3 --snapshot-retention 30 -y
+fly deploy -a teamusage --ha=false
+```
+
+The minutes from "volume gone" to "answering": measured: —. Afterwards check that the teams are all there
+(`teamusage-admin teams`, below) and that `/api/status` answers 200.
+
+**A point in time, into a second file.** Not yet run on Fly. Inside the machine (`fly ssh console -a teamusage`):
+
+```sh
+litestream restore -config /etc/litestream.yml -timestamp <time, e.g. 2026-12-01T10:00:00Z> -o /tmp/pitr.sqlite /data/teamusage.sqlite
+```
+
+This writes a second file and touches nothing else. Take it off the machine with `fly ssh sftp`, read the rows you need on your own machine and
+copy them back by hand. Do not overwrite the live file while the server runs. The seconds it took: measured: —.
+
+## The operator command beside the server
+
+`teamusage-admin` works on the same database as the server, so it runs while the server is up. Over
+`fly ssh console -a teamusage`, run it as the user `teamusage`: a file created as root in `/data` would not be
+writable by the server. How to run a command as that user on Fly: measured: —.
+
+```sh
+teamusage-admin teams                      # every team
+teamusage-admin members <team-id>
+teamusage-admin remove-member <team-id> <email>
+teamusage-admin remove-machine <team-id> <machine-id>
+teamusage-admin remove-team <team-id>      # only shows what the team holds
+teamusage-admin remove-team <team-id> --yes
+```
+
+A hosted team's code is shown and replaced on its team page, not here. The owner's own page, `/operator`,
+opens for the GitHub ids of `TEAMUSAGE_OPERATOR_GITHUB_IDS`.
+
+## The volume
+
+`fly volumes list -a teamusage` shows the volume. The volume holds the database, its write-ahead file and
+Litestream's working files, so it must stay well under 70% used. To grow it (not yet run; a volume can only grow):
+
+```sh
+fly volumes extend <volume id> -s <new size in GB> -a teamusage
+```
+
+Timings and memory at 1 GB and at 512 MB, from the rehearsal: measured: —. A machine's memory is changed with
+`fly scale memory 512 -a teamusage` only if those figures allow it.
+
+## Create the app (first time only)
+
+```sh
+fly apps create teamusage
+fly volumes create teamusage_data -a teamusage -r fra -s 3 --snapshot-retention 30 -y
+```
+
+Then the eight secrets above, then a deploy, then `fly ips list -a teamusage` (a shared IPv4 and an IPv6; if one
+is missing, `fly ips allocate-v4 --shared -a teamusage` and `fly ips allocate-v6 -a teamusage`), then
+`fly certs add teamusage.dev -a teamusage` and `fly certs check teamusage.dev -a teamusage` until the
+certificate is issued. DNS for the apex goes last, as "DNS only" records (an orange cloud would add a proxy the
+server does not count). If something is wrong after that, delete the two apex records: clients say "could not
+reach the server" and send again later, and nothing is lost.
+
+## Rules
+
+- **Never run `VACUUM` on the live file.** Litestream loses track of it.
+- **Never give a subdomain of the service's domain to someone else.** A site there can set cookies for the whole
+  domain.
+- **Never change the public address.** Every install without a server address points at `https://teamusage.dev`,
+  and the sign-in callback, the invite messages and the legal pages name it.
+- **Replace a team's code; never change the sealing key.** A new `TEAMUSAGE_CODE_KEY` makes every stored code
+  unreadable.
+- Keep every secret out of `fly.toml`, the repository, logs and chat. The R2 address and the bucket name are
+  secrets too, so the public repository holds no account id.
+- Keep one machine. One volume belongs to one machine, and the limit on failed attempts is counted in that
+  machine's memory, so a second machine would count apart.
