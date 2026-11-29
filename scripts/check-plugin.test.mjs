@@ -1,48 +1,16 @@
 // Tests for check-plugin.mjs: each rule is broken in a temporary copy of the plugin and must be reported.
 // Run with: node --test scripts/check-plugin.test.mjs
 import assert from "node:assert/strict";
-import { chmodSync, cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
-import os from "node:os";
+import { chmodSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import path from "node:path";
-import { after, test } from "node:test";
-import { fileURLToPath } from "node:url";
-import { checkPlugin } from "./check-plugin.mjs";
-
-const repo = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
-const temps = [];
-after(() => temps.forEach((d) => rmSync(d, { recursive: true, force: true })));
-
-/** A fresh copy of the marketplaces, plugins, client package.json and root docs; `edit` breaks it. */
-function copy(edit = () => {}) {
-  const root = mkdtempSync(path.join(os.tmpdir(), "check-plugin-"));
-  temps.push(root);
-  for (const dir of [".claude-plugin", "plugin", ".agents", "codex-plugin"]) {
-    if (existsSync(path.join(repo, dir))) cpSync(path.join(repo, dir), path.join(root, dir), { recursive: true });
-  }
-  mkdirSync(path.join(root, "packages/client"), { recursive: true });
-  cpSync(path.join(repo, "packages/client/package.json"), path.join(root, "packages/client/package.json"));
-  for (const doc of ["README.md", "SELF-HOSTING.md"]) cpSync(path.join(repo, doc), path.join(root, doc));
-  const file = (rel) => path.join(root, rel);
-  const json = (rel, fn) => {
-    const data = JSON.parse(readFileSync(file(rel), "utf8"));
-    fn(data);
-    writeFileSync(file(rel), JSON.stringify(data, null, 2));
-  };
-  const text = (rel, fn) => writeFileSync(file(rel), fn(readFileSync(file(rel), "utf8")));
-  edit({ root, file, json, text });
-  return checkPlugin(root);
-}
+import { test } from "node:test";
+import { copy, expectFailure, repo } from "./check-plugin.fixture.mjs";
 
 const MANIFEST = "plugin/.claude-plugin/plugin.json";
 const HOOKS = "plugin/hooks/hooks.json";
 const MCP = "plugin/.mcp.json";
 const SYNC_SKILL = "plugin/skills/usage-sync/SKILL.md";
 const version = JSON.parse(readFileSync(path.join(repo, "packages/client/package.json"), "utf8")).version;
-
-function expectFailure(failures, pattern) {
-  assert.ok(failures.length > 0, "expected at least one failure");
-  assert.ok(failures.some((f) => pattern.test(f)), `no failure matched ${pattern}:\n${failures.join("\n")}`);
-}
 
 test("the repository's plugin passes", () => assert.deepEqual(copy(), []));
 

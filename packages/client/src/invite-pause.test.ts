@@ -18,7 +18,7 @@ afterEach(() => {
   removeConfigHome(home);
 });
 
-test("a refusal noted at 12:00 holds until the hour is full: lately at 12:59:59, not at 13:00:00", () => {
+test("a refusal noted at 12:00 holds at 12:00:00 and at 12:59:59", () => {
   noteInviteRefused(SERVER, CODE, at("12:00:00"));
   expect(inviteRefusedLately(SERVER, CODE, at("12:00:00"))).toBe(true);
   expect(inviteRefusedLately(SERVER, CODE, at("12:59:59"))).toBe(true);

@@ -22,7 +22,7 @@ export const SYNC_ERRORS = {
   noToken: `this machine has no token; ${SETUP_HINT}`,
   tokenRejected: `the server rejected this machine's token; ${SETUP_HINT}`,
   inviteRefused: `the server refused the invite code; ${SETUP_HINT}`,
-  invitePaused: "the invite code was refused less than an hour ago, so it was not sent again; run `teamusage setup` with the current code",
+  invitePaused: `the invite code was refused less than an hour ago, so it was not sent again; ${SETUP_HINT} with the current code`,
   lock: "could not create the sync lock",
 } as const;
 

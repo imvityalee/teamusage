@@ -127,6 +127,9 @@ teamusage sync --throttle 4h  # do nothing if a sync attempt started less than 4
 teamusage status            # config, last sync, and whether the server is reachable
 teamusage stats             # your usage per model and the team total, last 30 days
 teamusage stats --range 3m  # the same for the last 3 months (1m, 3m or 6m)
+teamusage dashboard         # open your team's dashboard in the browser, signed in as you; the server makes a
+                            # link that works once, for five minutes
+teamusage dashboard --print # write the link instead of opening it (for a machine without a browser)
 teamusage mcp               # serve the MCP tools (see below) over stdio to an MCP client
 ```
 
@@ -146,13 +149,14 @@ history stay on the server, and both count in the team totals, until an operator
 
 ### MCP tools
 
-`teamusage mcp` serves three tools to any MCP client over stdio:
+`teamusage mcp` serves four tools to any MCP client over stdio:
 
 - `sync_usage`: collect and upload now, as `teamusage sync` does. A second call within a minute returns
   the previous result marked `cached` instead of running again. Its optional `labelHistory: true` is the
   same as `--label-history`; use it only when you explicitly ask to label past usage.
 - `get_my_usage` and `get_team_usage`: your usage per model, or the team's per member and per model,
   for the last `1m`, `3m` or `6m` (default `1m`), with the note that cost is an estimate.
+- `open_dashboard`: opens your team's dashboard in the browser with a link that works once; returns no link.
 
 They use the same config as the other commands. The Claude Code plugin below registers them for you.
 
@@ -264,6 +268,8 @@ and the `teamusage mcp` command are unaffected.
 - `/teamusage:usage-stats` shows your usage or the team's for the last 1, 3 or 6 months as a short
   table: "show my teamusage stats", "team token usage this month", «покажи мой расход токенов в teamusage»,
   «статистика команды по токенам».
+- `/teamusage:usage-dashboard` opens your team's dashboard in the browser: "open the team dashboard",
+  "show the team dashboard in my browser", «открой дашборд команды», «покажи дашборд команды в браузере».
 
 Claude answers in the language you asked in. The skills never ask for the invite code in the chat; if
 the plugin is not set up, they point you to `/plugin configure teamusage@teamusage`.
@@ -488,7 +494,7 @@ teamusage status                  # shows "Scheduled sync: installed" or "not in
 ## Codex
 
 This repository is also a Codex plugin marketplace. The plugin sends your Codex usage automatically and
-adds two skills and the MCP tools. It runs the client from npm at a pinned version
+adds three skills (`usage-sync`, `usage-stats` and `usage-dashboard`) and the MCP tools. It runs the client from npm at a pinned version
 (`npx -y teamusage@0.3.1`), so Node.js 22 or newer is required. Set up once, in a terminal:
 
 ```sh

@@ -4,6 +4,7 @@
 import { readdirSync, readFileSync, statSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
+import { checkDescriptions, checkSkills } from "./check-plugin-skills.mjs";
 
 const PLUGIN = "teamusage";
 const USER_CONFIG = {
@@ -42,9 +43,7 @@ const CODEX_NOTICE =
 const CODEX_STATUS = "teamusage: send usage";
 const CODEX_POLICY = { installation: "AVAILABLE", authentication: "ON_INSTALL" };
 const CODEX_CATEGORY = "Developer Tools";
-const SKILLS = ["usage-stats", "usage-sync"];
 const ALLOWED_EXT = new Set([".json", ".md"]);
-const MAX_DESCRIPTION = 1536; // Claude Code truncates longer skill descriptions in its listing
 
 function listFiles(dir) {
   const out = [];
@@ -281,40 +280,9 @@ export function checkPlugin(root) {
     }
   }
 
-  // Skills of both plugins
-  for (const [dir, name] of ["plugin", "codex-plugin"].flatMap((d) => SKILLS.map((s) => [d, s]))) {
-    const file = `${dir}/skills/${name}/SKILL.md`;
-    let text;
-    try {
-      text = readFileSync(path.join(root, file), "utf8");
-    } catch {
-      fail(`${file}: missing`);
-      continue;
-    }
-    const m = /^---\r?\n([\s\S]*?)\r?\n---\r?\n/.exec(text);
-    if (!m) {
-      fail(`${file}: must start with a --- frontmatter block`);
-      continue;
-    }
-    const fields = {};
-    for (const line of m[1].split(/\r?\n/)) {
-      const kv = /^([A-Za-z][\w-]*):\s*(.*)$/.exec(line);
-      if (kv) fields[kv[1]] = kv[2].trim();
-      else if (line.trim() !== "") fail(`${file}: frontmatter must be single-line "key: value" entries`);
-    }
-    const keys = Object.keys(fields).sort();
-    if (!sameArray(keys, ["description", "name"])) fail(`${file}: frontmatter must have exactly name and description`);
-    if (fields.name !== name) fail(`${file}: frontmatter name must be "${name}"`);
-    if (!fields.description) fail(`${file}: frontmatter description is empty`);
-    else if (fields.description.length > MAX_DESCRIPTION) fail(`${file}: description is longer than ${MAX_DESCRIPTION} characters`);
-    if (!/[а-яё]/i.test(fields.description ?? "")) fail(`${file}: description needs Russian trigger phrases`);
-    if (text.slice(m[0].length).trim() === "") fail(`${file}: body is empty`);
-  }
-  for (const f of pluginFiles) {
-    const r = rel(f);
-    const dir = ["plugin", "codex-plugin"].find((d) => r.startsWith(`${d}/skills/`));
-    if (dir && !SKILLS.some((s) => r === `${dir}/skills/${s}/SKILL.md`)) fail(`${r}: unexpected file under ${dir}/skills`);
-  }
+  // Skills of both plugins, and the wording of the descriptions
+  checkSkills(root, pluginFiles.map(rel), fail);
+  checkDescriptions(json, clientPkg, fail);
 
   // Every file in both plugins: no scripts, pinned client only, user config only in the MCP env
   for (const f of pluginFiles) {

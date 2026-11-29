@@ -130,7 +130,6 @@ describe("what is written", () => {
     const log = readFileSync(syncLog(), "utf8");
     expect(log).toContain(`sync failed: ${SYNC_ERRORS.invitePaused}`);
     expect(log).toContain(`sync failed: ${SYNC_ERRORS.inviteRefused}`);
-    expect(log).toContain("sync failed: the invite code was refused less than an hour ago");
   });
 
   test("under the Codex hook the first refusal writes the notice and the paused syncs write none", async () => {

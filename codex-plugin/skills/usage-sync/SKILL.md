@@ -29,6 +29,7 @@ The result is JSON. Report it plainly:
 - Normal result (`records`, `days`, `agents`, `stored`, `kept`): how many records over how many days were sent, for which agents, how many the server stored, and how many it kept because it already had higher totals. If `records` is 0, say there was no new usage to send.
 - `"cached": true`: a sync already ran `ageSeconds` seconds ago, so nothing new was sent; the numbers shown are from that sync. Say so. Do not call the tool again to "force" it.
 - `"skipped": true`: another sync was already running (often the automatic one), so this request sent nothing. Say that the running sync will finish on its own.
+- If `outOfWindow` is more than 0, say that this many records were left out because their dates are before 2024-01-01 or in the future, which the server does not accept.
 
 ## Errors
 
@@ -39,10 +40,10 @@ When the tool returns an error, tell the user what it means in one or two senten
 - "this machine's token is not bound to a server and email": the saved token is damaged or was edited by hand, so nothing was sent. Tell the user to run `npx -y teamusage@0.3.1 setup` in a terminal.
 - "this machine has no token; run `teamusage setup`": this machine is not registered and the sync could not register it by itself, usually because no invite code is available to it. Tell the user to run `npx -y teamusage@0.3.1 setup` in a terminal.
 - "the server rejected this machine's token": the server no longer accepts the saved token and automatic registration did not help (for example the operator removed the machine, or the invite code changed). Tell the user to run `npx -y teamusage@0.3.1 setup` in a terminal, and to ask whoever runs the server for the current invite code if it was changed.
-- "the server refused the invite code": the server rejected this machine's token, and registering again failed because the saved invite code is no longer valid (the operator has probably changed it). Nothing was sent. Tell the user to ask whoever runs the server for the current invite code and run `npx -y teamusage@0.3.1 setup` in a terminal.
+- "the server refused the invite code": the server refused the invite code this machine sent, either to register for the first time or to register again after the server rejected its token. The invite code is probably no longer valid (the operator has probably changed it). Nothing was sent. Tell the user to ask whoever runs the server for the current invite code and run `npx -y teamusage@0.3.1 setup` in a terminal.
 - "the invite code was refused less than an hour ago": the server refused the saved invite code, so the client does not send it again for an hour. Tell the user to ask the team's admin for the current code and to run `npx -y teamusage@0.3.1 setup` in a terminal; it is tried at once.
 - "plain http is allowed only for localhost": the server URL must start with https://. Tell the user to run `npx -y teamusage@0.3.1 setup` in a terminal and enter the https:// address, and recommend HTTPS. Only if they accept that the invite code and token then travel unencrypted can they add `--allow-insecure-http` to that setup.
-- "server error: ...": the server could not be reached or refused the request. Show the message as it is and suggest trying again later.
+- "server error: ...": the server could not be reached or refused the request. Show the message as it is and suggest trying again later. If the text says to try again in a minute, say that nothing is lost: the automatic sync waits and sends the rest.
 - "the config file is not valid JSON", "the config file is malformed ...", "could not read the config file" or "could not write the config file": the client's config file cannot be used. Tell the user to run `npx -y teamusage@0.3.1 setup` in a terminal.
 - "server URL must look like https://host...": the configured server URL is not valid. Tell the user to run `npx -y teamusage@0.3.1 setup` in a terminal and enter a valid one.
 - "invalid input; see the tool's input schema" or "the tool failed unexpectedly": nothing was done. Say so and suggest trying again later; do not call the tool again in this request.
