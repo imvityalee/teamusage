@@ -4,7 +4,7 @@ import { BROWSER_NOT_OPENED, BrowserError } from "./browser.js";
 import { boundConfig, SERVER } from "./config.fixture.js";
 import { DASHBOARD_ADMINS_ONLY, NO_DASHBOARD_LINKS, type DashboardDeps } from "./dashboard.js";
 import { SYNC_ERRORS } from "./errors.js";
-import { handleTool, TOOLS } from "./mcp.js";
+import { GENERIC_ERROR, handleTool, INVALID_INPUT, TOOLS } from "./mcp.js";
 import { makeConfigHome, removeConfigHome } from "./sync.fixture.js";
 
 const LINK = `/open#${"ab".repeat(32)}`;
@@ -52,11 +52,10 @@ test("open_dashboard with no arguments at all is the same call", async () => {
 
 test("an argument is invalid input and opens nothing", async () => {
   const deps = world();
-  expect(await handleTool("open_dashboard", { print: true }, deps)).toEqual({ isError: true, text: "invalid input; see the tool's input schema" });
+  expect(await handleTool("open_dashboard", { print: true }, deps)).toEqual({ isError: true, text: INVALID_INPUT });
   expect(deps.open).not.toHaveBeenCalled();
 });
 
-const GENERIC = "the tool failed unexpectedly";
 const boundElsewhere = () => ({ ...boundConfig(), tokenServerUrl: "https://other.example" });
 const fromElsewhere = async () => ({ path: `https://evil.example${LINK}`, expiresIn: 300 });
 
@@ -70,8 +69,8 @@ test.each([
   ["no answer", refused(new ApiError(0, "could not reach the server")), "server error: could not reach the server"],
   ["a path from another server", world({ requestLink: fromElsewhere }), "server error: the server sent an unexpected response"],
   ["no browser", world({ open: async () => Promise.reject(new BrowserError()) }), BROWSER_NOT_OPENED],
-  ["an Error whose message holds the link", world({ open: async (url) => Promise.reject(new Error(`could not open ${url}`)) }), GENERIC],
-  ["an error code whose text holds the link", world({ open: async (url) => Promise.reject(Object.assign(new Error(url), { code: "ENOENT" })) }), GENERIC],
+  ["an Error whose message holds the link", world({ open: async (url) => Promise.reject(new Error(`could not open ${url}`)) }), GENERIC_ERROR],
+  ["an error code whose text holds the link", world({ open: async (url) => Promise.reject(Object.assign(new Error(url), { code: "ENOENT" })) }), GENERIC_ERROR],
 ])("%s: the tool's text is the error that says what to do, and holds no link", async (_what, deps, text) => {
   const answer = await handleTool("open_dashboard", {}, deps);
   expect(answer).toEqual({ isError: true, text });

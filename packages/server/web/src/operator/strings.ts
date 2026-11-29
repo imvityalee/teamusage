@@ -67,7 +67,7 @@ const ru: Record<OperatorKey, string> = {
   colMachines: "Устройства",
   colRows: "Записи о расходе",
   colLastSync: "Последняя отправка",
-  never: "Никогда",
+  never: "Не было",
   notSyncing: "Не отправляет данные",
   noOwner: "—",
 };

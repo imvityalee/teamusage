@@ -1,5 +1,5 @@
 import { isIsoDate, localIsoDate, presetRange } from "@teamusage/shared";
-import { ApiError, fetchStats } from "./api.js";
+import { ApiError, fetchStats, unexpectedResponse } from "./api.js";
 import { assertTokenBound, loadTokenConfig } from "./config.js";
 import { SyncError, UserError } from "./errors.js";
 import { clean } from "./text.js";
@@ -12,7 +12,7 @@ const DAYS: Record<Range, 30 | 90 | 180> = { "1m": 30, "3m": 90, "6m": 180 };
 
 export const COST_NOTE = "Cost is an estimate from public API prices, not what a subscription plan charges.";
 
-export const TEAM_NUMBERS_LIMITED = "this team's dashboard is limited to its admins; your own numbers are still shown";
+export const TEAM_NUMBERS_LIMITED = "this team's dashboard is limited to its admins; your own numbers are still available";
 
 /** The server refused the team's numbers to a member: the team's dashboard is limited to its admins. */
 export class TeamNumbersLimited extends UserError {
@@ -75,7 +75,7 @@ export function readReport(raw: unknown): UsageReport {
     !Array.isArray(raw.members) ||
     !Array.isArray(raw.models)
   ) {
-    throw new ApiError(200, "the server sent an unexpected response");
+    throw unexpectedResponse();
   }
   return {
     from: raw.from,

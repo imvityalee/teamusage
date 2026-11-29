@@ -6,8 +6,13 @@ import path from "node:path";
 const HOSTED_FILE = "packages/shared/src/hosted.ts";
 const MANIFEST = "plugin/.claude-plugin/plugin.json";
 const DOCS = ["README.md", "SELF-HOSTING.md", "packages/client/README.md"];
+// The docs that must name the address.
+const NAMING_DOCS = ["README.md", "packages/client/README.md"];
 // An address whose host (with its port) contains "teamus": `https://teamusage.dev`, a typo of it, a longer host. Not `teamusage.sqlite`.
 const TEAMUSAGE_ADDRESS = /https?:\/\/[^\s/)`'"]*teamus[^\s/)`'"]*/g;
+// Any address, host and port only; in a sentence that says "hosted service" it must be the hosted one, whatever its host.
+const ANY_ADDRESS = /https?:\/\/[^\s/)`'"]+/g;
+const HOSTED_SERVICE = /hosted service/i;
 
 /** The file's text, or "" when it cannot be read: check-plugin.mjs already reports a missing file. */
 function read(root, file) {
@@ -27,9 +32,19 @@ function serverUrlDescription(root) {
   }
 }
 
-/** The addresses in `text` whose host contains "teamus", other than the hosted one; a full stop or comma that ends a sentence is not part of an address. */
+/**
+ * The sentences of `text`, the end of a line also ending one. In "the hosted service at https://teamusage.dev. For your
+ * own server, for example https://usage.example.com." the example is in a sentence of its own.
+ */
+const sentences = (text) => text.split("\n").flatMap((line) => line.split(/(?<=\.)\s+/));
+
+/**
+ * The addresses in `text` other than the hosted one: those whose host contains "teamus", and any in a sentence that
+ * says "hosted service". A full stop or comma that ends a sentence is not part of an address.
+ */
 function otherAddresses(text, hosted) {
-  const addresses = (text.match(TEAMUSAGE_ADDRESS) ?? []).map((address) => address.replace(/[.,;:]+$/, ""));
+  const asHosted = sentences(text).filter((sentence) => HOSTED_SERVICE.test(sentence)).flatMap((sentence) => sentence.match(ANY_ADDRESS) ?? []);
+  const addresses = [...(text.match(TEAMUSAGE_ADDRESS) ?? []), ...asHosted].map((address) => address.replace(/[.,;:]+$/, ""));
   return [...new Set(addresses)].filter((address) => address !== hosted);
 }
 
@@ -44,5 +59,5 @@ export function checkHostedAddress(root, pluginFiles, fail) {
     for (const address of otherAddresses(read(root, file), hosted)) fail(`${file}: names ${address}, not ${hosted}`);
   }
   if (!serverUrlDescription(root).includes(hosted)) fail(`${MANIFEST}: userConfig.server_url description must name ${hosted}`);
-  if (!read(root, DOCS[0]).includes(hosted)) fail(`${DOCS[0]}: must name ${hosted}`);
+  for (const doc of NAMING_DOCS) if (!read(root, doc).includes(hosted)) fail(`${doc}: must name ${hosted}`);
 }

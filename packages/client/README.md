@@ -1,12 +1,14 @@
 # teamusage
 
-The command-line client for [teamusage](https://github.com/imvityalee/teamusage), a small self-hosted tool
+The command-line client for [teamusage](https://github.com/imvityalee/teamusage), a small tool
 that shows how much a team uses coding agents. This client reads your machine's local coding-agent usage
 logs with [ccusage](https://github.com/ryoppippi/ccusage) and sends the token counts to your team's
 teamusage server: teamusage's hosted service at https://teamusage.dev, or a server that you or your team run
 yourselves, which is described in the [repository README](https://github.com/imvityalee/teamusage#readme).
 
-Requires Node.js 22 or newer. You need the invite code from whoever runs your team's server. Without a server address the client uses the hosted service at https://teamusage.dev; a team with its own server gives you its address.
+Requires Node.js 22 or newer. You need your team's invite code: from the team's owner or an admin on
+the hosted service, or from whoever runs your team's own server. Without a server address the client uses the
+hosted service at https://teamusage.dev; a team with its own server gives you its address.
 
 ## Get started
 
@@ -29,9 +31,11 @@ teamusage sync --detach     # run "sync --quiet" in the background and return at
 teamusage status            # config, last sync, and whether the server is reachable
 teamusage stats             # your usage per model and the team total, last 30 days
 teamusage stats --range 3m  # the same for the last 3 months (1m, 3m or 6m)
+teamusage dashboard         # open your team's dashboard in the browser, signed in as you; a link that works once
+teamusage dashboard --print # write the link instead of opening it (for a machine without a browser)
 teamusage schedule install  # sync every 4 hours (macOS launchd or Linux cron); needs a global install
 teamusage schedule remove   # remove that job
-teamusage mcp               # serve the MCP tools sync_usage, get_my_usage and get_team_usage over stdio
+teamusage mcp               # serve the MCP tools sync_usage, get_my_usage, get_team_usage and open_dashboard over stdio
 ```
 
 `teamusage --help` lists every option. The scheduled job needs a client that stays where it is, so install

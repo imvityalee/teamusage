@@ -5,6 +5,9 @@ import { clean } from "./text.js";
 const TIMEOUT_MS = 15_000;
 const MAX_BODY_BYTES = 5 * 1024 * 1024;
 
+/** The message of an answer whose body is not what the client asked for, whatever its status. */
+export const UNEXPECTED_RESPONSE = "the server sent an unexpected response";
+
 /**
  * `status` is the HTTP status, or 0 when the server could not be reached.
  * Messages hold only the status and the server's `error` string (cleaned and truncated); never tokens or invite codes.
@@ -89,13 +92,13 @@ async function request(url: string, init: RequestInit): Promise<unknown> {
   try {
     return JSON.parse(text) as unknown;
   } catch {
-    throw new ApiError(res.status, "the server sent an unexpected response");
+    throw new ApiError(res.status, UNEXPECTED_RESPONSE);
   }
 }
 
 const isObj = (v: unknown): v is Record<string, unknown> => typeof v === "object" && v !== null && !Array.isArray(v);
 /** An answer whose status was fine but whose body was not what the client asked for. */
-export const unexpectedResponse = () => new ApiError(200, "the server sent an unexpected response");
+export const unexpectedResponse = () => new ApiError(200, UNEXPECTED_RESPONSE);
 const json = (body: unknown, token?: string): RequestInit => ({
   method: "POST",
   headers: { "Content-Type": "application/json", ...(token ? { Authorization: `Bearer ${token}` } : {}) },

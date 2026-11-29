@@ -21,6 +21,6 @@ export async function runDashboard(args: string[], deps: Partial<DashboardDeps>)
     return 0;
   }
   const { serverUrl, expiresIn } = await openDashboard(d);
-  out(`Opened the team dashboard in your browser (${serverUrl}). The link worked once and for ${minutes(expiresIn)} minutes.\n`);
+  out(`Opened the team dashboard in your browser (${serverUrl}). The link works once, within ${minutes(expiresIn)} minutes.\n`);
   return 0;
 }

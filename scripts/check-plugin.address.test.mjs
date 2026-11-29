@@ -63,5 +63,23 @@ test("a README that does not name the hosted address", () =>
     new RegExp(`README\\.md: must name ${HOSTED}`),
   ));
 
+test("the npm page naming, as the hosted service, an address whose host does not hold teamus (mutant 72)", () =>
+  expectFailure(
+    copy(({ text }) => text("packages/client/README.md", (s) => replaced(s, `hosted service at ${HOSTED};`, "hosted service at https://temusage.dev;"))),
+    /packages\/client\/README\.md: names https:\/\/temusage\.dev, not /,
+  ));
+
+test("a README naming, as the hosted service, an address whose host does not hold teamus (mutant 73)", () =>
+  expectFailure(
+    copy(({ text }) => text("README.md", (s) => replaced(s, `hosted service, ${HOSTED})`, "hosted service, https://team-usage.dev)"))),
+    /README\.md: names https:\/\/team-usage\.dev, not /,
+  ));
+
+test("an npm page that does not name the hosted address", () =>
+  expectFailure(
+    copy(({ text }) => text("packages/client/README.md", (s) => replaced(s, new RegExp(HOSTED.replace(/\./g, "\\."), "g"), "the hosted service"))),
+    new RegExp(`packages/client/README\\.md: must name ${HOSTED}`),
+  ));
+
 test("a hosted.ts that holds no address", () =>
   expectFailure(copy(({ text }) => text("packages/shared/src/hosted.ts", () => "export {};\n")), /packages\/shared\/src\/hosted\.ts: must define HOSTED_SERVER_URL/));

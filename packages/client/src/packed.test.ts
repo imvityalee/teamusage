@@ -4,6 +4,7 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { expect, test } from "vitest";
 import { HOSTED_SERVER_URL } from "@teamusage/shared";
+import { TOOLS } from "./mcp.js";
 
 // What `npm publish` would ship: the package as `pnpm build` leaves it. Nothing here builds: `--ignore-scripts` keeps
 // `npm pack` from running the client's `prepack`, which would rebuild `dist` under the test files that run it.
@@ -40,4 +41,13 @@ test("the built command answers --help with the dashboard command among its comm
 
 test("the bundle holds no https address but the ones listed: the hosted service's is the only server's", () => {
   expect(httpsAddresses(readFileSync(bundle, "utf8"))).toEqual([...BUNDLE_ADDRESSES].sort());
+});
+
+test("the npm page names every command of --help and every MCP tool", () => {
+  const help = execFileSync(process.execPath, [bundle, "--help"], { cwd: clientDir, encoding: "utf8" });
+  const commands = [...help.matchAll(/^ {2}([a-z]+)\b/gm)].map((m) => m[1]!);
+  expect(commands).toEqual(expect.arrayContaining(["setup", "sync", "status", "stats", "dashboard", "mcp"]));
+  const readme = readFileSync(path.join(clientDir, "README.md"), "utf8");
+  expect(commands.filter((command) => !readme.includes(`teamusage ${command}`))).toEqual([]);
+  expect(TOOLS.map((tool) => tool.name).filter((name) => !readme.includes(name))).toEqual([]);
 });

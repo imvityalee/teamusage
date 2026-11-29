@@ -36,11 +36,11 @@ const dashboard = (over: Partial<DashboardDeps> = {}): Partial<DashboardDeps> =>
   ...over,
 });
 
-test("dashboard opens the link and says where, for how long, and that it worked once", async () => {
+test("dashboard opens the link and says where, that it works once, and within how long", async () => {
   const open = vi.fn(async () => {});
   expect(await main(["dashboard"], dashboard({ open }))).toBe(0);
   expect(open).toHaveBeenCalledExactlyOnceWith(`${SERVER}${LINK}`);
-  expect(printed(out)).toBe(`Opened the team dashboard in your browser (${SERVER}). The link worked once and for 5 minutes.\n`);
+  expect(printed(out)).toBe(`Opened the team dashboard in your browser (${SERVER}). The link works once, within 5 minutes.\n`);
   expect(printed(err)).toBe("");
 });
 

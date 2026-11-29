@@ -93,9 +93,10 @@ If something does not arrive, the person runs `npx -y teamusage@0.4.0 status` in
 
 ## Join as a team member
 
-Prerequisite: Node.js 22 or newer, with `npx`. You also need the invite code from whoever runs your
-team's server. Without a server address the client uses teamusage's hosted service at https://teamusage.dev; a team
-with its own server gives you that server's address.
+Prerequisite: Node.js 22 or newer, with `npx`. You also need your team's invite code: from the team's owner
+or an admin on the hosted service, or from whoever runs your team's own server. Without a server address the
+client uses teamusage's hosted service at https://teamusage.dev; a team with its own server gives you that
+server's address.
 
 From npm:
 

@@ -25,6 +25,9 @@ When the tool returns an error, tell the user what it means in one or two senten
 - "teamusage is not set up": nothing is configured yet, or this machine has not registered. Tell the user to run `npx -y teamusage@0.4.0 setup` in a terminal and enter the invite code, name and email there (and the server URL only if their team runs its own server).
 - "the server rejected this machine's token": the server no longer knows this machine (an admin may have removed it). Tell the user to run `npx -y teamusage@0.4.0 setup` in a terminal, with the team's current code.
 - "the server URL or email changed since this machine registered" or "this machine's token is not bound to a server and email": nothing was sent, to protect the saved token. Tell the user to run `npx -y teamusage@0.4.0 setup` in a terminal.
+- "plain http is allowed only for localhost": the server URL must start with https://. Tell the user to run `npx -y teamusage@0.4.0 setup` in a terminal and enter the https:// address, and recommend HTTPS.
+- "the config file is not valid JSON", "the config file is malformed ...", "could not read the config file" or "could not write the config file": the client's config file cannot be used. Tell the user to run `npx -y teamusage@0.4.0 setup` in a terminal.
+- "server URL must look like https://host...": the configured server URL is not valid. Tell the user to run `npx -y teamusage@0.4.0 setup` in a terminal and enter a valid one.
 - "server error: ...": the server could not be reached or refused the request. Show the message as it is and suggest trying again later.
 - "invalid input; see the tool's input schema" or "the tool failed unexpectedly": nothing was done. Say so and suggest trying again later; do not call the tool again in this request.
 

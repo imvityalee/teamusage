@@ -14,8 +14,8 @@ export interface Deps extends SyncDeps, ReportDeps, DashboardDeps {
   nowMs?: () => number;
 }
 
-const INVALID_INPUT = "invalid input; see the tool's input schema";
-const GENERIC_ERROR = "the tool failed unexpectedly";
+export const INVALID_INPUT = "invalid input; see the tool's input schema";
+export const GENERIC_ERROR = "the tool failed unexpectedly";
 
 export const rangeInput = z.strictObject({
   range: z.enum(RANGES).default("1m").describe("Last 1, 3 or 6 months (30, 90 or 180 days) ending today."),

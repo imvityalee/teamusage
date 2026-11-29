@@ -6,16 +6,10 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { checkHostedAddress } from "./check-plugin-address.mjs";
 import { checkDescriptions, checkSkills } from "./check-plugin-skills.mjs";
+import { checkUserConfig } from "./check-plugin-user-config.mjs";
 import { sameArray } from "./same-array.mjs";
 
 const PLUGIN = "teamusage";
-const USER_CONFIG = {
-  server_url: { type: "string" },
-  invite_code: { type: "string", required: true, sensitive: true },
-  name: { type: "string", required: true },
-  email: { type: "string", required: true },
-  allow_insecure_http: { type: "boolean", default: false },
-};
 const MCP_ENV = {
   TEAMUSAGE_SERVER_URL: "server_url",
   TEAMUSAGE_INVITE_CODE: "invite_code",
@@ -121,27 +115,7 @@ export function checkPlugin(root) {
     if (version !== undefined && manifest.version !== version) {
       fail(`plugin/.claude-plugin/plugin.json: version ${manifest.version} differs from the client version ${version}`);
     }
-    const uc = manifest.userConfig ?? {};
-    for (const [key, spec] of Object.entries(USER_CONFIG)) {
-      const o = uc[key];
-      if (typeof o !== "object" || o === null) {
-        fail(`plugin/.claude-plugin/plugin.json: userConfig.${key} is missing`);
-        continue;
-      }
-      if (o.type !== spec.type) fail(`plugin/.claude-plugin/plugin.json: userConfig.${key} must have type ${spec.type}`);
-      for (const f of ["title", "description"]) {
-        if (typeof o[f] !== "string" || o[f] === "") fail(`plugin/.claude-plugin/plugin.json: userConfig.${key} needs a ${f}`);
-      }
-      if ((o.required === true) !== (spec.required === true)) fail(`plugin/.claude-plugin/plugin.json: userConfig.${key} must ${spec.required ? "" : "not "}be required`);
-      if ((o.sensitive === true) !== (spec.sensitive === true)) {
-        fail(`plugin/.claude-plugin/plugin.json: userConfig.${key} must ${spec.sensitive ? "" : "not "}be sensitive`);
-      }
-      const wanted = "default" in spec ? `default to ${spec.default}` : "have no default";
-      if (("default" in spec || "default" in o) && o.default !== spec.default) fail(`plugin/.claude-plugin/plugin.json: userConfig.${key} must ${wanted}`);
-    }
-    for (const key of Object.keys(uc)) {
-      if (!(key in USER_CONFIG)) fail(`plugin/.claude-plugin/plugin.json: unexpected userConfig.${key}`);
-    }
+    checkUserConfig(manifest.userConfig ?? {}, fail);
     for (const k of ["hooks", "mcpServers", "commands", "agents", "skills", "lspServers", "outputStyles", "experimental"]) {
       if (k in manifest) fail(`plugin/.claude-plugin/plugin.json: must not declare "${k}"; use the default locations`);
     }
