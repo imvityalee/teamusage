@@ -36,3 +36,10 @@ export function expectFailure(failures, pattern) {
   assert.ok(failures.length > 0, "expected at least one failure");
   assert.ok(failures.some((f) => pattern.test(f)), `no failure matched ${pattern}:\n${failures.join("\n")}`);
 }
+
+/** `s` with the first match of `from` replaced by `to`; fails the test when nothing matched, so an edit never silently does nothing. */
+export function replaced(s, from, to) {
+  const result = s.replace(from, to);
+  assert.notEqual(result, s, `nothing matched ${from}`);
+  return result;
+}

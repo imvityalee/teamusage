@@ -63,7 +63,6 @@ function listFiles(dir) {
   return out.sort();
 }
 
-
 /** Returns a list of failure messages for the plugin under `root`; empty means everything passed. */
 export function checkPlugin(root) {
   const failures = [];

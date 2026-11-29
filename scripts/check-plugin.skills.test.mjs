@@ -3,7 +3,7 @@
 import assert from "node:assert/strict";
 import { rmSync } from "node:fs";
 import { test } from "node:test";
-import { copy, expectFailure } from "./check-plugin.fixture.mjs";
+import { copy, expectFailure, replaced } from "./check-plugin.fixture.mjs";
 
 const DASHBOARD_SKILL = "plugin/skills/usage-dashboard/SKILL.md";
 const C_DASHBOARD_SKILL = "codex-plugin/skills/usage-dashboard/SKILL.md";
@@ -26,7 +26,7 @@ test("usage-dashboard missing from either plugin", () => {
 test("a usage-dashboard description without a Russian phrase", () => {
   for (const skill of [DASHBOARD_SKILL, C_DASHBOARD_SKILL]) {
     expectFailure(
-      copy(({ text }) => text(skill, (s) => s.replace(/^description: .*$/m, "description: Open the team dashboard in the browser."))),
+      copy(({ text }) => text(skill, (s) => replaced(s, /^description: .*$/m, "description: Open the team dashboard in the browser."))),
       /description needs Russian trigger phrases/,
     );
   }
@@ -35,11 +35,11 @@ test("a usage-dashboard description without a Russian phrase", () => {
 test("a usage-dashboard description without the phrase in either language", () => {
   for (const skill of [DASHBOARD_SKILL, C_DASHBOARD_SKILL]) {
     expectFailure(
-      copy(({ text }) => text(skill, (s) => s.replace('"open the team dashboard", ', ""))),
+      copy(({ text }) => text(skill, (s) => replaced(s, '"open the team dashboard", ', ""))),
       /description must say "open the team dashboard"/,
     );
     expectFailure(
-      copy(({ text }) => text(skill, (s) => s.replace('"открой дашборд команды", ', ""))),
+      copy(({ text }) => text(skill, (s) => replaced(s, '"открой дашборд команды", ', ""))),
       /description must say "открой дашборд команды"/,
     );
   }
@@ -64,7 +64,7 @@ test("the marketplace's plugin entry says what the plugin manifest says", () => 
 test("a skill that does not forbid running `dashboard --print` itself", () => {
   for (const skill of [DASHBOARD_SKILL, C_DASHBOARD_SKILL]) {
     expectFailure(
-      copy(({ text }) => text(skill, (s) => s.replace("Do not run it yourself.", ""))),
+      copy(({ text }) => text(skill, (s) => replaced(s, "Do not run it yourself.", ""))),
       /the first mention of `dashboard --print` must be followed by "Do not run it yourself"/,
     );
   }
@@ -73,9 +73,12 @@ test("a skill that does not forbid running `dashboard --print` itself", () => {
 test("the sentence that forbids running `dashboard --print` must come after it, on its line", () => {
   const pattern = /the first mention of `dashboard --print` must be followed by "Do not run it yourself"/;
   const sentence = "Do not run it yourself.";
-  const command = "run `npx -y teamusage@0.3.1 dashboard --print`";
+  const command = /run `npx -y teamusage@[^\s`]+ dashboard --print`/;
   for (const skill of [DASHBOARD_SKILL, C_DASHBOARD_SKILL]) {
-    expectFailure(copy(({ text }) => text(skill, (s) => s.replace(` ${sentence}`, `\n${sentence}`))), pattern);
-    expectFailure(copy(({ text }) => text(skill, (s) => s.replace(` ${sentence}`, "").replace(command, `${sentence} ${command}`))), pattern);
+    expectFailure(copy(({ text }) => text(skill, (s) => replaced(s, ` ${sentence}`, `\n${sentence}`))), pattern);
+    expectFailure(
+      copy(({ text }) => text(skill, (s) => replaced(replaced(s, ` ${sentence}`, ""), command, (found) => `${sentence} ${found}`))),
+      pattern,
+    );
   }
 });
