@@ -219,6 +219,6 @@ describe("sorting covers everyone", () => {
     const m = mount(team(30));
     m.sortBy("lastSync");
     m.next();
-    expect(m.host.querySelector("#members tbody tr:last-child td:nth-last-child(2)")?.textContent).toBe("—");
+    expect(m.host.querySelector("#members tbody tr:last-child td:nth-last-child(2)")?.textContent).toBe("Not syncing");
   });
 });

@@ -299,6 +299,17 @@ describe("the sentence of a failure", () => {
     expect(failedText()).toBe("The server refused this invitation: <b>no</b>");
   });
 
+  test("a refusal of /api/me names the refusal and its status, in both languages, and Try again reads again", async () => {
+    page = await boot(`#${TOKEN}`, [preview(), refused(403, "no"), preview(), aigerim()]);
+    expect(page.shownViews()).toEqual(["failed"]);
+    expect(failedText()).toBe("The server refused the sign-in check (status 403).");
+    page.press('#lang [data-lang="ru"]');
+    expect(failedText()).toBe("Сервер отклонил проверку входа (код 403).");
+    page.press("#retry");
+    await page.flush();
+    expect(page.shownViews()).toEqual(["accept"]);
+  });
+
   test.each([
     ["a refusal with no text of its own", new Response("Forbidden", { status: 403 }), "The server refused this invitation.", "Сервер отклонил приглашение."],
     ["a 500", json({ error: "internal error" }, 500), "The server could not be reached.", "Не удалось связаться с сервером."],

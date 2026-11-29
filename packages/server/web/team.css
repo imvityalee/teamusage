@@ -21,6 +21,7 @@
 .card-text { flex: 1 1 420px; min-width: 0; }
 .card-head > .btn, .card-head > .seg { flex-shrink: 0; }
 .card-note { margin: 4px 0 0; color: var(--muted); overflow-wrap: anywhere; }
+.card-note:empty { margin: 0; }
 .title-line { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; }
 .title-line .badge { padding: 3px 8px; border-radius: 8px; color: var(--text); }
 

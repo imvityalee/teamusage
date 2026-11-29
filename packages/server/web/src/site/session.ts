@@ -9,7 +9,8 @@ export type Me =
     }
   | { kind: "member"; team: { id: string; name: string }; memberId: number };
 
-export type MeAnswer = { kind: "me"; me: Me } | { kind: "none" } | { kind: "noAccounts" } | { kind: "failed" };
+/** `refused`: the server answered with a status the page has no meaning for (see `sessionRefusedText`); `failed`: it could not be reached or its answer could not be read. */
+export type MeAnswer = { kind: "me"; me: Me } | { kind: "none" } | { kind: "noAccounts" } | { kind: "refused"; status: number } | { kind: "failed" };
 
 export const SIGN_IN_PATH = "/auth/github/start";
 
@@ -41,7 +42,7 @@ export async function me(): Promise<MeAnswer> {
   const answer = await request<unknown>("GET", "/api/me");
   if (answer.kind === "ok") return isMe(answer.value) ? { kind: "me", me: answer.value } : { kind: "failed" };
   if (answer.kind === "unauthorized") return { kind: "none" };
-  if (answer.kind === "refused" && answer.status === 404) return { kind: "noAccounts" };
+  if (answer.kind === "refused") return answer.status === 404 ? { kind: "noAccounts" } : { kind: "refused", status: answer.status };
   return { kind: "failed" };
 }
 

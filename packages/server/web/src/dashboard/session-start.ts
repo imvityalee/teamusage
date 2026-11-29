@@ -7,7 +7,7 @@ import type { Source } from "./source.js";
 export type Start =
   | { kind: "draw"; chrome: Chrome; source: Source }
   | { kind: "panel"; panel: Panel }
-  | { kind: "failed" } // the session could not be read
+  | { kind: "failed"; refusedStatus: number | null } // the session could not be read; the status of the server's refusal, or null
   | { kind: "left" }; // the browser is on its way to another page
 
 /** A GitHub user's only team is written into the address, without a navigation, before anything else is asked. */
@@ -22,7 +22,8 @@ function adopt(source: Source): Source {
 /** Reads a hosted team's session first; the demo and a self-hosted server start at once, asking nobody who they are. */
 export async function startOf(source: Source): Promise<Start> {
   const session = source.kind === "hosted" ? await me() : null;
-  if (session?.kind === "failed" || session?.kind === "noAccounts") return { kind: "failed" };
+  if (session?.kind === "refused") return { kind: "failed", refusedStatus: session.status };
+  if (session?.kind === "failed" || session?.kind === "noAccounts") return { kind: "failed", refusedStatus: null };
   const next = chromeOf(source, session);
   if ("go" in next) {
     location.replace(next.go);

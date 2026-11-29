@@ -77,7 +77,7 @@ input::placeholder { color: var(--muted); opacity: 1; }
 }
 
 /* Tables with a search box and sortable headers (src/site/sort-head.ts, src/site/search-field.ts): the dashboard and the team page. */
-.scroll { overflow-x: auto; position: relative; }
+.scroll { overflow-x: auto; overscroll-behavior-x: contain; position: relative; }
 th .sort { margin-left: 4px; }
 /* A sortable header is a button as tall as a finger; the th gives its padding to the button. */
 th.sortable { padding: 0 4px; }

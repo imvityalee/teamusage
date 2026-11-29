@@ -5,7 +5,7 @@ import type { ApiResult } from "../site/http.js";
 import { closeEveryDialog } from "../site/dialog.js";
 import { applyText, languageSwitch } from "../site/i18n.js";
 import { reloadWhenRestored } from "../site/restored.js";
-import { me } from "../site/session.js";
+import { me, type MeAnswer } from "../site/session.js";
 import { signOutButton } from "../site/sign-out.js";
 import { renderTeamNav, teamNav } from "../site/team-nav.js";
 import { dashboardPath, teamParam } from "../site/team-param.js";
@@ -15,7 +15,7 @@ import { getTeam, type TeamInfo } from "./api.js";
 import type { Card, TeamContext } from "./card.js";
 import { codeCard, type CodeCard } from "./code-card.js";
 import { deleteCard } from "./delete-card.js";
-import { failureText } from "./failure.js";
+import { failureText, type Failure } from "./failure.js";
 import { inviteMessage } from "./invite-message.js";
 import { startView, type TeamPageView } from "./page-view.js";
 import { membersCard, type MembersCard } from "./members-card.js";
@@ -48,7 +48,7 @@ let view: TeamPageView | "loading" = team === null ? "notFound" : "loading";
 let login: string | null = null;
 let info: TeamInfo | null = null;
 /** The answer that left the page `failed`. */
-let failure: ApiResult<unknown> = { kind: "failed" };
+let failure: Failure = { kind: "failed" };
 let retrying = false;
 let cards: Card[] = [];
 /** The code card among `cards`: its code is dropped with them. */
@@ -111,12 +111,18 @@ function paint(): void {
   removal?.paint();
 }
 
+/** What a page that is not `page` blames: the team's answer when the session was read, else the session's own refusal or failure. */
+function failureOf(session: MeAnswer, result: ApiResult<unknown>): Failure {
+  if (session.kind === "me" || session.kind === "none") return result;
+  return session.kind === "refused" ? { kind: "sessionRefused", status: session.status } : { kind: "failed" };
+}
+
 /** Reads the session and the team together; nothing else is asked before both have answered. */
 async function load(team: string): Promise<void> {
   const [session, result] = await Promise.all([me(), getTeam(team)]);
   login = session.kind === "me" && session.me.kind === "user" ? session.me.login : null;
   view = startView(team, session, result);
-  failure = session.kind === "me" || session.kind === "none" ? result : { kind: "failed" };
+  failure = failureOf(session, result);
   info = result.kind === "ok" && (view === "page" || view === "viewer") ? result.value.team : null;
   dropCards();
   if (view === "page" && session.kind === "me" && session.me.kind === "user") mountCards(session.me.githubId);

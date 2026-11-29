@@ -90,3 +90,14 @@ test("a Retry that fails again gives the button back, enabled and focused", asyn
   expect(page.$<HTMLButtonElement>("#retry").disabled).toBe(false);
   expect(page.doc.activeElement?.id).toBe("retry");
 });
+
+test("a session the server refused names the refusal and its status, in both languages, and Retry asks /api/me again", async () => {
+  page = await bootDashboard("/dashboard", json({ error: "no" }, 403), member("Acme"), stats());
+  expect(shown(page)).toEqual(["status"]);
+  expect(page.$("#status-text").textContent).toBe("The server refused the sign-in check (status 403).");
+  page.press('#lang [data-lang="ru"]');
+  expect(page.$("#status-text").textContent).toBe("Сервер отклонил проверку входа (код 403).");
+  page.press("#retry");
+  await page.flush();
+  expect(sent(page).map((c) => c.path)).toEqual(["/api/me", "/api/me", "/api/stats"]);
+});

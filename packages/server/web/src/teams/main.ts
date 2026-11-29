@@ -3,6 +3,7 @@ import { paintAccount } from "../site/account.js";
 import { request } from "../site/http.js";
 import { applyText, languageSwitch, translator } from "../site/i18n.js";
 import { reloadWhenRestored } from "../site/restored.js";
+import { sessionRefusedText } from "../site/session-refused.js";
 import { me, signInDidNotFinish, signOut, type MeAnswer } from "../site/session.js";
 import { showView } from "../site/views.js";
 import { formView } from "./form-view.js";
@@ -25,6 +26,7 @@ const ui = {
   signOut: byId<HTMLButtonElement>("sign-out"),
   signOutError: byId("signout-error"),
   retry: byId("retry"),
+  failedText: byId("failed-text"),
 };
 
 /** The notice of a sign-in that did not finish is read once and then taken out of the address, so a reload does not repeat it. */
@@ -61,6 +63,7 @@ function teamsOf(answer: MeAnswer | null) {
 function paint(): void {
   applyText(document, strings, lang, "title");
   showView(ui.views, view);
+  if (session?.kind === "refused") ui.failedText.textContent = sessionRefusedText(lang, session.status);
   ui.signInNotice.hidden = !(signInFailed && view === "signedOut");
   ui.memberText.textContent =
     session?.kind === "me" && session.me.kind === "member" ? t(lang, "memberText", { team: session.me.team.name }) : "";

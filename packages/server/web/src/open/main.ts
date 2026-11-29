@@ -4,6 +4,7 @@ import { request } from "../site/http.js";
 import { applyText, languageSwitch, translator } from "../site/i18n.js";
 import { tokenOf } from "../site/fragment-token.js";
 import { reloadWhenRestored } from "../site/restored.js";
+import { sessionRefusedText } from "../site/session-refused.js";
 import { me } from "../site/session.js";
 import { reloadOnTokenLink } from "../site/token-link.js";
 import { listsView } from "../site/views.js";
@@ -82,6 +83,7 @@ function paint(): void {
 function failedSentence(): string {
   const { failure } = state;
   if (failure.kind === "wrongAddress") return t(lang, "wrongAddress");
+  if (failure.kind === "sessionRefused") return sessionRefusedText(lang, failure.status);
   if (failure.kind === "refused") return failure.error === "" ? t(lang, "refusedBare") : t(lang, "refusedText", { error: failure.error });
   return t(lang, "failedText");
 }

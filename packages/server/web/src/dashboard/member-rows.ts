@@ -5,7 +5,8 @@ import { h, icon } from "../dom.js";
 import { full, initials, usd } from "../format.js";
 import { t, type Lang } from "../i18n.js";
 import { isMemberId, memberHref } from "../route.js";
-import { agentMixOf, byAccountPlanOf, lastSync, pct, STALE_DAYS, sumOf } from "./member-facts.js";
+import { isStale } from "../site/sync-age.js";
+import { agentMixOf, byAccountPlanOf, lastSync, pct, sumOf } from "./member-facts.js";
 
 /** The rows of the members table: who, tokens, cost, the agent mix, the accounts and the last sync. Every value is drawn as text. */
 
@@ -66,7 +67,7 @@ export function memberRows(doc: Document, stats: Stats, lang: Lang, today: strin
     // The href comes from the numeric id alone; a name or any other string never reaches it.
     const name = isMemberId(m.id) ? h(doc, "a", { href: memberHref(m.id) }, m.name) : h(doc, "b", {}, m.name);
     const sync = lastSync(lang, m.lastSyncAt, today);
-    const stale = sync.days !== null && sync.days >= STALE_DAYS;
+    const stale = isStale(sync.days);
     return h(
       doc,
       "tr",
@@ -87,7 +88,7 @@ export function memberRows(doc: Document, stats: Stats, lang: Lang, today: strin
       h(doc, "td", {}, usd(m.costUsd)),
       h(doc, "td", { class: "l" }, mixBar(doc, lang, m, top, stats.totals.tokens, filtered)),
       accountsCell(doc, lang, m),
-      h(doc, "td", stale ? { class: "stale" } : {}, sync.text),
+      h(doc, "td", stale ? { class: "stale" } : {}, sync.days === null ? t(lang, "notSyncing") : sync.text),
       h(doc, "td", { class: "chev-cell", "aria-hidden": "true" }, icon(doc, "right")),
     );
   });

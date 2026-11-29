@@ -15,13 +15,19 @@ describe("members table", () => {
     ]);
     expect(cells(r[0] as Element).slice(1)).toEqual(["40,000", "$9.00", "", "Team · Devcats · Premium 78%Unknown 13%+1", "today", ""]);
     expect(cells(r[1] as Element)[5]).toBe("8 days ago");
-    expect(cells(r[2] as Element)[5]).toBe("—");
+    expect(cells(r[2] as Element)[5]).toBe("Not syncing");
     expect(r.map((row) => row.querySelector(".avatar")?.getAttribute("aria-hidden"))).toEqual(["true", "true", "true"]);
   });
 
-  test("a last sync 7 or more days ago is marked stale, in words and colour", () => {
+  test("a last sync 7 or more days ago, or none at all, is marked stale, in words and colour", () => {
     const r = rows(render(), "members");
-    expect(r.map((row) => row.querySelectorAll("td")[4]?.classList.contains("stale"))).toEqual([false, true, false]);
+    expect(r.map((row) => row.querySelectorAll("td")[4]?.classList.contains("stale"))).toEqual([false, true, true]);
+  });
+
+  test("a member who never synced reads 'Not syncing', as on the team page, in both languages", () => {
+    const never = (lang: "en" | "ru") => cells(rows(render(statsFixture(), lang), "members")[2] as Element)[5];
+    expect(never("en")).toBe("Not syncing");
+    expect(never("ru")).toBe("Нет отправок");
   });
 
   test("the agent mix: length is the share of the top member, segments are agents in fixed colours", () => {

@@ -59,6 +59,17 @@ describe("who is asking", () => {
     expect(page.shownViews()).toEqual(["list"]);
   });
 
+  test("a refusal of /api/me names the refusal and its status, in both languages, and Try again asks again", async () => {
+    page = await boot("", json({ error: "no" }, 403), user([OWNER, VIEWER]));
+    expect(page.shownViews()).toEqual(["failed"]);
+    expect(page.$("#failed-text").textContent).toBe("The server refused the sign-in check (status 403).");
+    page.press('#lang [data-lang="ru"]');
+    expect(page.$("#failed-text").textContent).toBe("Сервер отклонил проверку входа (код 403).");
+    page.press("#retry");
+    await page.flush();
+    expect(page.shownViews()).toEqual(["list"]);
+  });
+
   test("when the server fails again, focus stays on Try again instead of falling to the page", async () => {
     page = await boot("", json({ error: "internal error" }, 500), new TypeError("Failed to fetch"));
     page.$("#retry").focus();

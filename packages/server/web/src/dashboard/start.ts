@@ -1,5 +1,6 @@
 import { t } from "../i18n.js";
 import { reloadWhenRestored } from "../site/restored.js";
+import { sessionRefusedText } from "../site/session-refused.js";
 import { linkBrand, PLAIN, type Chrome, type Panel } from "./chrome.js";
 import type { View } from "./frame.js";
 import { startOf } from "./session-start.js";
@@ -48,7 +49,8 @@ export function dashboardStart(doc: Document, shell: Shell, on: { paint(): void;
     on.paint();
     const start = await startOf(shell.source);
     if (start.kind === "failed") {
-      shell.status = (lang) => t(lang, "netError");
+      const { refusedStatus } = start;
+      shell.status = (lang) => (refusedStatus === null ? t(lang, "netError") : sessionRefusedText(lang, refusedStatus));
       return on.paint();
     }
     if (start.kind === "panel") return showPanel(start.panel);

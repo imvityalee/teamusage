@@ -99,6 +99,7 @@ export function inviter(deps: Deps): Inviter {
     if (answer.kind !== "ok" || !isPreview(answer.value)) return fail(failureOf(answer));
     state.preview = answer.value;
     const session = await deps.me();
+    if (session.kind === "refused") return fail({ kind: "sessionRefused", status: session.status });
     if (session.kind === "failed") return fail({ kind: "unreachable" });
     state.login = session.kind === "me" && session.me.kind === "user" ? session.me.login : null;
     show(state.login === null ? "signIn" : "accept");

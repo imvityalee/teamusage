@@ -9,8 +9,8 @@ const DASHBOARD_ADMINS_ONLY = "this team's dashboard is limited to its admins";
 const CROSS_SITE = "cross-site request refused";
 const OPEN_PATH = "/api/dashboard-link/open";
 
-/** Why the view is `failed`: the server was not reached, it opens links only from its own address, or another refusal with its text. */
-export type OpenFailure = { kind: "unreachable" } | { kind: "wrongAddress" } | { kind: "refused"; error: string };
+/** Why the view is `failed`: the server was not reached, it opens links only from its own address, another refusal with its text, or a refused check of who is signed in. */
+export type OpenFailure = { kind: "unreachable" } | { kind: "wrongAddress" } | { kind: "refused"; error: string } | { kind: "sessionRefused"; status: number };
 const UNREACHABLE: OpenFailure = { kind: "unreachable" };
 
 /**
@@ -85,6 +85,7 @@ export function opener(deps: Deps): Opener {
   /** Reads the session, then asks a GitHub user first and opens the link for anyone else. */
   async function start(): Promise<void> {
     const answer = await deps.me();
+    if (answer.kind === "refused") return show(token === null ? "how" : "failed", { kind: "sessionRefused", status: answer.status });
     if (answer.kind === "failed") return show(token === null ? "how" : "failed");
     sessionRead = true;
     state.noAccounts = answer.kind === "noAccounts";

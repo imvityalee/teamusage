@@ -5,6 +5,7 @@ import { shortDay } from "../site/day.js";
 import { request } from "../site/http.js";
 import { applyText, languageSwitch, translator } from "../site/i18n.js";
 import { reloadWhenRestored } from "../site/restored.js";
+import { sessionRefusedText } from "../site/session-refused.js";
 import { me, signInDidNotFinish, signOut } from "../site/session.js";
 import { reloadOnTokenLink } from "../site/token-link.js";
 import { listsView, showView } from "../site/views.js";
@@ -68,6 +69,7 @@ function paintAccount(): void {
 /** The sentence of `failed`: a refusal is named inside the page's own words, drawn as text. */
 function failedSentence(): string {
   const { failure } = state;
+  if (failure?.kind === "sessionRefused") return sessionRefusedText(lang, failure.status);
   if (failure?.kind === "refused") return failure.error === "" ? t(lang, "refusedBare") : t(lang, "refusedText", { error: failure.error });
   return t(lang, failure?.kind === "unreadable" ? "unreadableText" : "failedText");
 }

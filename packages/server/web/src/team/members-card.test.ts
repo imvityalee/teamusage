@@ -219,7 +219,18 @@ describe("the search", () => {
     expect(visibleEl("#member-search")).toBe(true);
     m.type("");
     expect(rowsDrawn()).toBe(25);
-    expect(visibleEl("#members-empty")).toBe(false);
+    expect(m.$("#members-empty").textContent).toBe("");
+  });
+
+  test("the line that stands in for an empty table is a live region that stays in the document, so a screen reader says 'no match'", async () => {
+    m = await mountMembers(team(40));
+    const line = m.$("#members-empty");
+    expect(line.getAttribute("role")).toBe("status");
+    expect(line.hidden).toBe(false);
+    m.type("zzz");
+    expect(m.$("#members-empty")).toBe(line);
+    expect(line.hidden).toBe(false);
+    expect(line.textContent).toBe("Nobody matches.");
   });
 });
 

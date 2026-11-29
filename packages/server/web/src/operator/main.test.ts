@@ -120,6 +120,12 @@ describe("what goes wrong", () => {
     expect(page.doc.body.textContent).not.toContain("whatever the server said");
   });
 
+  test.each([403, 429])("a refusal (%i) of /api/me is the page's sentence with the status, not 'could not be reached'", async (status) => {
+    page = await boot("en", json({ error: "whatever the server said" }, status));
+    expect(page.shownViews()).toEqual(["failed"]);
+    expect(page.$("#failed-text").textContent).toBe(`The server refused the request (${status}).`);
+  });
+
   test("Try again asks again from the start and shows the list; the sentence of the failure goes", async () => {
     page = await boot("en", json({ error: "x" }, 500), user([], LOGIN), operatorList(teamsOf(2)));
     page.press("#retry");
@@ -127,6 +133,21 @@ describe("what goes wrong", () => {
     expect(page.calls.map((c) => c.url)).toEqual(["/api/me", "/api/me", "/api/operator/teams"]);
     expect(page.shownViews()).toEqual(["list"]);
     expect(rowNames()).toHaveLength(2);
+  });
+
+  test("after a successful Try again focus is on the heading of the table, which can take it", async () => {
+    page = await boot("en", json({ error: "x" }, 500), user([], LOGIN), operatorList(teamsOf(2)));
+    const heading = page.$("#teams-title");
+    expect(heading.getAttribute("tabindex")).toBe("-1");
+    const focus = vi.spyOn(heading, "focus");
+    page.press("#retry");
+    await page.flush();
+    expect(focus).toHaveBeenCalledTimes(1);
+  });
+
+  test("the first load does not move focus to the heading", async () => {
+    page = await boot("en", user([], LOGIN), operatorList(teamsOf(2)));
+    expect(page.doc.activeElement).not.toBe(page.$("#teams-title"));
   });
 
   test("when it fails again focus stays on Try again instead of falling to the page", async () => {

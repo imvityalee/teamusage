@@ -74,7 +74,8 @@ export function membersCard(ctx: TeamContext, options: MembersOptions): MembersC
     changed: paint,
     refocus: title,
   });
-  const empty = h(doc, "p", { id: "members-empty", class: "card-note", hidden: "" });
+  /** A live region that is always in the document: only its text changes, so a screen reader says what an empty table says. */
+  const empty = h(doc, "p", { id: "members-empty", class: "card-note", role: "status" });
   const body = h(doc, "tbody");
   let head = tableHead(doc, ctx.lang());
   head.box.addEventListener("change", onTickAll);
@@ -119,7 +120,6 @@ export function membersCard(ctx: TeamContext, options: MembersOptions): MembersC
     filter.paint(l, view.onlyStale, shown?.staleCount ?? null);
     const none = rows !== null && rows.length === 0;
     const noMatch = rows !== null && !none && shown?.matching.length === 0;
-    empty.hidden = !none && !noMatch;
     empty.textContent = none ? tt(l, "membersEmpty") : noMatch ? tt(l, view.query.trim() === "" ? "membersNoStale" : "membersNoMatch") : "";
   }
 

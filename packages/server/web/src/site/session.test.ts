@@ -50,9 +50,13 @@ describe("me", () => {
     expect(await me()).toEqual({ kind: "noAccounts" });
   });
 
+  test.each([403, 429, 503])("a %i is a refusal with its status", async (status) => {
+    answer(json({ error: "whatever the server said" }, status));
+    expect(await me()).toEqual({ kind: "refused", status });
+  });
+
   test.each([
     ["a 500", () => json({ error: "internal error" }, 500)],
-    ["a 503", () => json({ error: "busy" }, 503)],
     ["a body that is not JSON", () => new Response("<html></html>", { status: 200 })],
     ["a body of another shape", () => json({ kind: "team" })],
     ["a user without a login", () => json({ ...USER, login: undefined })],

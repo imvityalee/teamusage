@@ -80,6 +80,14 @@ describe("who sees what", () => {
 });
 
 describe("a page that could not open", () => {
+  test("a refusal of /api/me names the refusal and its status, in both languages", async () => {
+    page = await bootAt(`?team=${T}`, json({ error: "no" }, 429), teamReply(teamInfo("owner")));
+    expect(page.shownViews()).toEqual(["failed"]);
+    expect(page.$("#failed-text").textContent).toBe("The server refused the sign-in check (status 429).");
+    page.press('#lang [data-lang="ru"]');
+    expect(page.$("#failed-text").textContent).toBe("Сервер отклонил проверку входа (код 429).");
+  });
+
   test.each([
     ["the session could not be read", json({ error: "internal" }, 500), teamReply(teamInfo("owner"))],
     ["the team answers 500", json({ kind: "user", githubId: 7, login: LOGIN, teams: [] }), json({ error: "internal" }, 500)],

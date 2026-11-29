@@ -235,6 +235,14 @@ describe("the sentence of a link that did not open", () => {
     expect($("#failed-text").textContent).toBe(ru);
   });
 
+  test("a refusal of /api/me names the refusal and its status, in both languages", async () => {
+    await boot(`#${TOKEN}`, json({ error: "no" }, 429));
+    expect(shownViews()).toEqual(["failed"]);
+    expect($("#failed-text").textContent).toBe("The server refused the sign-in check (status 429).");
+    press('#lang [data-lang="ru"]');
+    expect($("#failed-text").textContent).toBe("Сервер отклонил проверку входа (код 429).");
+  });
+
   test("the server's text is drawn as text inside the page's sentence", async () => {
     await boot(`#${TOKEN}`, nobody(), json({ error: "<b>no</b>" }, 400));
     expect($("#failed-text").textContent).toBe("The server refused this link: <b>no</b>");

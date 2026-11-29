@@ -19,7 +19,8 @@ export function teamPageView(team: string | null, result: ApiResult<{ team: Team
 
 /** The view once the session is read too: a session that could not be read is `failed`; only a GitHub user reaches the team. */
 export function startView(team: string | null, session: MeAnswer, result: ApiResult<{ team: TeamInfo }> | null): TeamPageView {
-  if (session.kind === "failed" || session.kind === "noAccounts") return "failed";
-  if (session.kind === "none" || session.me.kind !== "user") return "signedOut";
+  if (session.kind === "none") return "signedOut";
+  if (session.kind !== "me") return "failed";
+  if (session.me.kind !== "user") return "signedOut";
   return teamPageView(team, result);
 }

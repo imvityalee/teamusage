@@ -7,8 +7,11 @@ import { dashboardPath, isTeamId, teamPath } from "../site/team-param.js";
 
 export type InviteView = "none" | "notValid" | "signIn" | "accept" | "hasRole" | "teamFull" | "failed";
 export type Preview = { team: { name: string }; role: "admin" | "viewer"; expiresAt: string };
-/** Why the page could not go on: the server was not reached (network, 5xx), refused with its own text, or answered what the page cannot read. */
-export type Failure = { kind: "unreachable" } | { kind: "refused"; error: string } | { kind: "unreadable" };
+/**
+ * Why the page could not go on: the server was not reached (network, 5xx), refused with its own text, refused the
+ * check of who is signed in (its status), or answered what the page cannot read.
+ */
+export type Failure = { kind: "unreachable" } | { kind: "refused"; error: string } | { kind: "sessionRefused"; status: number } | { kind: "unreadable" };
 
 /** The server's refusals of an accept that the page names in its own words. */
 const HAS_ROLE = "you already have a role in this team";

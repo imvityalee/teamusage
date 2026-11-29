@@ -23,6 +23,7 @@ const ui = {
   views: Array.from(document.querySelectorAll<HTMLElement>("[data-view]")),
   signInNotice: byId("signin-notice"),
   failedText: byId("failed-text"),
+  listHeading: byId("teams-title"),
   operatorLogin: byId("operator-login"),
   countLine: byId("count-line"),
   slot: byId("teams-slot"),
@@ -103,15 +104,17 @@ async function load(): Promise<void> {
   forget();
   const who = await me();
   if (who.kind === "none" || (who.kind === "me" && who.me.kind === "member")) return setView("signedOut");
+  if (who.kind === "refused") return fail(who.status);
   if (who.kind !== "me" || who.me.kind !== "user") return fail(null);
   login = who.me.login;
   showAnswer(await request<unknown>("GET", "/api/operator/teams"));
 }
 
-/** A second failure hides the button that was pressed, which a browser answers by dropping focus, so it is put back. */
+/** The button that was pressed leaves the page with its view, which a browser answers by dropping focus, so it goes to Try again after a second failure and to the table's heading after the list. */
 async function retry(): Promise<void> {
   await load();
   if (view === "failed") ui.retry.focus();
+  if (view === "list") ui.listHeading.focus();
 }
 
 ui.retry.addEventListener("click", () => void retry());
