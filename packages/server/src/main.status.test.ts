@@ -35,15 +35,15 @@ const hostedEnv = (dataDir: string, litestream = true) => ({
 function start(env: Record<string, string>, over: { measureDisk?: (dir: string) => DiskSpace; run?: RunFile } = {}) {
   let t = START;
   let newest = START;
-  const runs: { file: string; args: string[] }[] = [];
-  const timers: { tick: () => void; cancelled: boolean }[] = [];
-  const every: Every = (_ms, tick) => {
-    const timer = { tick, cancelled: false };
+  const runs: { file: string; args: string[]; timeoutMs: number }[] = [];
+  const timers: { ms: number; tick: () => void; cancelled: boolean }[] = [];
+  const every: Every = (ms, tick) => {
+    const timer = { ms, tick, cancelled: false };
     timers.push(timer);
     return () => void (timer.cancelled = true);
   };
   const run: RunFile = async (file, args, timeoutMs) => {
-    runs.push({ file, args });
+    runs.push({ file, args, timeoutMs });
     if (over.run) return over.run(file, args, timeoutMs);
     return JSON.stringify([{ level: 0, timestamp: new Date(newest).toISOString() }]);
   };
@@ -71,16 +71,16 @@ function start(env: Record<string, string>, over: { measureDisk?: (dir: string) 
   };
 }
 
-test("a hosted start with TEAMUSAGE_LITESTREAM_CONFIG says the check is on and lists the copy of the database it opens", async () => {
+test("a hosted start with TEAMUSAGE_LITESTREAM_CONFIG says the check is on, steps once a minute and lists the copy of the database it opens, for at most 30 s", async () => {
   const dataDir = tempDataDir();
   const s = start(hostedEnv(dataDir));
   try {
     expect(s.lines).toContain(ON_LINE);
     expect(s.lines).not.toContain(OFF_LINE);
+    expect(s.timers.map((timer) => timer.ms)).toEqual([MINUTE]);
     await s.minutes(1);
-    expect(s.runs).toEqual([
-      { file: "litestream", args: ["ltx", "-config", LITESTREAM_CONFIG, "-level", "all", "-json", join(dataDir, "teamusage.sqlite")] },
-    ]);
+    const args = ["ltx", "-config", LITESTREAM_CONFIG, "-level", "all", "-json", join(dataDir, "teamusage.sqlite")];
+    expect(s.runs).toEqual([{ file: "litestream", args, timeoutMs: 30_000 }]);
   } finally {
     s.server.close();
   }

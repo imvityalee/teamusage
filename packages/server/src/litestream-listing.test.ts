@@ -68,6 +68,7 @@ test("the real runner rejects a non-zero exit", async () => {
   await expect(runFile(node, ["-e", "process.exit(3)"], 10_000)).rejects.toThrow();
 });
 
+// The one test that waits in real time (about 200 ms): only the real execFile timeout can show that the command is stopped.
 test("the real runner stops a command that outlasts its time and rejects", async () => {
   await expect(runFile(node, ["-e", "setInterval(() => {}, 1000)"], 200)).rejects.toThrow();
 });

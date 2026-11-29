@@ -90,6 +90,7 @@ test("the heartbeat is written at the start and every ten minutes, inside a tran
 test("the copy is listed one minute after each heartbeat and at no other time", async () => {
   const { list, calls } = scripted();
   watch(list);
+  expect(ticks.map((timer) => timer.ms)).toEqual([MINUTE]);
   expect(calls).toEqual([]);
   await minutes(21);
   expect(calls).toEqual([START + MINUTE, START + 11 * MINUTE, START + 21 * MINUTE]);

@@ -4,8 +4,8 @@ import { app, useFreshApp } from "./app.harness.js";
 useFreshApp();
 
 const TEAM = "/api/teams/0123456789abcdef";
-/** Every management route there is; each task that adds one adds its row. [method, path, body] */
-const MANAGEMENT_ROUTES: [string, string, unknown][] = [
+/** Every hosted-only route there is; each task that adds one adds its row. [method, path, body] */
+const HOSTED_ONLY_ROUTES: [string, string, unknown][] = [
   ["GET", TEAM, undefined],
   ["PATCH", TEAM, { name: "Renamed" }],
   ["GET", `${TEAM}/code`, undefined],
@@ -25,7 +25,7 @@ const MANAGEMENT_ROUTES: [string, string, unknown][] = [
   ["GET", "/api/status", undefined],
 ];
 
-test.each(MANAGEMENT_ROUTES)("a self-hosted server has no route %s %s", async (method, path, body) => {
+test.each(HOSTED_ONLY_ROUTES)("a self-hosted server has no route %s %s", async (method, path, body) => {
   const res = await app.request(path, {
     method,
     body: body === undefined ? undefined : JSON.stringify(body),

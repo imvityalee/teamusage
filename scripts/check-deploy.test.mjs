@@ -83,6 +83,12 @@ test("a hosted stage whose command is not Fly's process", () =>
     /fly\.toml: app = "\/app\/packages\/server\/hosted\/start\.sh" must be "\/app\/packages\/server\/hosted\/run\.sh"/,
   ));
 
+test("a one-element CMD in another stage than hosted is not taken for the hosted stage's command", () =>
+  assert.deepEqual(
+    checkCopy("packages/server/Dockerfile", (s) => replaced(s, 'CMD ["node", "dist/main.js"]', 'CMD ["/app/packages/server/other.sh"]')),
+    [],
+  ));
+
 test("a default port the check cannot read names the file it reads it from", () => {
   const failures = checkCopy("packages/server/src/config.ts", (s) => replaced(s, "integer(env.PORT, 8787,", "integer(env.PORT, DEFAULT_PORT,"));
   expectFailure(failures, /packages\/server\/src\/config\.ts: cannot read the server's default port/);

@@ -170,15 +170,14 @@ export function buildServer(config: ServerConfig, opts: BuildOptions = {}): Buil
   const backup = hosted
     ? startBackupWatch({ litestreamConfig: hosted.litestreamConfig, dbFile: databaseFile(config), db, now: opts.now ?? Date.now, seams: opts.backup })
     : undefined;
-  const measure = opts.measureDisk;
   const { api, inviteCode, inviteGenerated } = hosted
     ? hostedApi(db, hosted, hostedWiring, opts.github, {
-        limits: hostedLimits({ dataDir, db, measure }),
-        status: serviceStatus({ dataDir, db, measure, backup }),
+        limits: hostedLimits({ dataDir, db, measure: opts.measureDisk }),
+        status: serviceStatus({ dataDir, db, measure: opts.measureDisk, backup }),
       })
     : selfHostedApi(db, config, wiring);
   // A hosted server also signs people in under /auth.
-  const apiPaths = config.hosted ? ["/api/*", "/auth/*"] : ["/api/*"];
+  const apiPaths = hosted ? ["/api/*", "/auth/*"] : ["/api/*"];
   const app = serverApp(api, apiPaths, opts.webRoot ?? DEFAULT_WEB_ROOT, pagesOf(config.mode));
   const close = () => {
     backup?.stop();
