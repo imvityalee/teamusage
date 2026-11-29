@@ -4,7 +4,8 @@ import { loadTokenConfig, saveConfig, updateConfigFile } from "./config.js";
 import { dashboardDefaults, dashboardLink } from "./dashboard.js";
 import { SYNC_ERRORS } from "./errors.js";
 import { loadReport, reportDefaults } from "./report.js";
-import { makeConfigHome, removeConfigHome } from "./sync.fixture.js";
+import { deps, makeConfigHome, removeConfigHome } from "./sync.fixture.js";
+import { sync } from "./sync.js";
 
 // The commands that only read with the token (`dashboard`, `stats` and their MCP tools) on a machine that registered
 // from the plugin's settings: its file holds the token and its binding, and no name, email or server.
@@ -26,13 +27,15 @@ beforeEach(() => {
   home = makeConfigHome();
 });
 afterEach(() => {
+  vi.restoreAllMocks();
   vi.unstubAllEnvs();
   removeConfigHome(home);
 });
 
 test("with no name and email known, the token goes to the server it was issued for, not to the default address", async () => {
   registeredByThePlugin();
-  expect(loadTokenConfig({})).toEqual({ serverUrl: SERVER, email: "ann@example.com", token: TOKEN, tokenServerUrl: SERVER, tokenEmail: "ann@example.com" });
+  const bound = { token: TOKEN, tokenServerUrl: SERVER, tokenEmail: "ann@example.com" };
+  expect(loadTokenConfig({})).toEqual({ serverUrl: SERVER, email: "ann@example.com", ...bound });
   const requestLink = vi.fn(async () => ({ path: LINK, expiresIn: 300 }));
   expect((await link({}, requestLink)).serverUrl).toBe(SERVER);
   expect(requestLink).toHaveBeenCalledWith(SERVER, TOKEN);
@@ -72,6 +75,13 @@ test("a token missing its binding goes nowhere", async () => {
   const requestLink = vi.fn();
   await expect(link({}, requestLink)).rejects.toThrow(SYNC_ERRORS.tokenUnbound);
   expect(requestLink).not.toHaveBeenCalled();
+});
+
+test("a sync does not run on the token alone: it may have to register, which needs a name and email", async () => {
+  registeredByThePlugin();
+  const fetch = vi.spyOn(globalThis, "fetch").mockRejectedValue(new Error("this test has no network"));
+  await expect(sync({ deps: deps(SERVER, { env: {} }) })).rejects.toThrow(SYNC_ERRORS.notSetUp);
+  expect(fetch).not.toHaveBeenCalled();
 });
 
 test("with a name and email known, the configuration is the full one, as before", () => {

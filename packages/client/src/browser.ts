@@ -52,7 +52,10 @@ function opened(opener: StartedProgram): Promise<boolean> {
   });
 }
 
-/** Opens `url` in the default browser, without a shell. Throws `BrowserError` when the opener cannot start or exits with an error within the window. */
+/**
+ * Opens `url` in the default browser, without a shell. Throws `BrowserError` when the opener cannot start or exits
+ * with an error within the window.
+ */
 export async function openInBrowser(url: string, platform: NodeJS.Platform = process.platform, start: StartProgram = startProgram): Promise<void> {
   const { file, args } = openerFor(platform, url);
   let opener: StartedProgram;

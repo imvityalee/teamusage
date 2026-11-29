@@ -8,7 +8,6 @@ import { teamInfo } from "./page.fixture.js";
 
 const ORIGIN = "http://localhost:8787";
 
-
 let world: World;
 afterEach(async () => world?.close());
 

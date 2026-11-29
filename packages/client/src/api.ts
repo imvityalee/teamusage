@@ -6,7 +6,7 @@ const TIMEOUT_MS = 15_000;
 const MAX_BODY_BYTES = 5 * 1024 * 1024;
 
 /** The message of an answer whose body is not what the client asked for, whatever its status. */
-export const UNEXPECTED_RESPONSE = "the server sent an unexpected response";
+const UNEXPECTED_RESPONSE = "the server sent an unexpected response";
 
 /**
  * `status` is the HTTP status, or 0 when the server could not be reached.

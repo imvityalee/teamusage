@@ -4,6 +4,9 @@ import { BROWSER_NOT_OPENED, BrowserError, OPENER_WINDOW_MS, openerFor, openInBr
 
 const URL_TEXT = "https://usage.example.com/team/open#x";
 
+const childProcess = vi.hoisted(() => ({ spawn: vi.fn() }));
+vi.mock("node:child_process", () => childProcess);
+
 /** An opener the test drives: it exits, fails to start or keeps running only when the test says so. */
 const program = () => Object.assign(new EventEmitter(), { unref: vi.fn() });
 type Program = ReturnType<typeof program>;
@@ -34,7 +37,9 @@ afterEach(() => {
 });
 
 test("the message is the fixed text, and an opener counts as having opened after 3 seconds", () => {
-  expect(BROWSER_NOT_OPENED).toBe("could not open a browser on this machine; run `teamusage dashboard --print` in a terminal and open the link it prints");
+  expect(BROWSER_NOT_OPENED).toBe(
+    "could not open a browser on this machine; run `teamusage dashboard --print` in a terminal and open the link it prints",
+  );
   expect(OPENER_WINDOW_MS).toBe(3_000);
 });
 
@@ -103,4 +108,13 @@ test("an opener whose start throws is not opened", async () => {
     throw new Error(`spawn EINVAL ${URL_TEXT}`);
   });
   await expectNotOpened(openInBrowser(URL_TEXT, "win32", start));
+});
+
+test("with no runner passed, the opener is spawned with the address as one argument and no shell", async () => {
+  const child = program();
+  childProcess.spawn.mockReturnValueOnce(child);
+  const opening = openInBrowser(URL_TEXT, "darwin");
+  child.emit("exit", 0);
+  await opening;
+  expect(childProcess.spawn).toHaveBeenCalledExactlyOnceWith("open", [URL_TEXT], { stdio: "ignore", windowsHide: true });
 });
