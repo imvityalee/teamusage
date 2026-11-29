@@ -93,11 +93,14 @@ export function sortRows(rows: TeamRow[], sort: TeamSort, lang: Lang): TeamRow[]
   return [...rows].sort((a, b) => sign * compareColumn(sort.by, a, b, names) || byId(a, b));
 }
 
-/** The rows whose name or owner's login holds `query` as plain text, in any case; every row for a blank query. A new array. */
+/** An owner's login as the table writes it and the search reads it. */
+export const ownerHandle = (login: string): string => `@${login}`;
+
+/** The rows whose name, or owner written as `@login`, holds `query` as plain text, in any case; every row for a blank query. A new array. */
 export function matchTeams(rows: TeamRow[], query: string): TeamRow[] {
   const q = query.trim().toLowerCase();
   if (q === "") return [...rows];
-  return rows.filter((r) => r.name.toLowerCase().includes(q) || (r.owner ?? "").toLowerCase().includes(q));
+  return rows.filter((r) => r.name.toLowerCase().includes(q) || (r.owner !== null && ownerHandle(r.owner).toLowerCase().includes(q)));
 }
 
 /** The rows the search leaves, in order, and the page of them the view asks for. */

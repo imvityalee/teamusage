@@ -1,6 +1,6 @@
 import { describe, expect, test } from "vitest";
 import { noon } from "../site/noon.fixture.js";
-import { FIRST_DIRECTION, isTeamList, matchTeams, sortRows, toRows, type TeamSort } from "./rows.js";
+import { FIRST_DIRECTION, isTeamList, matchTeams, ownerHandle, sortRows, toRows, type TeamSort } from "./rows.js";
 import { TODAY, team } from "./teams.fixture.js";
 
 const COLUMNS = Object.keys(FIRST_DIRECTION) as TeamSort["by"][];
@@ -131,6 +131,36 @@ describe("search", () => {
   test("a team without an owner is not found by a dash or the word null", () => {
     expect(found("—")).toEqual([]);
     expect(found("null")).toEqual([]);
+  });
+});
+
+describe("an owner is searched as the table writes it", () => {
+  const rows = toRows(
+    [
+      team(1, { name: "Platform Core", owner: "maximilian-konstanti" }),
+      team(2, { name: "Data", owner: "bob" }),
+      team(3, { name: "Night shift", owner: null }),
+    ],
+    TODAY,
+  );
+  const found = (query: string) => matchTeams(rows, query).map((r) => r.name);
+
+  test("the owner is written as @login", () => {
+    expect(ownerHandle("maximilian-konstanti")).toBe("@maximilian-konstanti");
+  });
+
+  test.each(["@max", "max", "MAX", "@MAXIMILIAN-KONSTANTI"])("%s finds the owner's team", (query) => {
+    expect(found(query)).toEqual(["Platform Core"]);
+  });
+
+  test("@ alone finds every team that has an owner and none without one", () => {
+    expect(found("@")).toEqual(["Platform Core", "Data"]);
+  });
+
+  test("a name that holds @ is matched as typed, with or without an owner", () => {
+    const named = toRows([team(1, { name: "ops@night", owner: null }), team(2, { name: "Data", owner: "nightowl" })], TODAY);
+    expect(matchTeams(named, "ops@n").map((r) => r.name)).toEqual(["ops@night"]);
+    expect(matchTeams(named, "@night").map((r) => r.name)).toEqual(["ops@night", "Data"]);
   });
 });
 

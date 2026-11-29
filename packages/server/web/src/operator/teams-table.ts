@@ -5,7 +5,7 @@ import { loadPageSize, savePageSize, type PageSize } from "../site/paging.js";
 import { refocusStep, renderPager, updatePager } from "../site/pager.js";
 import { searchField } from "../site/search-field.js";
 import { markSorted, nextSort, pressedColumn, sortHead } from "../site/sort-head.js";
-import { FIRST_DIRECTION, toRows, visible, type ApiTeam, type TeamListView, type TeamRow, type TeamSort } from "./rows.js";
+import { FIRST_DIRECTION, ownerHandle, toRows, visible, type ApiTeam, type TeamListView, type TeamRow, type TeamSort } from "./rows.js";
 import { t, type OperatorKey } from "./strings.js";
 
 /**
@@ -55,7 +55,7 @@ function syncCell(doc: Document, row: TeamRow, lang: Lang): HTMLElement {
 /** One `<tr>`: the team with its public id under its name, its owner, the day it was created, three counts and its last sync. */
 function teamRow(doc: Document, row: TeamRow, lang: Lang, format: (n: number) => string): HTMLElement {
   const who = h(doc, "td", { class: "who" }, h(doc, "div", { class: "team-name" }, row.name), h(doc, "div", { class: "team-id" }, row.id));
-  const owner = h(doc, "td", { class: row.owner === null ? "owner muted" : "owner" }, row.owner === null ? t(lang, "noOwner") : `@${row.owner}`);
+  const owner = h(doc, "td", { class: row.owner === null ? "owner muted" : "owner" }, row.owner === null ? t(lang, "noOwner") : ownerHandle(row.owner));
   const count = (n: number) => h(doc, "td", { class: "num" }, format(n));
   return h(doc, "tr", {}, who, owner, h(doc, "td", { class: "created" }, shortDay(row.createdAt, lang)), count(row.members), count(row.machines), count(row.usageRows), syncCell(doc, row, lang));
 }
