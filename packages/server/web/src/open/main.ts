@@ -5,6 +5,7 @@ import { applyText, languageSwitch, translator } from "../site/i18n.js";
 import { tokenOf } from "../site/fragment-token.js";
 import { reloadWhenRestored } from "../site/restored.js";
 import { me } from "../site/session.js";
+import { reloadOnTokenLink } from "../site/token-link.js";
 import { listsView } from "../site/views.js";
 import { opener, type OpenView } from "./open.js";
 import { strings } from "./strings.js";
@@ -102,4 +103,5 @@ ui.retry.addEventListener("click", () => void state.open());
 // The link is left to expire: nothing is sent.
 ui.stay.addEventListener("click", () => go("/teams"));
 reloadWhenRestored(window);
+reloadOnTokenLink(window);
 onViewChange();

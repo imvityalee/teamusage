@@ -76,6 +76,36 @@ describe("the address", () => {
   });
 });
 
+describe("a link given to the tab that already shows /invite", () => {
+  const NEW = "0123456789abcdef".repeat(4);
+
+  test("a fragment that changes to a token loads the page again, before any request with it", async () => {
+    page = await boot(`#${TOKEN}`, [preview(), nobody()]);
+    await page.goTo(`#${NEW}`);
+    expect(page.reload).toHaveBeenCalled();
+    expect(page.calls).toHaveLength(2);
+    expect(JSON.stringify(page.logged)).not.toContain(NEW);
+  });
+
+  test("a fragment that changes to something else is left alone: no reload, no request", async () => {
+    page = await boot(`#${TOKEN}`, [preview(), nobody()]);
+    await page.goTo("#not-a-token");
+    expect(page.reload).not.toHaveBeenCalled();
+    expect(page.calls).toHaveLength(2);
+  });
+
+  test("the page taking its own token out of the address does not load it again", async () => {
+    page = await boot(`#${TOKEN}`, [preview(), nobody()]);
+    expect(page.reload).not.toHaveBeenCalled();
+  });
+
+  test("on the load that follows, the new link wins over the token the tab kept", async () => {
+    page = await boot(`#${NEW}`, [preview(), nobody()], TOKEN);
+    expect(JSON.parse(String(page.calls[0]?.init.body))).toEqual({ token: NEW });
+    expect(stored()).toBe(NEW);
+  });
+});
+
 describe("before accepting", () => {
   test("someone signed out sees board 9: the GitHub button is a link back to this page's sign-in", async () => {
     page = await boot(`#${TOKEN}`, [preview(), nobody()]);

@@ -68,6 +68,30 @@ describe("the token", () => {
   });
 });
 
+describe("a link given to the tab that already shows /open", () => {
+  const NEW = "0123456789abcdef".repeat(4);
+
+  test("a fragment that changes to a token loads the page again, before any request with it", async () => {
+    await boot("", nobody());
+    await page!.goTo(`#${NEW}`);
+    expect(page!.reload).toHaveBeenCalled();
+    expect(calls.map((c) => c.url)).toEqual(["/api/me"]);
+    expect(JSON.stringify(logged)).not.toContain(NEW);
+  });
+
+  test("a fragment that changes to something else is left alone: no reload, no request", async () => {
+    await boot("", nobody());
+    await page!.goTo("#not-a-token");
+    expect(page!.reload).not.toHaveBeenCalled();
+    expect(calls.map((c) => c.url)).toEqual(["/api/me"]);
+  });
+
+  test("the page taking its own token out of the address does not load it again", async () => {
+    await boot(`#${TOKEN}`, nobody(), refused(NOT_VALID));
+    expect(page!.reload).not.toHaveBeenCalled();
+  });
+});
+
 describe("each view shows its own block and hides the others", () => {
   test.each<[string, string, Reply[]]>([
     ["how", "", [nobody()]],
