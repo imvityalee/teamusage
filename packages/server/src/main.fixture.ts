@@ -61,7 +61,7 @@ export const hosted = (dataDir: string): ServerConfig =>
   serverConfig({
     dataDir,
     mode: "hosted",
-    hosted: { publicUrl: PUBLIC_URL, githubClientId: "github-client-id", githubClientSecret: SECRET, codeKey: KEY, maxTeams: 200, operatorGithubIds: [] },
+    hosted: { publicUrl: PUBLIC_URL, githubClientId: "github-client-id", githubClientSecret: SECRET, codeKey: KEY, maxTeams: 200, operatorGithubIds: [], litestreamConfig: undefined },
   });
 
 /** A data volume with room: a hosted server in a test measures this one, never the real disk. */

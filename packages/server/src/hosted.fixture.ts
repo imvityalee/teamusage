@@ -5,6 +5,7 @@ import type { AppOptions } from "./app-context.js";
 import { now, openDb, type Db } from "./db.js";
 import type { GithubClient, GithubUser } from "./github.js";
 import { createHostedTeam, hostedTeamCodes, type DashboardAccess, type Role } from "./hosted-teams.js";
+import type { Failing } from "./service-status.js";
 import type { TeamLimits } from "./team-limits.js";
 import { ensureUser } from "./users.js";
 
@@ -56,8 +57,9 @@ export function grantRole(db: Db, teamId: number, user: Person, role: Role): voi
 
 /**
  * What a test may give a hosted app; `limits` may be made from the database the app opens, `users` replaces the
- * GitHub users its fake GitHub knows, `db` is an existing database to open the app on, `codeKey` replaces the code key
- * and `operators` are the GitHub ids of the service's operators (none unless given).
+ * GitHub users its fake GitHub knows, `db` is an existing database to open the app on, `codeKey` replaces the code key,
+ * `operators` are the GitHub ids of the service's operators (none unless given) and `status` is what GET /api/status
+ * reports failing (nothing unless given).
  */
 export type HostedAppOptions = Pick<AppOptions, "clientKey" | "logError" | "now" | "stopwatch" | "removal"> & {
   limits?: AppOptions["limits"] | ((db: Db) => AppOptions["limits"]);
@@ -66,6 +68,7 @@ export type HostedAppOptions = Pick<AppOptions, "clientKey" | "logError" | "now"
   users?: Record<string, GithubUser>;
   db?: Db;
   codeKey?: Buffer;
+  status?: () => Failing[];
 };
 
 /** A hosted app on `o.db` or a fresh in-memory database, with the fake GitHub it signs users in with. */
@@ -80,7 +83,7 @@ export function hostedApp(o: HostedAppOptions = {}) {
     now: o.now,
     stopwatch: o.stopwatch,
     removal: o.removal,
-    hosted: { github, publicUrl: PUBLIC, codeKey: o.codeKey ?? KEY, maxTeams: o.maxTeams ?? 200, operators: o.operators ?? new Set() },
+    hosted: { github, publicUrl: PUBLIC, codeKey: o.codeKey ?? KEY, maxTeams: o.maxTeams ?? 200, operators: o.operators ?? new Set(), status: o.status ?? (() => []) },
   });
   return { db, app, github };
 }

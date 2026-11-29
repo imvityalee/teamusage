@@ -7,6 +7,7 @@ import { getConnInfo } from "@hono/node-server/conninfo";
 import { Hono, type Context } from "hono";
 import { createApp } from "./app.js";
 import type { AppOptions } from "./app-context.js";
+import { backupLine, startBackupWatch, type BackupSeams } from "./backup-watch.js";
 import { parseServerConfig, type HostedConfig, type ServerConfig } from "./config.js";
 import { getInviteCode, getStoredInviteCode, openDb, setSetting, type Db } from "./db.js";
 import { claimDatabase } from "./db-mode.js";
@@ -18,6 +19,7 @@ import { hostedTeamCodes } from "./hosted-teams.js";
 import { clientKeyFrom } from "./limiter.js";
 import { codeOf, openFailureMessage } from "./open-failure.js";
 import { pagesOf } from "./pages.js";
+import { serviceStatus, type Failing } from "./service-status.js";
 import type { DiskSpace } from "./storage-guard.js";
 import { ensureSingleTeam, singleTeamCodes } from "./teams.js";
 import { DEFAULT_WEB_ROOT, serveWeb } from "./web-files.js";
@@ -34,14 +36,18 @@ export interface BuiltServer {
   inviteCode: (() => string) | undefined;
   /** True when this start generated the invite code (not demo, not the environment, not already stored, not hosted). */
   inviteGenerated: boolean;
+  /** Stops the backup check, then closes the database. */
   close: () => void;
 }
+
+/** The database file of a server that keeps its data. */
+const databaseFile = (config: ServerConfig): string => join(config.dataDir, "teamusage.sqlite");
 
 /** The database: in memory for the demo, otherwise a private file in the data directory. */
 function openStorage(config: ServerConfig): Db {
   if (config.demo) return openDb(":memory:");
   if (!existsSync(config.dataDir)) mkdirSync(config.dataDir, { recursive: true, mode: 0o700 });
-  const file = join(config.dataDir, "teamusage.sqlite");
+  const file = databaseFile(config);
   // Create the file private before SQLite does; its -wal and -shm files inherit this mode.
   closeSync(openSync(file, "a", 0o600));
   chmodSync(file, 0o600);
@@ -92,8 +98,8 @@ function selfHostedApi(db: Db, config: ServerConfig, wiring: Wiring): Api {
 }
 
 /**
- * Replaces parts of a server for a test: the web directory, the GitHub client, the disk measurement, the clock and the
- * pause between the slices of a removal.
+ * Replaces parts of a server for a test: the web directory, the GitHub client, the disk measurement, the clock, the
+ * pause between the slices of a removal, and Litestream and the timer of the backup check.
  */
 type BuildOptions = {
   webRoot?: string;
@@ -101,10 +107,14 @@ type BuildOptions = {
   measureDisk?: (dir: string) => DiskSpace;
   now?: () => number;
   pause?: () => Promise<void>;
+  backup?: BackupSeams;
 };
 
+/** What a hosted server's app is given besides its settings: its limits and what GET /api/status reports. */
+type HostedServices = { limits: HostedLimits; status: () => Failing[] };
+
 /** The API of a hosted server: people sign in with GitHub and create teams, each with its own code, within its limits. */
-function hostedApi(db: Db, hosted: HostedConfig, wiring: Wiring, github: GithubClient | undefined, limits: HostedLimits): Api {
+function hostedApi(db: Db, hosted: HostedConfig, wiring: Wiring, github: GithubClient | undefined, services: HostedServices): Api {
   const { publicUrl, githubClientId: clientId, githubClientSecret: clientSecret, codeKey, maxTeams, operatorGithubIds } = hosted;
   const api = createApp(db, {
     teamForCode: hostedTeamCodes(db),
@@ -114,8 +124,9 @@ function hostedApi(db: Db, hosted: HostedConfig, wiring: Wiring, github: GithubC
       codeKey,
       maxTeams,
       operators: new Set(operatorGithubIds),
+      status: services.status,
     },
-    limits,
+    limits: services.limits,
     ...wiring,
   });
   return { api, inviteCode: undefined, inviteGenerated: false };
@@ -139,9 +150,10 @@ function serverApp(api: Hono, apiPaths: string[], webRoot: string, pages: Readon
 }
 
 /**
- * Opens storage and wires the app. Starts no listener. In hosted mode `opts.github` replaces the GitHub client,
- * `opts.measureDisk` the measurement of the data volume (a self-hosted server never measures it) and `opts.pause` the
- * pause between the slices of a removal. In both modes `opts.now` replaces the app's clock.
+ * Opens storage and wires the app; starts the backup check's timer when it is on, and no listener. In hosted mode
+ * `opts.github` replaces the GitHub client, `opts.measureDisk` the measurement of the data volume (a self-hosted server
+ * never measures it), `opts.pause` the pause between the slices of a removal and `opts.backup` Litestream and the timer
+ * of the backup check. In both modes `opts.now` replaces the clock of the app and of the backup check.
  */
 export function buildServer(config: ServerConfig, opts: BuildOptions = {}): BuiltServer {
   const db = openStorage(config);
@@ -154,13 +166,25 @@ export function buildServer(config: ServerConfig, opts: BuildOptions = {}): Buil
   }
   const wiring: Wiring = { clientKey: clientKeyOf(config.trustedProxies), now: opts.now };
   const hostedWiring: Wiring = { ...wiring, removal: { pause: opts.pause } };
-  const { api, inviteCode, inviteGenerated } = config.hosted
-    ? hostedApi(db, config.hosted, hostedWiring, opts.github, hostedLimits({ dataDir: config.dataDir, db, measure: opts.measureDisk }))
+  const { dataDir, hosted } = config;
+  const backup = hosted
+    ? startBackupWatch({ litestreamConfig: hosted.litestreamConfig, dbFile: databaseFile(config), db, now: opts.now ?? Date.now, seams: opts.backup })
+    : undefined;
+  const measure = opts.measureDisk;
+  const { api, inviteCode, inviteGenerated } = hosted
+    ? hostedApi(db, hosted, hostedWiring, opts.github, {
+        limits: hostedLimits({ dataDir, db, measure }),
+        status: serviceStatus({ dataDir, db, measure, backup }),
+      })
     : selfHostedApi(db, config, wiring);
   // A hosted server also signs people in under /auth.
   const apiPaths = config.hosted ? ["/api/*", "/auth/*"] : ["/api/*"];
   const app = serverApp(api, apiPaths, opts.webRoot ?? DEFAULT_WEB_ROOT, pagesOf(config.mode));
-  return { app, db, inviteCode, inviteGenerated, close: () => db.close() };
+  const close = () => {
+    backup?.stop();
+    db.close();
+  };
+  return { app, db, inviteCode, inviteGenerated, close };
 }
 
 /** Who may open the operator page: how many ids are set, never the ids. */
@@ -175,6 +199,7 @@ export function startupLines(config: ServerConfig, built: BuiltServer, port: num
   if (config.hosted) {
     lines.push(`hosted mode: people sign in at ${config.hosted.publicUrl}/auth/github/start`);
     lines.push(operatorLine(config.hosted.operatorGithubIds));
+    lines.push(backupLine(config.hosted.litestreamConfig));
   } else if (config.demo) lines.push("demo mode: demo data is in memory and nothing is saved");
   else if (config.inviteCodeFromEnv) lines.push("invite code is set from the environment");
   else if (built.inviteGenerated && built.inviteCode) lines.push(`invite code (shown only now): ${built.inviteCode()}`);

@@ -2,6 +2,7 @@ import type { Context } from "hono";
 import type { Session } from "./sessions.js";
 import type { Db } from "./db.js";
 import type { GithubClient } from "./github.js";
+import type { Failing } from "./service-status.js";
 import type { TeamData } from "./team-data.js";
 import type { TeamLimits } from "./team-limits.js";
 
@@ -37,6 +38,8 @@ export type AppOptions = {
     maxTeams: number;
     /** GitHub user ids of the service's operators. */
     operators: ReadonlySet<number>;
+    /** What is failing, for GET /api/status. */
+    status: () => Failing[];
   };
   /** A self-hosted server's own origin, when it knows it: signing in with the code and opening a member's link are then accepted only from pages at this origin. */
   signInOrigin?: string;

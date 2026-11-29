@@ -8,6 +8,8 @@ export interface HostedConfig {
   maxTeams: number;
   /** GitHub user ids that may open the operator page; empty when TEAMUSAGE_OPERATOR_GITHUB_IDS is unset or empty. */
   operatorGithubIds: number[];
+  /** Path of Litestream's configuration when the service is copied by it (TEAMUSAGE_LITESTREAM_CONFIG); undefined turns the backup check off. */
+  litestreamConfig: string | undefined;
 }
 
 export interface ServerConfig {
@@ -104,6 +106,7 @@ function parseHosted(env: Env): HostedConfig {
     codeKey: parseCodeKey(env.TEAMUSAGE_CODE_KEY),
     maxTeams: integer(env.TEAMUSAGE_MAX_TEAMS, 200, 1, 100000, "TEAMUSAGE_MAX_TEAMS must be an integer from 1 to 100000"),
     operatorGithubIds: parseOperatorIds(env.TEAMUSAGE_OPERATOR_GITHUB_IDS),
+    litestreamConfig: env.TEAMUSAGE_LITESTREAM_CONFIG || undefined,
   };
 }
 
