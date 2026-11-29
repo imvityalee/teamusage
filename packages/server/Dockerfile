@@ -42,14 +42,14 @@ HEALTHCHECK --interval=30s --timeout=5s --start-period=10s --retries=3 \
   CMD ["node", "-e", "fetch('http://127.0.0.1:'+(process.env.PORT||8787)+'/api/health').then(r=>process.exit(r.ok?0:1),()=>process.exit(1))"]
 CMD ["node", "dist/main.js"]
 
-# Litestream 0.5.18 for the build's architecture, checked against the release's checksums.txt.
+# Litestream 0.5.18 for the image's architecture, checked against the release's checksums.txt. The architecture comes
+# from dpkg, not TARGETARCH, which the classic builder does not set; it builds this stage even without a target.
 FROM node:22-slim AS litestream
-ARG TARGETARCH
 RUN apt-get update && apt-get install -y --no-install-recommends ca-certificates curl && rm -rf /var/lib/apt/lists/*
-RUN case "$TARGETARCH" in \
+RUN case "$(dpkg --print-architecture)" in \
       amd64) arch=x86_64 sum=d3687b9fd0f2e9426bbd3da828429ff3f1dfc5c9b74d54fdf028e4ee510e7dea ;; \
       arm64) arch=arm64 sum=922a09e6a7ac67f2095571894dc6382e94e1dd4cdd9674883ddf1a8e74ab982d ;; \
-      *) echo "no Litestream archive for $TARGETARCH" >&2; exit 1 ;; \
+      *) echo "no Litestream archive for $(dpkg --print-architecture)" >&2; exit 1 ;; \
     esac \
  && curl -fsSL -o /tmp/litestream.tar.gz "https://github.com/benbjohnson/litestream/releases/download/v0.5.18/litestream-0.5.18-linux-$arch.tar.gz" \
  && echo "$sum  /tmp/litestream.tar.gz" | sha256sum -c - \
@@ -58,10 +58,12 @@ RUN case "$TARGETARCH" in \
 # The hosted service: the server runs under Litestream (hosted/start.sh), which copies the database to a bucket.
 FROM runtime AS hosted
 USER root
-RUN apt-get update && apt-get install -y --no-install-recommends ca-certificates && rm -rf /var/lib/apt/lists/*
 COPY --from=litestream /usr/local/bin/litestream /usr/local/bin/litestream
 COPY packages/server/hosted/litestream.yml /etc/litestream.yml
-COPY --chmod=755 packages/server/hosted/start.sh ./hosted/start.sh
+COPY packages/server/hosted/start.sh ./hosted/start.sh
+# chmod here, not COPY --chmod: the classic builder has no --chmod and builds this stage even without a target.
+RUN apt-get update && apt-get install -y --no-install-recommends ca-certificates && rm -rf /var/lib/apt/lists/* \
+ && chmod 755 hosted/start.sh
 ENV TEAMUSAGE_LITESTREAM_CONFIG=/etc/litestream.yml
 USER teamusage
 CMD ["/app/packages/server/hosted/start.sh"]

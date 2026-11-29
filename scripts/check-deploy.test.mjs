@@ -59,6 +59,36 @@ test("an image whose data directory is not the mount", () =>
     /fly\.toml: destination = "\/data" must be "\/srv"/,
   ));
 
+test("a Litestream database file that is not the one the server opens", () =>
+  expectFailure(
+    checkCopy("packages/server/hosted/litestream.yml", (s) => replaced(s, "path: /data/teamusage.sqlite", "path: /data/usage.sqlite")),
+    /packages\/server\/hosted\/litestream\.yml: the database file usage\.sqlite is not the server's teamusage\.sqlite/,
+  ));
+
+test("a server that opens another database file than Litestream copies", () =>
+  expectFailure(
+    checkCopy("packages/server/src/main.ts", (s) => replaced(s, 'join(config.dataDir, "teamusage.sqlite")', 'join(config.dataDir, "usage.sqlite")')),
+    /packages\/server\/hosted\/litestream\.yml: the database file teamusage\.sqlite is not the server's usage\.sqlite/,
+  ));
+
+test("a Fly process that is not the hosted image's start command", () =>
+  expectFailure(
+    flyWith('app = "/app/packages/server/hosted/start.sh"', 'app = "/app/packages/server/start.sh"'),
+    /fly\.toml: app = "\/app\/packages\/server\/start\.sh" must be "\/app\/packages\/server\/hosted\/start\.sh"/,
+  ));
+
+test("a hosted stage whose command is not Fly's process", () =>
+  expectFailure(
+    checkCopy("packages/server/Dockerfile", (s) => replaced(s, 'CMD ["/app/packages/server/hosted/start.sh"]', 'CMD ["/app/packages/server/hosted/run.sh"]')),
+    /fly\.toml: app = "\/app\/packages\/server\/hosted\/start\.sh" must be "\/app\/packages\/server\/hosted\/run\.sh"/,
+  ));
+
+test("a default port the check cannot read names the file it reads it from", () => {
+  const failures = checkCopy("packages/server/src/config.ts", (s) => replaced(s, "integer(env.PORT, 8787,", "integer(env.PORT, DEFAULT_PORT,"));
+  expectFailure(failures, /packages\/server\/src\/config\.ts: cannot read the server's default port/);
+  assert.ok(!failures.some((f) => f.includes("undefined")), failures.join("\n"));
+});
+
 for (const name of ["TEAMUSAGE_BACKUP_BUCKET", "TEAMUSAGE_BACKUP_ENDPOINT", "TEAMUSAGE_CODE_KEY", "TEAMUSAGE_GITHUB_CLIENT_SECRET", "AN_API_TOKEN"]) {
   test(`${name} under [env]`, () =>
     expectFailure(
