@@ -1,0 +1,15 @@
+# Litestream's configuration in the hosted image: the database is copied continuously to an S3-compatible bucket.
+# The bucket, its address and its keys are Fly secrets, expanded from the environment when Litestream reads this file.
+dbs:
+  - path: /data/teamusage.sqlite
+    replica:
+      type: s3
+      bucket: ${TEAMUSAGE_BACKUP_BUCKET}
+      path: teamusage
+      endpoint: ${TEAMUSAGE_BACKUP_ENDPOINT}
+      region: auto
+      access-key-id: ${TEAMUSAGE_BACKUP_ACCESS_KEY_ID}
+      secret-access-key: ${TEAMUSAGE_BACKUP_SECRET_ACCESS_KEY}
+snapshot:
+  interval: 24h
+  retention: 720h

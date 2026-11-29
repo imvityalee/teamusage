@@ -18,6 +18,8 @@ coverage
 **/*.tsbuildinfo
 README.md
 SELF-HOSTING.md
+OPERATIONS.md
+fly.toml
 LICENSE
 packages/server/Dockerfile
 .dockerignore

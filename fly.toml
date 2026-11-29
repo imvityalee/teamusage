@@ -1,0 +1,52 @@
+# The hosted service on Fly.io. Secrets (GitHub, the code key, the backup bucket and its keys) are Fly secrets, never here.
+# scripts/check-deploy.mjs holds this file to the code.
+app = "teamusage"
+primary_region = "fra"
+# Litestream's last copy on shutdown may take up to 30 s.
+kill_signal = "SIGTERM"
+kill_timeout = 45
+
+[build]
+  dockerfile = "packages/server/Dockerfile"
+  build-target = "hosted"
+
+[env]
+  TEAMUSAGE_MODE = "hosted"
+  TEAMUSAGE_PUBLIC_URL = "https://teamusage.dev"
+  TEAMUSAGE_TRUSTED_PROXIES = "2"
+
+[processes]
+  app = "/app/packages/server/hosted/start.sh"
+
+[http_service]
+  internal_port = 8787
+  force_https = true
+  auto_stop_machines = "off"
+  auto_start_machines = true
+  min_machines_running = 1
+
+  [http_service.concurrency]
+    type = "requests"
+    soft_limit = 50
+    hard_limit = 100
+
+  # Routing only: a failing check never restarts the machine.
+  [[http_service.checks]]
+    method = "GET"
+    path = "/api/health"
+    interval = "15s"
+    timeout = "3s"
+    grace_period = "30s"
+
+[[mounts]]
+  source = "teamusage_data"
+  destination = "/data"
+  snapshot_retention = 30
+
+[[vm]]
+  size = "shared-cpu-1x"
+  memory = "1gb"
+
+# The default policy gives up after ten failed starts.
+[[restart]]
+  policy = "always"

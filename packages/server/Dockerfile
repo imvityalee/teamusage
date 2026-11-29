@@ -1,6 +1,8 @@
 # Build from the repository root:
 #   docker build -f packages/server/Dockerfile -t teamusage .
 # Same base image for build and runtime, so the native better-sqlite3 binary matches.
+# The hosted service's image, with Litestream, is the stage `hosted`:
+#   docker build -f packages/server/Dockerfile --target hosted -t teamusage:hosted .
 
 FROM node:22-slim AS build
 ENV CI=true
@@ -19,7 +21,7 @@ RUN pnpm --filter @teamusage/server run build
 # Production dependencies only (including the compiled better-sqlite3), without the rest of the workspace.
 RUN pnpm --filter @teamusage/server deploy --prod --legacy /out
 
-FROM node:22-slim
+FROM node:22-slim AS runtime
 ENV NODE_ENV=production \
     TEAMUSAGE_DATA_DIR=/data
 WORKDIR /app/packages/server
@@ -39,3 +41,30 @@ EXPOSE 8787
 HEALTHCHECK --interval=30s --timeout=5s --start-period=10s --retries=3 \
   CMD ["node", "-e", "fetch('http://127.0.0.1:'+(process.env.PORT||8787)+'/api/health').then(r=>process.exit(r.ok?0:1),()=>process.exit(1))"]
 CMD ["node", "dist/main.js"]
+
+# Litestream 0.5.18 for the build's architecture, checked against the release's checksums.txt.
+FROM node:22-slim AS litestream
+ARG TARGETARCH
+RUN apt-get update && apt-get install -y --no-install-recommends ca-certificates curl && rm -rf /var/lib/apt/lists/*
+RUN case "$TARGETARCH" in \
+      amd64) arch=x86_64 sum=d3687b9fd0f2e9426bbd3da828429ff3f1dfc5c9b74d54fdf028e4ee510e7dea ;; \
+      arm64) arch=arm64 sum=922a09e6a7ac67f2095571894dc6382e94e1dd4cdd9674883ddf1a8e74ab982d ;; \
+      *) echo "no Litestream archive for $TARGETARCH" >&2; exit 1 ;; \
+    esac \
+ && curl -fsSL -o /tmp/litestream.tar.gz "https://github.com/benbjohnson/litestream/releases/download/v0.5.18/litestream-0.5.18-linux-$arch.tar.gz" \
+ && echo "$sum  /tmp/litestream.tar.gz" | sha256sum -c - \
+ && tar -xzf /tmp/litestream.tar.gz -C /usr/local/bin litestream
+
+# The hosted service: the server runs under Litestream (hosted/start.sh), which copies the database to a bucket.
+FROM runtime AS hosted
+USER root
+RUN apt-get update && apt-get install -y --no-install-recommends ca-certificates && rm -rf /var/lib/apt/lists/*
+COPY --from=litestream /usr/local/bin/litestream /usr/local/bin/litestream
+COPY packages/server/hosted/litestream.yml /etc/litestream.yml
+COPY --chmod=755 packages/server/hosted/start.sh ./hosted/start.sh
+ENV TEAMUSAGE_LITESTREAM_CONFIG=/etc/litestream.yml
+USER teamusage
+CMD ["/app/packages/server/hosted/start.sh"]
+
+# The default image, built when no target is given: the self-hosted server, without Litestream.
+FROM runtime
