@@ -3,16 +3,16 @@ import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import { HOSTED_CAPS } from "../../server/src/team-limits.js";
 import { configPath, type Config } from "./config.js";
 import { handleTool, resetSyncThrottle } from "./mcp.js";
-import { deps as baseDeps, INVITE, makeConfigHome, many, removeConfigHome, type DepsOverride } from "./sync.fixture.js";
+import { deps as baseDeps, envFor, makeConfigHome, many, removeConfigHome, type DepsOverride } from "./sync.fixture.js";
 import { lockPath } from "./sync-lock.js";
 import { sync, type SyncResult } from "./sync.js";
-import { countRows, startLimitedServer, type TestServer } from "./test-server.js";
+import { countRows, startHostedServer, type HostedTestServer } from "./test-server.js";
 
 const TOO_MANY_UPLOADS = "server responded 429: too many uploads; try again in a minute";
 const WAIT_LINE = "The server asked to wait 60 s before more is sent; waiting.";
 
 let home: string;
-let srv: TestServer;
+let srv: HostedTestServer;
 let clock: number;
 /** The server's clock moves by the milliseconds a sync asks to wait; nothing waits for real. */
 const advanceClock = vi.fn(async (ms: number) => {
@@ -20,7 +20,10 @@ const advanceClock = vi.fn(async (ms: number) => {
 });
 const serverClock = () => clock;
 
-const deps = (over: DepsOverride = {}) => baseDeps(srv.url, over);
+/** The dependencies of a sync against `server`, whose "Every member" team its environment holds the code of. */
+const depsFor = (server: HostedTestServer, over: DepsOverride = {}) =>
+  baseDeps(server.url, { env: envFor(server.url, { TEAMUSAGE_INVITE_CODE: server.members.code }), ...over });
+const deps = (over: DepsOverride = {}) => depsFor(srv, over);
 const count = (table: string) => countRows(srv.db, table);
 const readFile = (): Config => JSON.parse(readFileSync(configPath(), "utf8"));
 
@@ -28,7 +31,7 @@ beforeEach(async () => {
   home = makeConfigHome();
   clock = Date.parse("2026-11-18T12:00:00Z");
   advanceClock.mockClear();
-  srv = await startLimitedServer(INVITE, { uploadsPerMinute: 2 }, serverClock);
+  srv = await startHostedServer({ uploadsPerMinute: 2 }, serverClock);
 });
 afterEach(async () => {
   resetSyncThrottle();
@@ -68,9 +71,9 @@ test("a quiet sync waits and logs nothing", async () => {
 
 test("a team over its day's rows ends the sync at once with the server's text", async () => {
   const team = { ...HOSTED_CAPS, rowsAddedPerDay: 1000, storageLow: () => false };
-  const daily = await startLimitedServer(INVITE, { team }, serverClock);
+  const daily = await startHostedServer({ team }, serverClock);
   try {
-    const d = baseDeps(daily.url, { collect: async () => many(1700), sleep: advanceClock });
+    const d = depsFor(daily, { collect: async () => many(1700), sleep: advanceClock });
     await expect(sync({ deps: d })).rejects.toThrow("server responded 429: this team has added too many usage rows today; try again tomorrow");
     expect(advanceClock).not.toHaveBeenCalled();
     expect(countRows(daily.db, "usage")).toBe(1000);
