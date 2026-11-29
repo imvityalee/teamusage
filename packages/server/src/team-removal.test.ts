@@ -6,7 +6,7 @@ import { everythingOf, manageWorld, PEOPLE, T0, type ManageWorld } from "./manag
 import { migrate } from "./migrate.js";
 import { createMemberSession, findSession } from "./sessions.js";
 import { forTeam, type TeamData } from "./team-data.js";
-import { rows } from "./team-data.fixture.js";
+import { removeMemberByEmail, rows } from "./team-data.fixture.js";
 import { REMOVAL_SLICE_ROWS } from "./team-removal.js";
 import { usageCounts } from "./usage-counts.js";
 
@@ -154,13 +154,13 @@ test("a slice of any rows takes only the team's rows, and the count follows", ()
   expect(everythingOf(w.db, w.A.id)).toEqual(a);
 });
 
-test("removeMember and removeMachine answer as before, and false for what the team does not have", () => {
+test("removing a member by email or one machine removes what the team has, and nothing for what it does not have", () => {
   const a = everythingOf(w.db, w.A.id);
-  expect(b.removeMember("SAM@example.com ")).toBe(true);
-  expect(b.removeMember("sam@example.com")).toBe(false);
-  expect(b.removeMachine(w.B.sam.one.id)).toBe(false); // went with Sam; A's machine of that id stays
-  expect(b.removeMachine(w.A.members[1]!.one.id)).toBe(false);
-  expect(b.removeMachine(w.B.tia.one.id)).toBe(true);
+  expect(removeMemberByEmail(b, "SAM@example.com ")).toBe(true);
+  expect(removeMemberByEmail(b, "sam@example.com")).toBe(false);
+  expect(b.remove({ members: [], machines: [w.B.sam.one.id] }).machines).toBe(0); // went with Sam; A's machine of that id stays
+  expect(b.remove({ members: [], machines: [w.A.members[1]!.one.id] }).machines).toBe(0);
+  expect(b.remove({ members: [], machines: [w.B.tia.one.id] }).machines).toBe(1);
   expect(idsOf(w.B.id)).toEqual({ members: [w.B.tia.memberId], machines: [] });
   expect([usageRows(w.B.id), counted(w.B.id)]).toEqual([0, 0]);
   expect(everythingOf(w.db, w.A.id)).toEqual(a);

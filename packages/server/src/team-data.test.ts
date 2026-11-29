@@ -2,7 +2,7 @@ import { createHash } from "node:crypto";
 import { beforeEach, describe, expect, test } from "vitest";
 import { openDb, type Db } from "./db.js";
 import { authenticate, forTeam, type TeamData } from "./team-data.js";
-import { rec, reg } from "./team-data.fixture.js";
+import { rec, reg, removeMemberByEmail } from "./team-data.fixture.js";
 import { ensureSingleTeam } from "./teams.js";
 
 let db: Db;
@@ -109,7 +109,7 @@ describe("usage", () => {
 
   test("upsert for a machine that no longer exists fails and stores nothing", () => {
     const who = setup();
-    team().removeMachine("m1");
+    team().remove({ members: [], machines: ["m1"] });
     expect(() => team().upsertUsage(who, [rec()])).toThrow();
     expect(count("usage")).toBe(0);
   });
@@ -267,26 +267,26 @@ describe("account plan", () => {
 });
 
 describe("removal", () => {
-  test("removeMember deletes its machines, usage and tokens", () => {
+  test("removing a member by email deletes its machines, usage and tokens", () => {
     const a = team().registerMachine(reg("m1"));
     const other = team().registerMachine(reg("m2", { email: "b@example.com" }));
     team().upsertUsage({ memberId: a.memberId, machineId: "m1" }, [rec()]);
     team().upsertUsage({ memberId: other.memberId, machineId: "m2" }, [rec()]);
-    expect(team().removeMember(" A@Example.com ")).toBe(true);
+    expect(removeMemberByEmail(team(), " A@Example.com ")).toBe(true);
     expect(authenticate(db, a.token)).toBeNull();
     expect(count("usage")).toBe(1);
     expect(count("machines")).toBe(1);
     expect(team().listMembers()).toHaveLength(1);
-    expect(team().removeMember("a@example.com")).toBe(false);
+    expect(removeMemberByEmail(team(), "a@example.com")).toBe(false);
   });
 
-  test("removeMachine deletes the machine and its usage only", () => {
+  test("removing a machine deletes the machine and its usage only", () => {
     const a = team().registerMachine(reg("m1"));
     team().registerMachine(reg("m2"));
     team().upsertUsage({ memberId: a.memberId, machineId: "m1" }, [rec()]);
-    expect(team().removeMachine("m1")).toBe(true);
+    expect(team().remove({ members: [], machines: ["m1"] }).machines).toBe(1);
     expect(count("usage")).toBe(0);
     expect(team().listMembers()[0]!.machines.map((m) => m.id)).toEqual(["m2"]);
-    expect(team().removeMachine("m1")).toBe(false);
+    expect(team().remove({ members: [], machines: ["m1"] }).machines).toBe(0);
   });
 });

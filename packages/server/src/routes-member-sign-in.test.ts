@@ -21,6 +21,7 @@ import {
 } from "./hosted.fixture.js";
 import { MAX_MEMBER_SESSIONS } from "./sessions.js";
 import { forTeam } from "./team-data.js";
+import { removeMemberByEmail } from "./team-data.fixture.js";
 
 const RANGE = "from=2026-11-01&to=2026-11-10";
 const A_TOTAL = 10;
@@ -125,7 +126,7 @@ test("a machine's new link replaces its older one and leaves another machine's",
 test("removing a machine ends the session opened from it, keeps the one from the member's other machine, and voids its link", async () => {
   const [fromOne, fromTwo] = [await memberSignIn(app, sam.one), await memberSignIn(app, sam.two)];
   const pending = await linkToken(sam.one);
-  forTeam(db, b.team.id).removeMachine(machineIdOf(11));
+  forTeam(db, b.team.id).remove({ members: [], machines: [machineIdOf(11)] });
   await expectError(await stats(fromOne), 401, { error: "unauthorized" });
   expect((await me(fromOne)).status).toBe(401);
   expect((await stats(fromTwo)).status).toBe(200);
@@ -133,7 +134,7 @@ test("removing a machine ends the session opened from it, keeps the one from the
 });
 test("removing the member ends the sessions from both machines and keeps another member's", async () => {
   const [fromOne, fromTwo, ofTia] = [await memberSignIn(app, sam.one), await memberSignIn(app, sam.two), await memberSignIn(app, tia.token)];
-  forTeam(db, b.team.id).removeMember("sam@example.com");
+  removeMemberByEmail(forTeam(db, b.team.id), "sam@example.com");
   expect([(await stats(fromOne)).status, (await stats(fromTwo)).status, (await stats(ofTia)).status]).toEqual([401, 401, 200]);
 });
 test("six links of one member opened together leave that member five sessions and another member's alone", async () => {

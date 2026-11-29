@@ -3,7 +3,7 @@ import Database from "better-sqlite3";
 import { openDb, type Db } from "./db.js";
 import { migrate } from "./migrate.js";
 import { authenticate, forTeam, MachineOwnedError, type TeamData } from "./team-data.js";
-import { rec, reg } from "./team-data.fixture.js";
+import { rec, reg, removeMemberByEmail } from "./team-data.fixture.js";
 import { createTeam } from "./teams.js";
 
 let db: Db;
@@ -50,8 +50,8 @@ describe("two teams", () => {
   test("ids that exist only in another team look unknown", () => {
     const rb = b.registerMachine(reg(MID2, { email: "bob@x.com" }));
     expect(a.memberExists(rb.memberId)).toBe(false);
-    expect(a.removeMachine(MID2)).toBe(false);
-    expect(a.removeMember("bob@x.com")).toBe(false);
+    expect(a.remove({ members: [], machines: [MID2] }).machines).toBe(0);
+    expect(removeMemberByEmail(a, "bob@x.com")).toBe(false);
     expect(a.listMembers()).toEqual([]);
     expect(b.listMembers().map((m) => m.email)).toEqual(["bob@x.com"]);
   });
@@ -60,7 +60,7 @@ describe("two teams", () => {
     const rb = b.registerMachine(reg(MID));
     a.upsertUsage({ memberId: ra.memberId, machineId: MID }, [rec()]);
     b.upsertUsage({ memberId: rb.memberId, machineId: MID }, [rec()]);
-    expect(a.removeMember("a@example.com")).toBe(true);
+    expect(removeMemberByEmail(a, "a@example.com")).toBe(true);
     expect([usageRows(A), usageRows(B)]).toEqual([0, 1]);
     expect(authenticate(db, ra.token)).toBeNull();
     expect(authenticate(db, rb.token)).not.toBeNull();
@@ -70,7 +70,7 @@ describe("two teams", () => {
     const rb = b.registerMachine(reg(MID));
     a.upsertUsage({ memberId: ra.memberId, machineId: MID }, [rec()]);
     b.upsertUsage({ memberId: rb.memberId, machineId: MID }, [rec()]);
-    expect(a.removeMachine(MID)).toBe(true);
+    expect(a.remove({ members: [], machines: [MID] }).machines).toBe(1);
     expect([usageRows(A), usageRows(B)]).toEqual([0, 1]);
     expect(b.listMembers()[0]!.machines.map((m) => m.id)).toEqual([MID]);
     expect(authenticate(db, rb.token)).toEqual({ teamId: B, memberId: rb.memberId, machineId: MID });
@@ -134,8 +134,8 @@ describe("two teams", () => {
     timed.registerMachine(reg(MID));
     at = "2026-11-03T09:00:00.000Z";
     timed.registerMachine(reg(MID2));
-    timed.removeMachine(MID);
-    timed.removeMachine(MID2);
+    timed.remove({ members: [], machines: [MID] });
+    timed.remove({ members: [], machines: [MID2] });
     expect(timed.listMembers()).toEqual([expect.objectContaining({ joinedAt: "2026-11-02T09:00:00.000Z", machines: [] })]);
   });
   test("the member list reads members and machines through the team's index, never by scanning", () => {

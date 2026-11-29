@@ -61,7 +61,7 @@ test("the agreed value", () => expect(TEAM_UPLOAD_RECORDS_PER_MINUTE).toBe(60000
 
 test("an upload whose machine is removed while its body is read is refused, stores nothing and logs no error", async () => {
   const held = await heldUpload(app, two, recordsOf(2));
-  forTeam(db, teamId).removeMachine(machineIdOfTwo);
+  forTeam(db, teamId).remove({ members: [], machines: [machineIdOfTwo] });
   held.finish();
   const res = await held.answer;
   expect(res.status).toBe(401);
@@ -71,7 +71,7 @@ test("an upload whose machine is removed while its body is read is refused, stor
 });
 test("an upload refused because its machine went while its body was read counts nothing against the team's budget", async () => {
   const held = await heldUpload(app, two, recordsOf(10));
-  forTeam(db, teamId).removeMachine(machineIdOfTwo);
+  forTeam(db, teamId).remove({ members: [], machines: [machineIdOfTwo] });
   held.finish();
   expect((await held.answer).status).toBe(401);
   expect(await (await upload(one, recordsOf(10))).json()).toEqual({ stored: 10, kept: 0 }); // the whole budget is still there

@@ -3,7 +3,7 @@ import { createDashboardLink, DASHBOARD_LINK_SECONDS, dropDashboardLinks, takeDa
 import { openDb, sha256, type Db } from "./db.js";
 import { hostedTeam, machineIdOf } from "./hosted.fixture.js";
 import { authenticate, forTeam, type MachineIdentity } from "./team-data.js";
-import { reg } from "./team-data.fixture.js";
+import { reg, removeMemberByEmail } from "./team-data.fixture.js";
 
 const T0 = Date.parse("2026-11-20T09:00:00.000Z");
 
@@ -78,9 +78,9 @@ test("dropping a team's links leaves another team's", () => {
 test("a link goes with its machine, and with its member", () => {
   const [one, two] = [createDashboardLink(db, samOne, T0), createDashboardLink(db, samTwo, T0)];
   const a = createDashboardLink(db, ann, T0);
-  forTeam(db, teamB).removeMachine(samOne.machineId);
+  forTeam(db, teamB).remove({ members: [], machines: [samOne.machineId] });
   expect(takeDashboardLink(db, one, T0)).toBeNull();
-  forTeam(db, teamB).removeMember("sam@example.com");
+  removeMemberByEmail(forTeam(db, teamB), "sam@example.com");
   expect(takeDashboardLink(db, two, T0)).toBeNull();
   expect(takeDashboardLink(db, a, T0)).toEqual(ann);
 });

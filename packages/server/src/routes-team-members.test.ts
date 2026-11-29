@@ -51,7 +51,7 @@ test("the owner gets the list too", async () => {
 });
 
 test("a member with no machine left is listed with no machines, and keeps the time they joined", async () => {
-  forTeam(w.db, w.B.id).removeMachine(w.B.tia.one.id);
+  forTeam(w.db, w.B.id).remove({ members: [], machines: [w.B.tia.one.id] });
   const { members } = (await (await as("cyd", membersPath())).json()) as { members: { id: number; joinedAt: string; machines: unknown[] }[] };
   expect(members.map((m) => m.id)).toEqual([w.B.sam.memberId, w.B.tia.memberId]);
   expect(members[1]).toMatchObject({ joinedAt: JOINED, machines: [] });

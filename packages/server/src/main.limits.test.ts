@@ -135,7 +135,7 @@ test("a hosted server on a nearly full volume accepts rows again once a machine'
     const next = [record({ date: "2026-05-15", model: "new" })];
     expect((await upload(s, token, next)).status).toBe(507);
     const { id: teamId } = s.db.prepare("select id from teams").get() as { id: number };
-    expect(forTeam(s.db, teamId).removeMachine(MID2)).toBe(true);
+    expect(forTeam(s.db, teamId).remove({ members: [], machines: [MID2] }).machines).toBe(1);
     expect((await upload(s, token, next)).status).toBe(200);
     expect(errors.mock.calls).toEqual([
       ["teamusage: less than 15% of the data volume is free; requests that add rows are refused"],

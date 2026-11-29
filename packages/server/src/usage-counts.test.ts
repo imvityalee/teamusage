@@ -3,7 +3,7 @@ import { beforeEach, expect, test } from "vitest";
 import { MID, MID2 } from "./app.fixture.js";
 import { openDb, type Db } from "./db.js";
 import { forTeam } from "./team-data.js";
-import { rec, reg, rows } from "./team-data.fixture.js";
+import { rec, reg, removeMemberByEmail, rows } from "./team-data.fixture.js";
 import { createTeam } from "./teams.js";
 import { usageCounts } from "./usage-counts.js";
 
@@ -67,9 +67,9 @@ test("a new UTC day starts the day's count again and keeps the total", () => {
 test("removing a machine or a member takes exactly its rows off the total and nothing off the day", () => {
   uploadFromThreeMachines(A);
   expect(usageCounts(db, A, D1)).toEqual({ rows: 9, addedToday: 9 });
-  on(A, D1).removeMachine(MID2);
+  on(A, D1).remove({ members: [], machines: [MID2] });
   expect(usageCounts(db, A, D1)).toEqual({ rows: 7, addedToday: 9 });
-  on(A, D1).removeMember(BOB);
+  removeMemberByEmail(on(A, D1), BOB);
   expect(usageCounts(db, A, D1)).toEqual({ rows: 3, addedToday: 9 });
 });
 test("the same machine id in two teams is counted in each team", () => {
@@ -87,8 +87,8 @@ test("after any of this the total is the number of rows the team holds", () => {
   upload(A, D1, MID, rows(3).map((r) => ({ ...r, input: 99, total: 99 })));
   uploadOnTwoDays(A);
   uploadFromThreeMachines(A);
-  on(A, D2).removeMachine(MID2);
-  on(A, D2).removeMember(BOB);
+  on(A, D2).remove({ members: [], machines: [MID2] });
+  removeMemberByEmail(on(A, D2), BOB);
   upload(B, D1, MID, rows(1));
   expect(uploadFromUnregistered(B)).toThrow();
   for (const team of [A, B]) expect(usageCounts(db, team, D2).rows).toBe(held(team));

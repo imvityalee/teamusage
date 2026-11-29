@@ -2,7 +2,7 @@ import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import type { Db } from "./db.js";
 import { grantRole, hostedApp, hostedTeam, machineClient, machineIdOf, recordsOf } from "./hosted.fixture.js";
 import { ALL_TEAMS_SQL, allTeams } from "./operator-teams.js";
-import { removeMachine } from "./team-removal.js";
+import { forTeam } from "./team-data.js";
 import { handOver } from "./team-roles.js";
 
 // Time is fixed with fake dates: a team's `created_at` and a machine's `last_sync_at` come from the clock.
@@ -75,7 +75,7 @@ test("the list reads no usage row", () => {
 
 test("a team that removed usage shows its counter after the removal", () => {
   // Ann's second machine held 15 rows and the latest sync.
-  expect(removeMachine(db, A.id, A.machines[1]!)).toBe(true);
+  expect(forTeam(db, A.id).remove({ members: [], machines: [A.machines[1]!] }).machines).toBe(1);
   expect(allTeams(db)[1]).toMatchObject({ id: A.publicId, members: 2, machines: 2, usageRows: 25, lastSyncAt: "2026-11-19T10:00:00.000Z" });
 });
 

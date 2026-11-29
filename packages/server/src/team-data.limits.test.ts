@@ -2,7 +2,7 @@ import type { UsageRecord } from "@teamusage/shared";
 import { beforeEach, expect, test } from "vitest";
 import { openDb, type Db } from "./db.js";
 import { authenticate, forTeam } from "./team-data.js";
-import { reg, rows, teamTables } from "./team-data.fixture.js";
+import { reg, removeMemberByEmail, rows, teamTables } from "./team-data.fixture.js";
 import { HOSTED_CAPS, LimitError, type TeamLimits } from "./team-limits.js";
 import { createTeam } from "./teams.js";
 import { usageCounts } from "./usage-counts.js";
@@ -113,7 +113,7 @@ test("removing a machine makes room in the team again; the day's allowance is no
   team(A, l).upsertUsage({ memberId, machineId: M1 }, rows(5));
   team(A, l).upsertUsage({ memberId, machineId: M2 }, rows(2));
   expect(limitOf(() => team(A, l).upsertUsage({ memberId, machineId: M2 }, rows(1, 2)))).toBe("team-rows");
-  team(A, l).removeMachine(M2);
+  team(A, l).remove({ members: [], machines: [M2] });
   team(A, l).registerMachine(reg(M3));
   expect(limitOf(() => team(A, l).upsertUsage({ memberId, machineId: M3 }, rows(1)))).toBe("accepted");
   expect(usageCounts(db, A, D1)).toEqual({ rows: 6, addedToday: 8 });
@@ -127,7 +127,7 @@ test("removing a member makes room for another member and their rows; the day's 
   team(A, l).upsertUsage({ memberId: ann, machineId: M1 }, rows(5));
   team(A, l).upsertUsage({ memberId: bob, machineId: M2 }, rows(2));
   expect(limitOf(() => team(A, l).registerMachine(reg(M3, { email: "c@example.com" })))).toBe("members");
-  team(A, l).removeMember("b@example.com");
+  removeMemberByEmail(team(A, l), "b@example.com");
   const cid = team(A, l).registerMachine(reg(M3, { email: "c@example.com" })).memberId;
   expect(limitOf(() => team(A, l).upsertUsage({ memberId: cid, machineId: M3 }, rows(2)))).toBe("accepted");
   expect(usageCounts(db, A, D1)).toEqual({ rows: 7, addedToday: 9 });

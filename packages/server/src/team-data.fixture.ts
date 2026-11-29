@@ -43,7 +43,13 @@ export function storeRows(db: Db, machineId: string, n: number, from = 0): void 
   team.upsertUsage({ memberId, machineId }, rows(n, from));
 }
 
+/** Removes the team's member of `email` (any case, any surrounding space) through `remove`; false when there is none. */
+export function removeMemberByEmail(team: TeamData, email: string): boolean {
+  const memberId = team.memberIdOfEmail(email);
+  return memberId !== null && team.remove({ members: [memberId], machines: [] }).members === 1;
+}
+
 /** Removes `machineId` and its rows from the single team of `db`. */
 export function removeMachineRows(db: Db, machineId: string): void {
-  forTeam(db, ensureSingleTeam(db)).removeMachine(machineId);
+  forTeam(db, ensureSingleTeam(db)).remove({ members: [], machines: [machineId] });
 }
