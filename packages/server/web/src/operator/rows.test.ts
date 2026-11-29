@@ -157,6 +157,12 @@ describe("an owner is searched as the table writes it", () => {
     expect(found("@")).toEqual(["Platform Core", "Data"]);
   });
 
+  test("@ marks the start of the login: @night does not find the owner knight, night does", () => {
+    const knight = toRows([team(1, { name: "Data", owner: "knight" })], TODAY);
+    expect(matchTeams(knight, "@night")).toEqual([]);
+    expect(matchTeams(knight, "night").map((r) => r.owner)).toEqual(["knight"]);
+  });
+
   test("a name that holds @ is matched as typed, with or without an owner", () => {
     const named = toRows([team(1, { name: "ops@night", owner: null }), team(2, { name: "Data", owner: "nightowl" })], TODAY);
     expect(matchTeams(named, "ops@n").map((r) => r.name)).toEqual(["ops@night"]);
