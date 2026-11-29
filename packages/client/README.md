@@ -3,10 +3,10 @@
 The command-line client for [teamusage](https://github.com/imvityalee/teamusage), a small self-hosted tool
 that shows how much a team uses coding agents. This client reads your machine's local coding-agent usage
 logs with [ccusage](https://github.com/ryoppippi/ccusage) and sends the token counts to your team's
-teamusage server. The server, which you or your team run yourselves, is described in the
-[repository README](https://github.com/imvityalee/teamusage#readme).
+teamusage server: teamusage's hosted service at https://teamusage.dev, or a server that you or your team run
+yourselves, which is described in the [repository README](https://github.com/imvityalee/teamusage#readme).
 
-Requires Node.js 22 or newer. You need the server's address and the invite code from whoever runs it.
+Requires Node.js 22 or newer. You need the invite code from whoever runs your team's server. Without a server address the client uses the hosted service at https://teamusage.dev; a team with its own server gives you its address.
 
 ## Get started
 
@@ -14,7 +14,7 @@ Requires Node.js 22 or newer. You need the server's address and the invite code 
 npx teamusage setup
 ```
 
-It asks for the server URL, the invite code (not echoed), your name and your email, registers this machine
+It asks for the server URL (press Enter to use the hosted service), the invite code (not echoed), your name and your email, registers this machine
 and runs a first sync. The invite code is not stored unless you pass `--save-invite`. Avoid `--invite` on
 the command line: it stays in shell history and is visible in process listings.
 

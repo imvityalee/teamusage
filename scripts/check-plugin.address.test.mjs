@@ -5,12 +5,13 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import path from "node:path";
 import { test } from "node:test";
+import { hostedAddress } from "./check-plugin-address.mjs";
 import { copy, expectFailure, replaced, repo } from "./check-plugin.fixture.mjs";
 
 const MANIFEST = "plugin/.claude-plugin/plugin.json";
 const SKILL = "plugin/skills/usage-stats/SKILL.md";
 const C_SKILL = "codex-plugin/skills/usage-sync/SKILL.md";
-const HOSTED = /HOSTED_SERVER_URL = "([^"]+)"/.exec(readFileSync(path.join(repo, "packages/shared/src/hosted.ts"), "utf8"))[1];
+const HOSTED = hostedAddress(repo);
 const ANOTHER = "https://teamusage.example";
 
 test("the repository passes: the manifest and the README name the hosted address, and no file names another", () => assert.deepEqual(copy(), []));
@@ -39,10 +40,22 @@ test("a server_url description that names no hosted address", () =>
     new RegExp(`${MANIFEST}: userConfig\\.server_url description must name ${HOSTED}`),
   ));
 
-for (const file of [SKILL, C_SKILL, "README.md", "SELF-HOSTING.md"]) {
+for (const file of [SKILL, C_SKILL, "README.md", "SELF-HOSTING.md", "packages/client/README.md"]) {
   test(`${file} naming another address of teamusage`, () =>
     expectFailure(copy(({ text }) => text(file, (s) => `${s}\nSign up at ${ANOTHER}/team.\n`)), new RegExp(`${file}: names ${ANOTHER}, not ${HOSTED}`)));
 }
+
+/** README.md with its first mention of the hosted address changed to `other`; the second mention still names it. */
+const readmeMentioning = (other) => copy(({ text }) => text("README.md", (s) => replaced(s, HOSTED, other)));
+
+test("a README that names a typo of the hosted address", () =>
+  expectFailure(readmeMentioning("https://teamusge.dev"), /README\.md: names https:\/\/teamusge\.dev, not /));
+
+test("a README that names a longer host that starts with the hosted address", () =>
+  expectFailure(readmeMentioning(`${HOSTED}.example.com`), /README\.md: names https:\/\/teamusage\.dev\.example\.com, not /));
+
+test("an address that is not teamusage's, such as the documented example, is allowed", () =>
+  assert.deepEqual(copy(({ text }) => text("README.md", (s) => `${s}\nFor example https://usage.example.com, or https://usage.example.com/team.\n`)), []));
 
 test("a README that does not name the hosted address", () =>
   expectFailure(

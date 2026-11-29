@@ -5,9 +5,9 @@ import path from "node:path";
 
 const HOSTED_FILE = "packages/shared/src/hosted.ts";
 const MANIFEST = "plugin/.claude-plugin/plugin.json";
-const DOCS = ["README.md", "SELF-HOSTING.md"];
-// An address on a teamusage domain: `https://teamusage.dev`, `https://www.teamusage.dev:8443/path`. Not `teamusage.sqlite`.
-const TEAMUSAGE_ADDRESS = /https?:\/\/(?:[\w-]+\.)*teamusage\.[a-z]{2,}(?::\d+)?/g;
+const DOCS = ["README.md", "SELF-HOSTING.md", "packages/client/README.md"];
+// An address whose host (with its port) contains "teamus": `https://teamusage.dev`, a typo of it, a longer host. Not `teamusage.sqlite`.
+const TEAMUSAGE_ADDRESS = /https?:\/\/[^\s/)`'"]*teamus[^\s/)`'"]*/g;
 
 /** The file's text, or "" when it cannot be read: check-plugin.mjs already reports a missing file. */
 function read(root, file) {
@@ -27,14 +27,18 @@ function serverUrlDescription(root) {
   }
 }
 
-/** What `fail` is told for every address of a teamusage domain in `text` that is not the hosted one. */
+/** The addresses in `text` whose host contains "teamus", other than the hosted one; a full stop or comma that ends a sentence is not part of an address. */
 function otherAddresses(text, hosted) {
-  return [...new Set(text.match(TEAMUSAGE_ADDRESS) ?? [])].filter((address) => address !== hosted);
+  const addresses = (text.match(TEAMUSAGE_ADDRESS) ?? []).map((address) => address.replace(/[.,;:]+$/, ""));
+  return [...new Set(addresses)].filter((address) => address !== hosted);
 }
+
+/** The address `HOSTED_SERVER_URL` holds in packages/shared/src/hosted.ts, or undefined when the file does not define it. */
+export const hostedAddress = (root) => /HOSTED_SERVER_URL = "([^"]+)"/.exec(read(root, HOSTED_FILE))?.[1];
 
 /** `pluginFiles`: the files of both plugins, relative to `root`. */
 export function checkHostedAddress(root, pluginFiles, fail) {
-  const hosted = /HOSTED_SERVER_URL = "([^"]+)"/.exec(read(root, HOSTED_FILE))?.[1];
+  const hosted = hostedAddress(root);
   if (hosted === undefined) return fail(`${HOSTED_FILE}: must define HOSTED_SERVER_URL`);
   for (const file of [...pluginFiles, ...DOCS]) {
     for (const address of otherAddresses(read(root, file), hosted)) fail(`${file}: names ${address}, not ${hosted}`);

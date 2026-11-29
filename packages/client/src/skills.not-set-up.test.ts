@@ -12,7 +12,7 @@ const bulletOf = (file: string): string => BULLET.exec(readFileSync(new URL(`../
 test.each(skillFiles)("%s: the 'is not set up' bullet asks for the invite code, name and email, and the server URL only for a team's own server", (file) => {
   const bullet = bulletOf(file);
   expect(bullet).toContain("the invite code, name and email");
-  expect(bullet).toContain("the server URL only if your team runs its own server");
+  expect(bullet).toContain("the server URL only if their team runs its own server");
   expect(bullet).not.toContain("server URL, invite code");
   expect(bullet).not.toContain("the server URL, ");
 });

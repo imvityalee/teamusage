@@ -132,15 +132,12 @@ export function checkPlugin(root) {
       for (const f of ["title", "description"]) {
         if (typeof o[f] !== "string" || o[f] === "") fail(`plugin/.claude-plugin/plugin.json: userConfig.${key} needs a ${f}`);
       }
-      if ((o.required === true) !== (spec.required === true)) {
-        fail(`plugin/.claude-plugin/plugin.json: userConfig.${key} must ${spec.required ? "" : "not "}be required`);
-      }
+      if ((o.required === true) !== (spec.required === true)) fail(`plugin/.claude-plugin/plugin.json: userConfig.${key} must ${spec.required ? "" : "not "}be required`);
       if ((o.sensitive === true) !== (spec.sensitive === true)) {
         fail(`plugin/.claude-plugin/plugin.json: userConfig.${key} must ${spec.sensitive ? "" : "not "}be sensitive`);
       }
-      if (("default" in spec || "default" in o) && o.default !== spec.default) {
-        fail(`plugin/.claude-plugin/plugin.json: userConfig.${key} must ${"default" in spec ? `default to ${spec.default}` : "have no default"}`);
-      }
+      const wanted = "default" in spec ? `default to ${spec.default}` : "have no default";
+      if (("default" in spec || "default" in o) && o.default !== spec.default) fail(`plugin/.claude-plugin/plugin.json: userConfig.${key} must ${wanted}`);
     }
     for (const key of Object.keys(uc)) {
       if (!(key in USER_CONFIG)) fail(`plugin/.claude-plugin/plugin.json: unexpected userConfig.${key}`);
