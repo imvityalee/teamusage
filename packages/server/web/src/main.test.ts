@@ -451,8 +451,9 @@ describe("page title", () => {
     expect(doc.title).toBe(`${evil} — teamusage`);
     expect(doc.querySelector("title")?.textContent).toBe(`${evil} — teamusage`);
     expect(doc.querySelector("title")?.children).toHaveLength(0);
-    // The only images are the fixed agent logos.
-    expect([...doc.querySelectorAll("img")].every((img) => (img.getAttribute("src") ?? "").startsWith("/agents/"))).toBe(true);
+    // The only images are the fixed agent logos and the brand mark.
+    const fixed = (src: string) => src.startsWith("/agents/") || src === "/logo.svg";
+    expect([...doc.querySelectorAll("img")].every((img) => fixed(img.getAttribute("src") ?? ""))).toBe(true);
     expect($("#member-heading").textContent).toBe(evil);
   });
 });

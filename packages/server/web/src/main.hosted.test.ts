@@ -143,9 +143,12 @@ test.each([
   const link = page.$("header .brand a");
   expect(link.getAttribute("href")).toBe("/");
   expect(link.textContent).toBe("teamusage");
+  expect(link.querySelector(".brand-mark")?.getAttribute("src")).toBe("/logo.svg");
 });
 
 test("on a self-hosted server the brand stays plain text, exactly as before", async () => {
   page = await bootDashboard("/", stats());
-  expect(page.$("header .brand").outerHTML).toBe('<h1 class="brand">teamusage</h1>');
+  expect(page.$("header .brand").outerHTML).toBe(
+    '<h1 class="brand"><img class="brand-mark" src="/logo.svg" alt="" width="24" height="24">teamusage</h1>',
+  );
 });

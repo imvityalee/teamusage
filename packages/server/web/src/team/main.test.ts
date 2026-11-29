@@ -115,7 +115,7 @@ describe("a page that could not open", () => {
     page = await bootAt(`?team=${T}`, json({ kind: "user", githubId: 7, login: LOGIN, teams: [] }), json({ error: evil }, 503));
     expect(page.shownViews()).toEqual(["failed"]);
     expect(page.$("#failed-text").textContent).toBe(`The server refused this request: ${evil}`);
-    expect(page.doc.querySelector("img")).toBeNull();
+    expect(page.doc.querySelector("img:not(.brand-mark)")).toBeNull();
   });
 });
 

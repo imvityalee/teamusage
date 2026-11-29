@@ -101,5 +101,5 @@ test("a team name with markup stays text", () => {
   const evil = `<img src=x onerror="alert(1)">Acme`;
   renderChrome(doc, { ...PLAIN, teamName: evil, account: { login: evil, teams: true, signOut: true } }, "en");
   expect(doc.getElementById("team-name-text")?.textContent).toBe(evil);
-  expect(doc.querySelector("header img")).toBeNull();
+  expect(doc.querySelector("header img:not(.brand-mark)")).toBeNull();
 });

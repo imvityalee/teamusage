@@ -69,7 +69,10 @@ function renderAccount(doc: Document, account: Chrome["account"], lang: Lang): v
 /** On a hosted server or the demo the brand links to `/`; a self-hosted dashboard keeps it as plain text. */
 export function linkBrand(doc: Document): void {
   const brand = doc.querySelector("header .brand");
-  brand?.replaceChildren(h(doc, "a", { class: "brand-link", href: "/" }, brand.textContent ?? ""));
+  if (!brand) return;
+  const link = h(doc, "a", { class: "brand-link", href: "/" });
+  link.append(...brand.childNodes);
+  brand.replaceChildren(link);
 }
 
 /** Draws `chrome` into the header; the team's name and the login go in as text. */
