@@ -1,11 +1,15 @@
 import { readFileSync } from "node:fs";
 import { afterEach, expect, test } from "vitest";
+import { HOSTED_SERVER_URL } from "@teamusage/shared";
 import { LANG_KEY } from "../lang.js";
 import { cardWorld, type World } from "./card.fixture.js";
 import { inviteMessage, messageText } from "./invite-message.js";
 import { teamInfo } from "./page.fixture.js";
 
 const ORIGIN = "http://localhost:8787";
+
+const repoFile = (path: string) => readFileSync(new URL(`../../../../../${path}`, import.meta.url), "utf8");
+const VERSION = (JSON.parse(repoFile("packages/client/package.json")) as { version: string }).version;
 
 let world: World;
 afterEach(async () => world?.close());
@@ -42,9 +46,6 @@ test("the English message is board 3's, with this server's address and step 5 as
   );
 });
 
-const repoFile = (path: string) => readFileSync(new URL(`../../../../../${path}`, import.meta.url), "utf8");
-const VERSION = (JSON.parse(repoFile("packages/client/package.json")) as { version: string }).version;
-
 /** The settings fields the message names: the titles before ":" in step 3, "Your name and Your email" being two. */
 function namedFields(message: string): string[] {
   const lines = message.split("\n");
@@ -64,6 +65,46 @@ test.each(["en", "ru"] as const)("the %s message names only fields the plugin as
   const readme = repoFile("README.md");
   expect(commandsOf(message)).toEqual(["/plugin marketplace add imvityalee/teamusage", "/plugin install teamusage@teamusage", `npx -y teamusage@${VERSION} setup`]);
   for (const command of commandsOf(message)) expect(readme).toContain(`     ${command}\n`);
+});
+
+test("the Russian message on another address is byte for byte what it was", () => {
+  expect(messageText("ru", ORIGIN)).toBe(
+    [
+      "teamusage: подключите своё устройство (около 5 минут)",
+      "",
+      "1. Установите Node.js 22 или новее: https://nodejs.org",
+      "2. В Claude Code введите:",
+      "     /plugin marketplace add imvityalee/teamusage",
+      "     /plugin install teamusage@teamusage",
+      "3. Когда плагин попросит настройки, введите:",
+      "     Server URL: http://localhost:8787",
+      "     Invite code: код команды из моего личного сообщения",
+      "     Your name и Your email: ваше имя и рабочую почту",
+      "4. Начните новую сессию Claude Code. С этого момента ваш расход токенов отправляется автоматически.",
+      "5. Проверьте: попросите Claude «отправь мою статистику», а затем «открой дашборд команды».",
+      "",
+      `Используете Codex? Один раз выполните в терминале: npx -y teamusage@${VERSION} setup`,
+    ].join("\n"),
+  );
+});
+
+const FIELDS_AT_HOSTED = ["Invite code", "Your name", "Your email"];
+
+test.each(["en", "ru"] as const)("on the hosted address the %s message names no Server URL: the plugin's default is that address", (lang) => {
+  const message = messageText(lang, HOSTED_SERVER_URL);
+  expect(namedFields(message)).toEqual(FIELDS_AT_HOSTED);
+  expect(message).not.toContain("Server URL");
+  expect(message).not.toContain(HOSTED_SERVER_URL);
+});
+
+test.each(["en", "ru"] as const)("on any other address the %s message is what it was: the same lines, and the Server URL line with the origin", (lang) => {
+  const hosted = messageText(lang, HOSTED_SERVER_URL).split("\n");
+  for (const origin of [ORIGIN, "https://usage.example.com", `${HOSTED_SERVER_URL}:8443`, "https://www.teamusage.dev"]) {
+    const lines = messageText(lang, origin).split("\n");
+    const at = lines.findIndex((l) => l.includes("Server URL"));
+    expect(lines[at]).toBe(`     Server URL: ${origin}`);
+    expect(lines.filter((_, i) => i !== at)).toEqual(hosted);
+  }
 });
 
 test.each(["en", "ru"] as const)("the %s message never holds a team code", (lang) => {

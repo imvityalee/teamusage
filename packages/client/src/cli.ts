@@ -5,17 +5,18 @@ import { createInterface, type Interface } from "node:readline/promises";
 import { Writable } from "node:stream";
 import { fileURLToPath } from "node:url";
 import { parseArgs } from "node:util";
-import { APP_NAME } from "@teamusage/shared";
+import { APP_NAME, HOSTED_SERVER_URL } from "@teamusage/shared";
 import { runDashboard, SIGNED_OUT_AFTER_SETUP } from "./cli-dashboard.js";
 import { runStats } from "./cli-stats.js";
+import { runStatus } from "./cli-status.js";
 import { codexDeps, registerCodex, type CodexDeps } from "./codex.js";
 import { insecureHttpAllowedByEnv, isInsecureRemoteHttp, loadConfig, type Config } from "./config.js";
 import type { DashboardDeps } from "./dashboard.js";
 import { errorMessage, UsageError } from "./errors.js";
 import { startMcp } from "./mcp.js";
 import { err, out } from "./output.js";
-import { installSchedule, removeSchedule, scheduleStatus, type ScheduleDeps } from "./schedule.js";
-import { getStatus, parseThrottle, readLastAttempt, setup, shouldSkip, sync, writeLastAttempt, type Deps } from "./sync.js";
+import { installSchedule, removeSchedule, type ScheduleDeps } from "./schedule.js";
+import { parseThrottle, readLastAttempt, setup, shouldSkip, sync, writeLastAttempt, type Deps } from "./sync.js";
 
 /** `Deps` and `DashboardDeps` plus test hooks for the scheduled job, Codex and the terminal; the real entry point passes none. */
 export type CliDeps = Partial<Deps & DashboardDeps> & {
@@ -135,7 +136,7 @@ async function runSetup(args: string[], deps: CliDeps): Promise<number> {
   };
   let input;
   try {
-    const serverUrl = await value(values.server, existing?.serverUrl, "Server URL", "--server");
+    const serverUrl = await value(values.server, existing?.serverUrl ?? HOSTED_SERVER_URL, "Server URL", "--server");
     let inviteCode = values.invite ?? existing?.inviteCode;
     if (inviteCode === undefined && interactive) inviteCode = (await ask.secret("Invite code (not shown): ")).trim();
     if (!inviteCode) throw new UsageError("missing --invite");
@@ -275,38 +276,6 @@ async function runSync(args: string[], deps: Partial<Deps>): Promise<number> {
     if (quiet) return 0;
     throw e;
   }
-}
-
-const SCHEDULE_TEXT = {
-  installed: "installed (every 4 hours)",
-  broken: `installed but broken \u2014 run \`${APP_NAME} schedule install\` again`,
-  "not installed": "not installed",
-  unknown: "unknown (could not be read)",
-  unsupported: "not supported on this system",
-} as const;
-
-async function runStatus(args: string[], deps: CliDeps): Promise<number> {
-  parseArgs({ args, options: {}, strict: true, allowPositionals: false });
-  const s = await getStatus(deps.env);
-  const invite = { saved: "saved in the config", environment: "from the environment", none: "none" }[s.inviteCode];
-  const agents = s.lastSyncAgents === undefined ? "none yet" : s.lastSyncAgents.join(", ") || "none";
-  const lines = [
-    `Config file:          ${s.configPath}`,
-    `Server:               ${s.serverUrl ? `${s.serverUrl} (${s.serverReachable ? "reachable" : "not reachable"})` : "not set"}`,
-    `Member:               ${s.name && s.email ? `${s.name} <${s.email}>` : "not set"}`,
-    `Machine:              ${s.machineLabel}`,
-    `Token:                ${s.hasToken ? "present" : "none"}`,
-    `Invite code:          ${invite}`,
-    `Last sync:            ${s.lastSuccessfulSync ?? "never"}`,
-    `Agents (last sync):   ${agents}`,
-    `Scheduled sync:       ${SCHEDULE_TEXT[await scheduleStatus(deps.platform, deps.schedule)]}`,
-  ];
-  out(`${lines.join("\n")}\n`);
-  if (!s.configured) {
-    out(`\n${APP_NAME} is not set up; run \`${APP_NAME} setup\`.\n`);
-    return 1;
-  }
-  return 0;
 }
 
 /** Runs one command and returns the exit code. `deps` is for tests; the real entry point passes none. */

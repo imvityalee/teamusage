@@ -1,3 +1,4 @@
+import { HOSTED_SERVER_URL } from "@teamusage/shared";
 import { h } from "../dom.js";
 import type { Lang } from "../lang.js";
 import { copyWith } from "../site/copy.js";
@@ -9,8 +10,14 @@ import { tt } from "./strings.js";
  * starts at the page's language and changes nothing else. The choice is not stored. The message never holds the code.
  */
 
-/** The message in `lang`, naming the server at `origin` (this page's own origin), as text. */
-export const messageText = (lang: Lang, origin: string): string => tt(lang, "message", { origin });
+/**
+ * The message in `lang`, as text. It names the server at `origin` (this page's own origin), except for the hosted
+ * service, which is the plugin's default server and needs no Server URL line.
+ */
+export function messageText(lang: Lang, origin: string): string {
+  const serverLine = origin === HOSTED_SERVER_URL ? [] : [tt(lang, "messageServerLine", { origin })];
+  return [tt(lang, "messageBeforeServer"), ...serverLine, tt(lang, "messageAfterServer")].join("\n");
+}
 
 const LANGS: Lang[] = ["en", "ru"];
 

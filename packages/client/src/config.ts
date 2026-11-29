@@ -2,7 +2,7 @@ import { randomBytes } from "node:crypto";
 import { chmodSync, closeSync, fsyncSync, mkdirSync, openSync, readFileSync, renameSync, rmSync, writeSync } from "node:fs";
 import os from "node:os";
 import path from "node:path";
-import { APP_NAME, ENV_PREFIX, isIsoDate } from "@teamusage/shared";
+import { APP_NAME, ENV_PREFIX, HOSTED_SERVER_URL, isIsoDate } from "@teamusage/shared";
 import { SyncError, UserError } from "./errors.js";
 
 export interface Config {
@@ -20,9 +20,10 @@ export interface Config {
   allowInsecureHttp?: boolean;
   /**
    * Where `loadConfig` found the server URL and invite code: the config file or the environment (including the
-   * plugin's settings). Set by `loadConfig` only and never written to the file.
+   * plugin's settings); the server URL is the hosted service's when neither gave one. Set by `loadConfig` only and
+   * never written to the file.
    */
-  sources?: { serverUrl: ConfigSource; inviteCode?: ConfigSource };
+  sources?: { serverUrl: ConfigSource | "default"; inviteCode?: ConfigSource };
 }
 
 export type ConfigSource = "file" | "env";
@@ -167,7 +168,10 @@ function fromEnv(env: NodeJS.ProcessEnv): Partial<Config> {
   return out;
 }
 
-/** The file merged with env (env fills gaps only); null unless server URL, name and email are all known. */
+/**
+ * The file merged with env (env fills gaps only); null unless name and email are known. When neither gives a server
+ * URL, it is the hosted service's.
+ */
 export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config | null {
   const file = readConfigFile() ?? {};
   const envValues = fromEnv(env);
@@ -175,18 +179,30 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config | null 
   for (const k of Object.keys(envValues) as (keyof typeof ENV_KEYS)[]) {
     if (merged[k] === undefined || merged[k] === "") merged[k] = envValues[k];
   }
-  if (!merged.serverUrl || !merged.name || !merged.email) return null;
+  if (!merged.name || !merged.email) return null;
   const allowInsecureHttp = file.allowInsecureHttp === true || insecureHttpAllowedByEnv(env);
   const source = (k: "serverUrl" | "inviteCode"): ConfigSource => (file[k] ? "file" : "env");
   const cfg: Config = {
     ...merged,
-    serverUrl: normalizeServerUrl(merged.serverUrl, allowInsecureHttp),
+    serverUrl: normalizeServerUrl(merged.serverUrl || HOSTED_SERVER_URL, allowInsecureHttp),
     name: merged.name,
     email: merged.email,
   };
   for (const k of KEYS) if (cfg[k] === undefined) delete cfg[k];
-  cfg.sources = { serverUrl: source("serverUrl"), ...(cfg.inviteCode ? { inviteCode: source("inviteCode") } : {}) };
+  cfg.sources = {
+    serverUrl: merged.serverUrl ? source("serverUrl") : "default",
+    ...(cfg.inviteCode ? { inviteCode: source("inviteCode") } : {}),
+  };
   return cfg;
+}
+
+/**
+ * True when there is an invite code and it came from the same place as the server URL: both from the config file, or
+ * both from the environment. The default address counts as the environment's: like it, no config file named it.
+ */
+export function inviteCodeMatchesServer(cfg: Config): boolean {
+  const server = cfg.sources?.serverUrl === "default" ? "env" : cfg.sources?.serverUrl;
+  return cfg.inviteCode !== undefined && cfg.sources?.inviteCode !== undefined && cfg.sources.inviteCode === server;
 }
 
 /** Emails are compared trimmed and lower-cased, as the server stores them. */

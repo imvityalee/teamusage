@@ -4,12 +4,13 @@
 import { readdirSync, readFileSync, statSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
+import { checkHostedAddress } from "./check-plugin-address.mjs";
 import { checkDescriptions, checkSkills } from "./check-plugin-skills.mjs";
 import { sameArray } from "./same-array.mjs";
 
 const PLUGIN = "teamusage";
 const USER_CONFIG = {
-  server_url: { type: "string", required: true },
+  server_url: { type: "string" },
   invite_code: { type: "string", required: true, sensitive: true },
   name: { type: "string", required: true },
   email: { type: "string", required: true },
@@ -137,8 +138,8 @@ export function checkPlugin(root) {
       if ((o.sensitive === true) !== (spec.sensitive === true)) {
         fail(`plugin/.claude-plugin/plugin.json: userConfig.${key} must ${spec.sensitive ? "" : "not "}be sensitive`);
       }
-      if ("default" in spec && o.default !== spec.default) {
-        fail(`plugin/.claude-plugin/plugin.json: userConfig.${key} must default to ${spec.default}`);
+      if (("default" in spec || "default" in o) && o.default !== spec.default) {
+        fail(`plugin/.claude-plugin/plugin.json: userConfig.${key} must ${"default" in spec ? `default to ${spec.default}` : "have no default"}`);
       }
     }
     for (const key of Object.keys(uc)) {
@@ -282,6 +283,7 @@ export function checkPlugin(root) {
   // Skills of both plugins, and the wording of the descriptions
   checkSkills(root, pluginFiles.map(rel), fail);
   checkDescriptions(json, clientPkg, fail);
+  checkHostedAddress(root, pluginFiles.map(rel), fail);
 
   // Every file in both plugins: no scripts, pinned client only, user config only in the MCP env
   for (const f of pluginFiles) {

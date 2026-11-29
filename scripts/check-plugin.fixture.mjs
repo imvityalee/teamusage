@@ -20,6 +20,8 @@ export function copy(edit = () => {}) {
   }
   mkdirSync(path.join(root, "packages/client"), { recursive: true });
   cpSync(path.join(repo, "packages/client/package.json"), path.join(root, "packages/client/package.json"));
+  mkdirSync(path.join(root, "packages/shared/src"), { recursive: true });
+  cpSync(path.join(repo, "packages/shared/src/hosted.ts"), path.join(root, "packages/shared/src/hosted.ts"));
   for (const doc of ["README.md", "SELF-HOSTING.md"]) cpSync(path.join(repo, doc), path.join(root, doc));
   const file = (rel) => path.join(root, rel);
   const json = (rel, fn) => {

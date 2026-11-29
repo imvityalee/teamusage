@@ -3,6 +3,7 @@ import { readFileSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { expect, test } from "vitest";
+import { HOSTED_SERVER_URL } from "@teamusage/shared";
 
 // What `npm publish` would ship: the package as `pnpm build` leaves it. Nothing here builds: `--ignore-scripts` keeps
 // `npm pack` from running the client's `prepack`, which would rebuild `dist` under the test files that run it.
@@ -11,10 +12,12 @@ const clientDir = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..
 const bundle = path.join(clientDir, "dist", "cli.js");
 
 /**
- * Every `https://` text in the bundle, and where it comes from. None is a teamusage server's address: the hosted
- * server's address is written into the client by a later change, and this list is what that change adds to.
+ * Every `https://` text in the bundle, and where it comes from. The only teamusage server's address is the hosted
+ * service's, the default server; a new address added to the client must be explained here.
  */
 const BUNDLE_ADDRESSES = [
+  // hosted.ts: HOSTED_SERVER_URL, the server the client uses when no other address is given.
+  HOSTED_SERVER_URL,
   // codex-account.ts: the key under which Codex's login token carries the plan; it is read, never requested.
   "https://api.openai.com/auth",
   // config.ts: the example in the message about a server address that cannot be used; a text, never requested.
@@ -35,6 +38,6 @@ test("the built command answers --help with the dashboard command among its comm
   expect(help).toContain("dashboard [--print]");
 });
 
-test("the bundle holds no https address but the ones listed, so no server's address is baked in", () => {
+test("the bundle holds no https address but the ones listed: the hosted service's is the only server's", () => {
   expect(httpsAddresses(readFileSync(bundle, "utf8"))).toEqual([...BUNDLE_ADDRESSES].sort());
 });

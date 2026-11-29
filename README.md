@@ -102,7 +102,8 @@ From npm:
 npx teamusage setup
 ```
 
-It asks for the server URL, the invite code (not echoed), your name and your email, registers this machine
+It asks for the server URL (press Enter to use teamusage's hosted service, https://teamusage.dev), the invite
+code (not echoed), your name and your email, registers this machine
 and runs a first sync. Or from source:
 
 ```sh
@@ -182,7 +183,7 @@ Claude Code asks for the plugin's settings when you install it. To change them l
 
 | Setting | What it is for |
 | --- | --- |
-| Server URL | The server's address. `https://`, or plain `http://` for `localhost` only. |
+| Server URL | Leave empty to use teamusage's hosted service, `https://teamusage.dev`. For your own server, its address: `https://`, or plain `http://` for `localhost` only. |
 | Invite code | Registers this machine with the server. The input is masked, and Claude Code keeps it in the system's secure credential store, not in `settings.json`. |
 | Your name | Your name on the dashboard. |
 | Your email | Identifies you on the server. The same email on several machines counts as one person. |
@@ -198,7 +199,8 @@ plugin's settings apply. To change the saved values, run `teamusage setup` again
 A sync registers this machine by itself (when there is no saved token, or when the server rejects the
 saved one) only if the server URL and the invite code come from the same place: both from the environment (the
 plugin's settings reach the client as `TEAMUSAGE_*` variables, so values set in your shell count as the
-same place as the plugin's settings), or both from the config file (`teamusage setup --save-invite`). So the plugin's invite code is
+same place as the plugin's settings), or both from the config file (`teamusage setup --save-invite`). The hosted service's
+address, used when no setting or config file names a server, counts as the environment's. So the plugin's invite code is
 never sent to a server named in the config file, or the reverse. If they come from different places, for
 example after `teamusage setup` without `--save-invite`, the sync does not register: it stops with a
 message to run `teamusage setup` (with the plugin's hooks, look in `sync.log`).

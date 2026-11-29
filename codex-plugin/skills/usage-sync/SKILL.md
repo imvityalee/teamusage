@@ -35,7 +35,7 @@ The result is JSON. Report it plainly:
 
 When the tool returns an error, tell the user what it means in one or two sentences and stop. Do not retry and do not try other tools. Codex has no settings form for this plugin: every setting comes from `teamusage setup`, so every configuration problem is fixed by running `npx -y teamusage@0.4.0 setup` in a terminal.
 
-- "teamusage is not set up": nothing is configured yet. Tell the user to run `npx -y teamusage@0.4.0 setup` in a terminal and enter the server URL, invite code, name and email there.
+- "teamusage is not set up": nothing is configured yet. Tell the user to run `npx -y teamusage@0.4.0 setup` in a terminal and enter the invite code, name and email there (and the server URL only if your team runs its own server).
 - "the server URL or email changed since this machine registered": nothing was sent, to protect the saved token. Tell the user to run `npx -y teamusage@0.4.0 setup` in a terminal to confirm the new server or email.
 - "this machine's token is not bound to a server and email": the saved token is damaged or was edited by hand, so nothing was sent. Tell the user to run `npx -y teamusage@0.4.0 setup` in a terminal.
 - "this machine has no token; run `teamusage setup`": this machine is not registered and the sync could not register it by itself, usually because no invite code is available to it. Tell the user to run `npx -y teamusage@0.4.0 setup` in a terminal.

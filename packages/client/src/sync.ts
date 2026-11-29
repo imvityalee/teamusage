@@ -10,6 +10,7 @@ import {
   configFile,
   configPath,
   insecureHttpAllowedByEnv,
+  inviteCodeMatchesServer,
   loadConfig,
   normalEmail,
   normalizeServerUrl,
@@ -146,10 +147,6 @@ function appendSyncLog(message: string): void {
 
 const empty = (): SyncResult => ({ days: 0, agents: [], records: 0, stored: 0, kept: 0, outOfWindow: 0 });
 
-/** True when the invite code and the server URL both came from the config file, or both from the environment. */
-const sameSource = (cfg: Config): boolean =>
-  cfg.inviteCode !== undefined && cfg.sources?.inviteCode !== undefined && cfg.sources.inviteCode === cfg.sources.serverUrl;
-
 export async function sync(
   opts: { dryRun?: boolean; quiet?: boolean; labelHistory?: boolean; patient?: boolean; deps?: Partial<Deps> } = {},
 ): Promise<SyncResult> {
@@ -278,7 +275,7 @@ async function collectAndUpload(deps: Deps, cfg: Config, opts: SyncOptions): Pro
 
   // Registering without `setup` sends the invite code, so only to a server configured in the same place as it:
   // an invite code from the plugin's settings never goes to a server from the config file, or the reverse.
-  const inviteCode = sameSource(cfg) ? cfg.inviteCode : undefined;
+  const inviteCode = inviteCodeMatchesServer(cfg) ? cfg.inviteCode : undefined;
   let token = cfg.token;
   if (!token) {
     if (!inviteCode) throw new SyncError("noToken");
@@ -383,6 +380,8 @@ export interface Status {
   configPath: string;
   configured: boolean;
   serverUrl?: string;
+  /** True when no config file or environment value named the server, so it is the hosted service's. */
+  serverIsDefault?: boolean;
   serverReachable?: boolean;
   name?: string;
   email?: string;
@@ -410,6 +409,7 @@ export async function getStatus(env: NodeJS.ProcessEnv = process.env): Promise<S
   return {
     ...status,
     serverUrl: cfg.serverUrl,
+    serverIsDefault: cfg.sources?.serverUrl === "default",
     serverReachable: await health(cfg.serverUrl),
     name: cfg.name,
     email: cfg.email,

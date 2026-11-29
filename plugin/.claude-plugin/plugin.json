@@ -12,8 +12,7 @@
     "server_url": {
       "type": "string",
       "title": "Server URL",
-      "description": "Address of your team's teamusage server, for example https://usage.example.com. Plain http is accepted only for localhost unless you allow insecure HTTP below.",
-      "required": true
+      "description": "Leave empty to use teamusage's hosted service at https://teamusage.dev. For your own server, its address, for example https://usage.example.com. Plain http is accepted only for localhost unless you allow insecure HTTP below."
     },
     "invite_code": {
       "type": "string",
