@@ -2,6 +2,7 @@
 // descriptions that people read in a listing.
 import { readFileSync } from "node:fs";
 import path from "node:path";
+import { sameArray } from "./same-array.mjs";
 
 export const SKILLS = ["usage-dashboard", "usage-stats", "usage-sync"];
 const MAX_DESCRIPTION = 1536; // Claude Code truncates longer skill descriptions in its listing
@@ -11,8 +12,6 @@ const NOT_BY_THE_AGENT = "Do not run it yourself";
 const MANIFEST = "plugin/.claude-plugin/plugin.json";
 const MARKETPLACE = ".claude-plugin/marketplace.json";
 const DESCRIBED = [MANIFEST, "codex-plugin/.codex-plugin/plugin.json", MARKETPLACE];
-
-const sameArray = (a, b) => a.length === b.length && a.every((x, i) => x === b[i]);
 
 /** The frontmatter's `key: value` lines, or undefined when the file has none; a line of another shape is reported. */
 function frontmatter(file, text, fail) {

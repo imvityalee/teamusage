@@ -5,6 +5,7 @@ import { readdirSync, readFileSync, statSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { checkDescriptions, checkSkills } from "./check-plugin-skills.mjs";
+import { sameArray } from "./same-array.mjs";
 
 const PLUGIN = "teamusage";
 const USER_CONFIG = {
@@ -62,7 +63,6 @@ function listFiles(dir) {
   return out.sort();
 }
 
-const sameArray = (a, b) => Array.isArray(a) && a.length === b.length && a.every((x, i) => x === b[i]);
 
 /** Returns a list of failure messages for the plugin under `root`; empty means everything passed. */
 export function checkPlugin(root) {

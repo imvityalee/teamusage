@@ -163,7 +163,7 @@ They use the same config as the other commands. The Claude Code plugin below reg
 ## Use it from Claude Code
 
 This repository is also a Claude Code plugin marketplace. The plugin sends your usage automatically when
-Claude Code sessions start and end and during a session at most every 4 hours, and adds two skills and the MCP tools above. It runs the client from
+Claude Code sessions start and end and during a session at most every 4 hours, and adds three skills (`usage-sync`, `usage-stats` and `usage-dashboard`) and the MCP tools above. It runs the client from
 npm at a pinned version (`npx -y teamusage@0.3.1`). Inside Claude Code:
 
 ```

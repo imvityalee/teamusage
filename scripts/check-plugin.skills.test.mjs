@@ -69,3 +69,13 @@ test("a skill that does not forbid running `dashboard --print` itself", () => {
     );
   }
 });
+
+test("the sentence that forbids running `dashboard --print` must come after it, on its line", () => {
+  const pattern = /the first mention of `dashboard --print` must be followed by "Do not run it yourself"/;
+  const sentence = "Do not run it yourself.";
+  const command = "run `npx -y teamusage@0.3.1 dashboard --print`";
+  for (const skill of [DASHBOARD_SKILL, C_DASHBOARD_SKILL]) {
+    expectFailure(copy(({ text }) => text(skill, (s) => s.replace(` ${sentence}`, `\n${sentence}`))), pattern);
+    expectFailure(copy(({ text }) => text(skill, (s) => s.replace(` ${sentence}`, "").replace(command, `${sentence} ${command}`))), pattern);
+  }
+});
