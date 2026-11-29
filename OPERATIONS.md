@@ -5,7 +5,7 @@ It reads top to bottom: what the service is made of, how to deploy, how the copy
 to restore, and the rules never to break. A self-hosted server does not need any of it: see
 [SELF-HOSTING.md](SELF-HOSTING.md).
 
-Every command here is one the launch plan runs. A command the plan has not run is marked "not yet run". A figure
+A command marked "not yet run" is not part of the rehearsal or the launch; the others are. A figure
 shown as "measured: —" is filled in from the rehearsal on a throwaway Fly app. No secret value, account id, team
 code or token belongs in this file or in the repository.
 
@@ -87,22 +87,24 @@ After a deploy:
 4. After fifteen minutes `https://teamusage.fly.dev/api/status` answers 200.
 
 **The first second after any start.** A write made in about the first second after the server starts is on the
-volume at once but reaches the copy only if the start lasts longer than that second; Litestream stopped that
-early ends without its last copy (measured in Docker). So after the first deploy on an empty bucket, wait for
+volume at once, but it reaches the copy only once a start lasts longer than that second, this one or a later
+one on the same volume. Litestream stopped that early ends without its last copy (measured in Docker). If the
+volume is lost before then, the copy does not hold that write. So after the first deploy on an empty bucket, wait for
 Litestream's first snapshot line in `fly logs` before giving anyone the address. A machine that restarts in a
-loop copies nothing new, and `/api/status` shows it as `backup` within the half hour. Whether Fly sends a request
-to a machine before its first passing health check: measured: —.
+loop, each run shorter than about a second, copies nothing new, and `/api/status` does not show it: each start
+gives the backup check 15 minutes, and it first lists the copy a minute after the start. Watch
+`fly status -a teamusage` for restarts; the `/api/health` monitor may see the gaps between starts. Whether Fly
+sends a request to a machine before its first passing health check: measured: —.
 
 **A fresh volume.** Whether a new Fly volume belongs to the image's user `teamusage`, so that the restore and the
 server can write to it, is read from the boot log in the rehearsal: measured: —.
 
 **A stop.** Fly sends `SIGTERM`; Litestream passes it to the server, the server exits, and Litestream makes its
-last copy. Litestream gives that copy 30 seconds (its default `shutdown-timeout`); `kill_timeout = 45` leaves the
-rest.
+last copy. Litestream gives the server's exit and that copy 30 seconds together (its default
+`shutdown-timeout`), then stops the server and exits; `kill_timeout = 45` leaves 15 seconds to spare. If that bound
+is ever reached, only the copy misses the last writes; the volume keeps them.
 
-A plain `docker build -f packages/server/Dockerfile .` without a target still gives the self-hosted image. On
-Docker's classic builder it also downloads Litestream into a stage it throws away. The hosted image is
-`--target hosted`.
+The hosted image is `docker build -f packages/server/Dockerfile --target hosted .`.
 
 ## The copy outside the machine
 
@@ -114,8 +116,8 @@ A point in time can be restored only as finely as Litestream still holds its sma
 minutes by default). Beyond that, a restore lands on what the compacted levels and the daily snapshots hold, for
 30 days.
 
-The server watches the copy itself, and an outside monitor reads the answer. Every 10 minutes it writes a
-heartbeat row into the database; a minute later it lists the files in the copy (`litestream ltx`). The copy is
+The server watches the copy itself, and an outside monitor reads the answer. Every 10 minutes it writes the
+time into the database; a minute later it lists the files in the copy (`litestream ltx`). The copy is
 fresh when the newest file is at most 30 minutes old. Objects written to the bucket a day: measured: —.
 
 ### `/api/status`
@@ -124,9 +126,9 @@ fresh when the newest file is at most 30 minutes old. Objects written to the buc
 
 | Answer | Meaning |
 |---|---|
-| `200 {"ok":true}` | the volume has room and the copy is fresh |
+| `200 {"ok":true}` | the volume has room, and the copy is fresh or the server started less than 15 minutes ago |
 | `503`, `failing` holds `storage` | 70% or more of the volume is used, counting free pages inside the database as free, or the volume cannot be measured |
-| `503`, `failing` holds `backup` | the newest file in the copy is older than 30 minutes |
+| `503`, `failing` holds `backup` | the newest file the last good listing of the copy found is older than 30 minutes, or no file has been found once 15 minutes have passed since the start |
 
 Point two monitors at it: `https://teamusage.dev/api/health` (is it up) and `https://teamusage.dev/api/status`
 (is it healthy), every 5 minutes, with email. When `backup` fails, read `fly logs -a teamusage` for Litestream's
@@ -157,12 +159,14 @@ The minutes from "volume gone" to "answering": measured: —. Afterwards check t
 litestream restore -config /etc/litestream.yml -timestamp <time, e.g. 2026-12-01T10:00:00Z> -o /tmp/pitr.sqlite /data/teamusage.sqlite
 ```
 
-This writes a second file and touches nothing else. Take it off the machine with `fly ssh sftp`, read the rows you need on your own machine and
+This writes a second file and touches nothing else. Take it off the machine with
+`fly ssh sftp get /tmp/pitr.sqlite -a teamusage` (not yet run), read the rows you need on your own machine and
 copy them back by hand. Do not overwrite the live file while the server runs. The seconds it took: measured: —.
 
 ## The operator command beside the server
 
-`teamusage-admin` works on the same database as the server, so it runs while the server is up. Over
+`teamusage-admin` works on the same database as the server, so it runs while the server is up. `teams` and
+`remove-team` without `--yes` are run in the rehearsal; the others are not yet run on Fly. Over
 `fly ssh console -a teamusage`, run it as the user `teamusage`: a file created as root in `/data` would not be
 writable by the server. How to run a command as that user on Fly: measured: —.
 
@@ -180,17 +184,22 @@ opens for the GitHub ids of `TEAMUSAGE_OPERATOR_GITHUB_IDS`.
 
 ## The volume
 
-`fly volumes list -a teamusage` shows the volume. The volume holds the database, its write-ahead file and
+`fly volumes list -a teamusage` (not yet run) shows the volume. The volume holds the database, its write-ahead file and
 Litestream's working files, so it must stay well under 70% used. To grow it (not yet run; a volume can only grow):
 
 ```sh
 fly volumes extend <volume id> -s <new size in GB> -a teamusage
 ```
 
-Timings and memory at 1 GB and at 512 MB, from the rehearsal: measured: —. A machine's memory is changed with
-`fly scale memory 512 -a teamusage` only if those figures allow it.
+Timings and memory at 1 GB and at 512 MB, from the rehearsal: measured: —. The machine's memory is
+`[[vm]] memory` in `fly.toml`: change it there, only if those figures allow it, and deploy. A `fly scale memory`
+by itself is undone by the next deploy.
 
 ## Create the app (first time only)
+
+First, in Cloudflare's dashboard: an R2 bucket with jurisdiction European Union, an API token "Object Read &
+Write" limited to that bucket (its two values into the password manager), and a lifecycle rule on the bucket that
+deletes objects older than 90 days. Then:
 
 ```sh
 fly apps create teamusage
@@ -199,16 +208,18 @@ fly volumes create teamusage_data -a teamusage -r fra -s 3 --snapshot-retention 
 
 Then the eight secrets above, then a deploy, then `fly ips list -a teamusage` (a shared IPv4 and an IPv6; if one
 is missing, `fly ips allocate-v4 --shared -a teamusage` and `fly ips allocate-v6 -a teamusage`), then
-`fly certs add teamusage.dev -a teamusage` and `fly certs check teamusage.dev -a teamusage` until the
+`fly certs add teamusage.dev -a teamusage`, which prints the records: at Cloudflare add only the
+`_acme-challenge` CNAME it names, "DNS only", and run `fly certs check teamusage.dev -a teamusage` until the
 certificate is issued. DNS for the apex goes last, as "DNS only" records (an orange cloud would add a proxy the
 server does not count). If something is wrong after that, delete the two apex records: clients say "could not
 reach the server" and send again later, and nothing is lost.
 
 ## Rules
 
-- **Never run `VACUUM` on the live file.** Litestream loses track of it.
-- **Never give a subdomain of the service's domain to someone else.** A site there can set cookies for the whole
-  domain.
+- **Never run `VACUUM` on the live file.**
+- **Never give a subdomain of the service's domain to someone else.** A page there counts as the same site and
+  can set a `tu_session` cookie for the whole domain, which the server reads as a session (the cookie has no
+  `__Host-` prefix).
 - **Never change the public address.** Every install without a server address points at `https://teamusage.dev`,
   and the sign-in callback, the invite messages and the legal pages name it.
 - **Replace a team's code; never change the sealing key.** A new `TEAMUSAGE_CODE_KEY` makes every stored code

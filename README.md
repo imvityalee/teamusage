@@ -434,7 +434,7 @@ can say "label my history" («отметь мою историю») and the skil
 Read this before you deploy. This version is deliberately simple.
 
 The invite-code rules below are those of your own server, which has one code. On the hosted service each
-team has its own code, which its owner shows and replaces on the team page.
+team has its own code, which its owner and its admins show and replace on the team page.
 
 - There are no passwords, roles or email verification. Anyone holding the invite code can register
   under any email, and can open the dashboard.
