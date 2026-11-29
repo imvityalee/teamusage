@@ -168,23 +168,31 @@ function fromEnv(env: NodeJS.ProcessEnv): Partial<Config> {
   return out;
 }
 
+/** The file's values, with the environment filling those the file leaves out or empty. */
+function withEnv(file: Partial<Config>, env: NodeJS.ProcessEnv): Partial<Config> {
+  const merged: Partial<Config> = { ...file };
+  const envValues = fromEnv(env);
+  for (const k of Object.keys(envValues) as (keyof typeof ENV_KEYS)[]) {
+    if (merged[k] === undefined || merged[k] === "") merged[k] = envValues[k];
+  }
+  return merged;
+}
+
+const insecureHttpAllowed = (file: Partial<Config>, env: NodeJS.ProcessEnv): boolean =>
+  file.allowInsecureHttp === true || insecureHttpAllowedByEnv(env);
+
 /**
  * The file merged with env (env fills gaps only); null unless name and email are known. When neither gives a server
  * URL, it is the hosted service's.
  */
 export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config | null {
   const file = readConfigFile() ?? {};
-  const envValues = fromEnv(env);
-  const merged: Partial<Config> = { ...file };
-  for (const k of Object.keys(envValues) as (keyof typeof ENV_KEYS)[]) {
-    if (merged[k] === undefined || merged[k] === "") merged[k] = envValues[k];
-  }
+  const merged = withEnv(file, env);
   if (!merged.name || !merged.email) return null;
-  const allowInsecureHttp = file.allowInsecureHttp === true || insecureHttpAllowedByEnv(env);
   const source = (k: "serverUrl" | "inviteCode"): ConfigSource => (file[k] ? "file" : "env");
   const cfg: Config = {
     ...merged,
-    serverUrl: normalizeServerUrl(merged.serverUrl || HOSTED_SERVER_URL, allowInsecureHttp),
+    serverUrl: normalizeServerUrl(merged.serverUrl || HOSTED_SERVER_URL, insecureHttpAllowed(file, env)),
     name: merged.name,
     email: merged.email,
   };
@@ -208,11 +216,31 @@ export function inviteCodeMatchesServer(cfg: Config): boolean {
 /** Emails are compared trimmed and lower-cased, as the server stores them. */
 export const normalEmail = (email: string): string => email.trim().toLowerCase();
 
+/** What the commands that only read with the token need: where it goes, as whom, and what it is bound to. */
+export type TokenConfig = Pick<Config, "serverUrl" | "email" | "token" | "tokenServerUrl" | "tokenEmail">;
+
+/**
+ * For the commands that only read with the token (`dashboard`, `stats`): the full configuration when a name and email
+ * are known, else the file's token with the server and email it was issued for, unless the file or the environment
+ * gives others, which `assertTokenBound` then refuses. Null without a token.
+ */
+export function loadTokenConfig(env: NodeJS.ProcessEnv = process.env): TokenConfig | null {
+  const cfg = loadConfig(env);
+  if (cfg) return cfg;
+  const file = readConfigFile() ?? {};
+  const { token, tokenServerUrl, tokenEmail } = file;
+  if (!token) return null;
+  if (tokenServerUrl === undefined || tokenEmail === undefined) throw new SyncError("tokenUnbound");
+  const given = withEnv(file, env);
+  const serverUrl = given.serverUrl ? normalizeServerUrl(given.serverUrl, insecureHttpAllowed(file, env)) : tokenServerUrl;
+  return { serverUrl, email: given.email || tokenEmail, token, tokenServerUrl, tokenEmail };
+}
+
 /**
  * A stored token may only go to the server and email it was issued for. Every token this tool writes is saved
  * with both; a token missing either was damaged or edited by hand, so it is refused rather than sent anywhere.
  */
-export function assertTokenBound(cfg: Config): void {
+export function assertTokenBound(cfg: TokenConfig): void {
   if (!cfg.token) return;
   if (cfg.tokenServerUrl === undefined || cfg.tokenEmail === undefined) throw new SyncError("tokenUnbound");
   if (cfg.tokenServerUrl !== cfg.serverUrl || cfg.tokenEmail !== normalEmail(cfg.email)) throw new SyncError("identityChanged");

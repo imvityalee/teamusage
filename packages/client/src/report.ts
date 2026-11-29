@@ -1,6 +1,6 @@
 import { isIsoDate, localIsoDate, presetRange } from "@teamusage/shared";
 import { ApiError, fetchStats } from "./api.js";
-import { assertTokenBound, loadConfig } from "./config.js";
+import { assertTokenBound, loadTokenConfig } from "./config.js";
 import { SyncError, UserError } from "./errors.js";
 import { clean } from "./text.js";
 
@@ -53,10 +53,10 @@ export interface ReportDeps {
   env: NodeJS.ProcessEnv;
   today: () => string; // local YYYY-MM-DD
   fetchStats: typeof fetchStats;
-  loadConfig: typeof loadConfig;
+  loadConfig: typeof loadTokenConfig;
 }
 
-export const reportDefaults = (): ReportDeps => ({ env: process.env, today: () => localIsoDate(), fetchStats, loadConfig });
+export const reportDefaults = (): ReportDeps => ({ env: process.env, today: () => localIsoDate(), fetchStats, loadConfig: loadTokenConfig });
 
 type Obj = Record<string, unknown>;
 const isObj = (v: unknown): v is Obj => typeof v === "object" && v !== null && !Array.isArray(v);

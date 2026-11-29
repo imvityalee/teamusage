@@ -1,6 +1,6 @@
 import { ApiError, requestDashboardLink, unexpectedResponse } from "./api.js";
 import { openInBrowser } from "./browser.js";
-import { assertTokenBound, loadConfig } from "./config.js";
+import { assertTokenBound, loadTokenConfig } from "./config.js";
 import { SyncError, UserError } from "./errors.js";
 
 // A member's one-time sign-in link to the team dashboard: asked for by this machine, opened on the configured server.
@@ -16,14 +16,14 @@ const MAX_LINK_SECONDS = 3_600;
 
 export interface DashboardDeps {
   env: NodeJS.ProcessEnv;
-  loadConfig: typeof loadConfig;
+  loadConfig: typeof loadTokenConfig;
   requestLink: typeof requestDashboardLink;
   open: (url: string) => Promise<void>;
 }
 
 export const dashboardDefaults = (): DashboardDeps => ({
   env: process.env,
-  loadConfig,
+  loadConfig: loadTokenConfig,
   requestLink: requestDashboardLink,
   open: (url) => openInBrowser(url),
 });

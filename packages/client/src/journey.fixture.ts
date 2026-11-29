@@ -85,6 +85,21 @@ export async function setUp(terminal: Terminal, url: string, code: string, email
   return ran;
 }
 
+/**
+ * A machine set up by the plugin alone: `sync` registers it with the server, code, name and email in the environment
+ * only, as the plugin's hooks run it. Then, with an empty environment as in a terminal of its own, `dashboard --print`
+ * writes a link to that server and `stats` reads the member's numbers. The link is checked, never shown.
+ */
+export async function expectReadsWithTheTokenAlone(terminal: Terminal, url: string, code: string): Promise<void> {
+  expect((await terminal.run(["sync"], machineDeps(url, { env: pluginEnv(url, code) }))).code).toBe(0);
+  const printed = await terminal.run(["dashboard", "--print"], machineDeps(url, { env: {} }));
+  expect(printed.code).toBe(0);
+  expect(printed.out.startsWith(`${url}/open#`)).toBe(true);
+  const stats = await terminal.run(["stats"], machineDeps(url, { env: {} }));
+  expect(stats.code).toBe(0);
+  expect(stats.out).toContain("Your usage, 2026-10-20 to 2026-11-18");
+}
+
 /** The secret of a dashboard link, which the client puts after `#` so that it never travels in a request line. */
 export const secretOf = (link: string): string => new URL(link).hash.slice(1);
 

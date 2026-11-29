@@ -1,15 +1,13 @@
-import { readFileSync } from "node:fs";
 import { afterEach, expect, test } from "vitest";
 import { HOSTED_SERVER_URL } from "@teamusage/shared";
 import { LANG_KEY } from "../lang.js";
+import { CLIENT_VERSION as VERSION, repoFile } from "../site/repo.fixture.js";
 import { cardWorld, type World } from "./card.fixture.js";
 import { inviteMessage, messageText } from "./invite-message.js";
 import { teamInfo } from "./page.fixture.js";
 
 const ORIGIN = "http://localhost:8787";
 
-const repoFile = (path: string) => readFileSync(new URL(`../../../../../${path}`, import.meta.url), "utf8");
-const VERSION = (JSON.parse(repoFile("packages/client/package.json")) as { version: string }).version;
 
 let world: World;
 afterEach(async () => world?.close());

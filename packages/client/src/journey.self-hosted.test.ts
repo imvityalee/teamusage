@@ -1,6 +1,6 @@
 import { afterEach, expect, test } from "vitest";
 import { NO_DASHBOARD_LINKS } from "./dashboard.js";
-import { browser, HEX_RUN, machineDeps, openInBrowser, readTeam, sessionOf, setUp, useTerminal } from "./journey.fixture.js";
+import { browser, expectReadsWithTheTokenAlone, HEX_RUN, machineDeps, openInBrowser, readTeam, sessionOf, setUp, useTerminal } from "./journey.fixture.js";
 import { INVITE, RECORD_KEYS } from "./sync.fixture.js";
 import { startServer, startServerBehind, type TestServer } from "./test-server.js";
 
@@ -62,4 +62,9 @@ test("a server that answers a path other than the dashboard's own page is refuse
   const dashboard = await terminal.run(["dashboard"], machineDeps(faulty.url, { open }));
   expect(dashboard).toEqual({ code: 1, out: "", err: "teamusage: the server sent an unexpected response\n" });
   expect(open).not.toHaveBeenCalled();
+});
+
+test("against today's self-hosted server a member set up by the plugin alone opens the dashboard link and reads the stats in a terminal", async () => {
+  srv = await startServer(INVITE);
+  await expectReadsWithTheTokenAlone(terminal, srv.url, INVITE);
 });

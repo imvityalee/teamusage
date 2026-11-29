@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, expect, test } from "vitest";
 import { DASHBOARD_ADMINS_ONLY } from "./dashboard.js";
-import { browser, HEX_RUN, machineDeps, makeClock, openInBrowser, readTeam, recent, sessionOf, setUp, useTerminal } from "./journey.fixture.js";
+import { browser, expectReadsWithTheTokenAlone, HEX_RUN, machineDeps, makeClock, openInBrowser, readTeam, recent, sessionOf, setUp, useTerminal } from "./journey.fixture.js";
 import { TEAM_TOTAL_NOT_SHOWN } from "./cli-stats.js";
 import { handleTool } from "./mcp.js";
 import { TEAM_NUMBERS_LIMITED } from "./report.js";
@@ -86,4 +86,8 @@ test("a member of the Admins-only team reads their own numbers, is told the team
   const dashboard = await terminal.run(["dashboard"], machineDeps(srv.url, { open }));
   expect(dashboard).toEqual({ code: 1, out: "", err: `teamusage: ${DASHBOARD_ADMINS_ONLY}\n` });
   expect(open).not.toHaveBeenCalled();
+});
+
+test("a member set up by the plugin alone opens the dashboard link and reads the stats in a terminal without the plugin's settings", async () => {
+  await expectReadsWithTheTokenAlone(terminal, srv.url, srv.members.code);
 });
