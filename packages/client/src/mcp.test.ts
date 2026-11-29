@@ -4,8 +4,7 @@ import path from "node:path";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import type { Stats, UsageRecord } from "@teamusage/shared";
 import { ApiError } from "./api.js";
-import type { Config } from "./config.js";
-import { ensureConfigDir } from "./config.js";
+import { ensureConfigDir, type Config } from "./config.js";
 import { z } from "zod";
 import { dashboardInput, handleTool, mcpServerInfo, rangeInput, syncInput, resetSyncThrottle, TOOLS, type Deps } from "./mcp.js";
 import { COST_NOTE } from "./report.js";
@@ -283,7 +282,8 @@ test("the published input schemas are plain JSON Schema objects that accept and 
   expect(Object.fromEntries(TOOLS.map((t) => [t.name, t.inputSchema]))).toEqual({
     sync_usage: { type: "object", properties: { labelHistory: { type: "boolean" } }, additionalProperties: false },
     get_my_usage: range,
-    get_team_usage: range, open_dashboard: { type: "object", properties: {}, additionalProperties: false },
+    get_team_usage: range,
+    open_dashboard: { type: "object", properties: {}, additionalProperties: false },
   });
   const samples = [{}, { range: "1m" }, { range: "3m" }, { range: "6m" }, { range: "2m" }, { range: 1 }, { range: "1m", x: 1 }, { x: 1 },
     { labelHistory: true }, { labelHistory: "yes" }, { labelHistory: true, x: 1 }];

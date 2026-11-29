@@ -1,8 +1,9 @@
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import { ApiError } from "./api.js";
-import { BrowserError } from "./browser.js";
+import { BROWSER_NOT_OPENED, BrowserError } from "./browser.js";
 import { boundConfig, SERVER } from "./config.fixture.js";
-import type { DashboardDeps } from "./dashboard.js";
+import { DASHBOARD_ADMINS_ONLY, NO_DASHBOARD_LINKS, type DashboardDeps } from "./dashboard.js";
+import { SYNC_ERRORS } from "./errors.js";
 import { handleTool, TOOLS } from "./mcp.js";
 import { makeConfigHome, removeConfigHome } from "./sync.fixture.js";
 
@@ -55,20 +56,24 @@ test("an argument is invalid input and opens nothing", async () => {
   expect(deps.open).not.toHaveBeenCalled();
 });
 
+const GENERIC = "the tool failed unexpectedly";
+const boundElsewhere = () => ({ ...boundConfig(), tokenServerUrl: "https://other.example" });
+const fromElsewhere = async () => ({ path: `https://evil.example${LINK}`, expiresIn: 300 });
+
 test.each([
-  ["not set up", world({ loadConfig: () => null })],
-  ["a token bound elsewhere", world({ loadConfig: () => ({ ...boundConfig(), tokenServerUrl: "https://other.example" }) })],
-  ["a 401", refused(new ApiError(401, "server responded 401: unauthorized"))],
-  ["a 403", refused(new ApiError(403, "server responded 403: limited"))],
-  ["a 404", refused(new ApiError(404, "server responded 404"))],
-  ["a 500", refused(new ApiError(500, "server responded 500"))],
-  ["no answer", refused(new ApiError(0, "could not reach the server"))],
-  ["a path from another server", world({ requestLink: async () => ({ path: `https://evil.example${LINK}`, expiresIn: 300 }) })],
-  ["no browser", world({ open: async () => Promise.reject(new BrowserError()) })],
-  ["an Error whose message holds the link", world({ open: async (url) => Promise.reject(new Error(`could not open ${url}`)) })],
-  ["an error code whose text holds the link", world({ open: async (url) => Promise.reject(Object.assign(new Error(url), { code: "ENOENT" })) })],
-])("%s: the tool's text is an error that holds no link", async (_what, deps) => {
+  ["not set up", world({ loadConfig: () => null }), SYNC_ERRORS.notSetUp],
+  ["a token bound elsewhere", world({ loadConfig: boundElsewhere }), SYNC_ERRORS.identityChanged],
+  ["a 401", refused(new ApiError(401, "server responded 401: unauthorized")), SYNC_ERRORS.tokenRejected],
+  ["a 403", refused(new ApiError(403, "server responded 403: limited")), DASHBOARD_ADMINS_ONLY],
+  ["a 404", refused(new ApiError(404, "server responded 404")), NO_DASHBOARD_LINKS],
+  ["a 500", refused(new ApiError(500, "server responded 500")), "server error: server responded 500"],
+  ["no answer", refused(new ApiError(0, "could not reach the server")), "server error: could not reach the server"],
+  ["a path from another server", world({ requestLink: fromElsewhere }), "server error: the server sent an unexpected response"],
+  ["no browser", world({ open: async () => Promise.reject(new BrowserError()) }), BROWSER_NOT_OPENED],
+  ["an Error whose message holds the link", world({ open: async (url) => Promise.reject(new Error(`could not open ${url}`)) }), GENERIC],
+  ["an error code whose text holds the link", world({ open: async (url) => Promise.reject(Object.assign(new Error(url), { code: "ENOENT" })) }), GENERIC],
+])("%s: the tool's text is the error that says what to do, and holds no link", async (_what, deps, text) => {
   const answer = await handleTool("open_dashboard", {}, deps);
-  expect(answer.isError).toBe(true);
+  expect(answer).toEqual({ isError: true, text });
   expect(answer.text).not.toMatch(HEX_RUN);
 });

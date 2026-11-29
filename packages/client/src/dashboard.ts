@@ -28,8 +28,7 @@ export const dashboardDefaults = (): DashboardDeps => ({
   open: (url) => openInBrowser(url),
 });
 
-const isLinkLifetime = (seconds: unknown): seconds is number =>
-  Number.isInteger(seconds) && (seconds as number) >= 1 && (seconds as number) <= MAX_LINK_SECONDS;
+const isLinkLifetime = (seconds: number) => Number.isInteger(seconds) && seconds >= 1 && seconds <= MAX_LINK_SECONDS;
 
 /** The server's refusal as the message that says what to do next; any other failure as it is. */
 function refusal(error: unknown): unknown {

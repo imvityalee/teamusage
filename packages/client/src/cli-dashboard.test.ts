@@ -92,25 +92,41 @@ test("the signed-out line is the fixed text", () => {
   );
 });
 
+const setupArgs = (url: string) => ["setup", "--server", url, "--invite", INVITE, "--name", "Ann", "--email", "ann@example.com", "--no-codex"];
+const setupDeps = (url: string) => ({
+  collect: vi.fn(async () => many(1)),
+  env: envFor(url),
+  today: () => "2026-11-18",
+  now: () => new Date("2026-11-18T12:00:00Z"),
+  accounts: () => ({ claude: null, codex: null }),
+  log: vi.fn(),
+  interactive: false,
+});
+
 test("a second setup prints the signed-out line; the first does not", async () => {
   const srv: TestServer = await startServer(INVITE);
-  const setup = ["setup", "--server", srv.url, "--invite", INVITE, "--name", "Ann", "--email", "ann@example.com", "--no-codex"];
-  const deps = {
-    collect: vi.fn(async () => many(1)),
-    env: envFor(srv.url),
-    today: () => "2026-11-18",
-    now: () => new Date("2026-11-18T12:00:00Z"),
-    accounts: () => ({ claude: null, codex: null }),
-    log: vi.fn(),
-    interactive: false,
-  };
   try {
-    expect(await main(setup, deps)).toBe(0);
+    expect(await main(setupArgs(srv.url), setupDeps(srv.url))).toBe(0);
     expect(printed(out)).not.toContain(SIGNED_OUT_AFTER_SETUP);
     out.mockClear();
-    expect(await main(setup, deps)).toBe(0);
+    expect(await main(setupArgs(srv.url), setupDeps(srv.url))).toBe(0);
     expect(printed(out)).toContain(`with ${srv.url}.\n${SIGNED_OUT_AFTER_SETUP}\n`);
   } finally {
     await srv.close();
+  }
+});
+
+test("a second setup with another server prints no signed-out line: nothing was signed out on the first", async () => {
+  const first: TestServer = await startServer(INVITE);
+  const second: TestServer = await startServer(INVITE);
+  try {
+    expect(await main(setupArgs(first.url), setupDeps(first.url))).toBe(0);
+    out.mockClear();
+    expect(await main(setupArgs(second.url), setupDeps(second.url))).toBe(0);
+    expect(printed(out)).toContain(`with ${second.url}.\n`);
+    expect(printed(out)).not.toContain(SIGNED_OUT_AFTER_SETUP);
+  } finally {
+    await first.close();
+    await second.close();
   }
 });

@@ -161,7 +161,7 @@ async function runSetup(args: string[], deps: CliDeps): Promise<number> {
   }
   const who = await setup(input, env);
   out(`Registered ${who.name} <${who.email}> with ${who.serverUrl}.\n`);
-  if (existing?.token) out(`${SIGNED_OUT_AFTER_SETUP}\n`);
+  if (existing?.token && existing.tokenServerUrl === who.serverUrl) out(`${SIGNED_OUT_AFTER_SETUP}\n`);
   let code = 0;
   // Only what the user asked for: --schedule or --codex. Without --codex, Codex only gets a hint.
   if (values.schedule) {
