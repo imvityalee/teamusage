@@ -3,6 +3,7 @@ import type { Lang } from "../lang.js";
 import { shortDay } from "../site/day.js";
 import { request } from "../site/http.js";
 import { applyText, languageSwitch, translator } from "../site/i18n.js";
+import { legalLine } from "../site/legal-line.js";
 import { reloadWhenRestored } from "../site/restored.js";
 import { me, signInDidNotFinish, signOut } from "../site/session.js";
 import { reloadOnTokenLink } from "../site/token-link.js";
@@ -32,6 +33,7 @@ const ui = {
   initials: byId("initials"),
   useAnother: byId<HTMLButtonElement>("use-another"),
   accept: byId<HTMLButtonElement>("accept"),
+  legal: byId("legal"),
   hasRoleText: byId("has-role-text"),
   failedText: byId("failed-text"),
   retry: byId<HTMLButtonElement>("retry"),
@@ -54,12 +56,13 @@ function paintInvite(): void {
   ui.hasRoleText.textContent = t(lang, "hasRoleText", { login: state.login ?? "", team });
 }
 
-/** The signed-in account and the button that gives it the role. */
+/** The signed-in account, the button that gives it the role and the line that says what pressing it means. */
 function paintAccount(): void {
   const login = state.login ?? "";
   ui.login.textContent = `@${login}`;
   ui.initials.textContent = initials(login.replace(/[-_]+/g, " "));
   ui.accept.textContent = t(lang, "acceptAs", { login });
+  ui.legal.replaceChildren(legalLine(document, t(lang, "agree"), { terms: t(lang, "termsLabel"), privacy: t(lang, "privacyLabel") }));
 }
 
 /** The sentence of `failed`: a refusal is named inside the page's own words, drawn as text. */

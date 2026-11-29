@@ -12,11 +12,12 @@ import { tt } from "./strings.js";
 
 /**
  * The message in `lang`, as text. It names the server at `origin` (this page's own origin), except for the hosted
- * service, which is the plugin's default server and needs no Server URL line.
+ * service, which is the plugin's default server and needs no Server URL line. It ends with the two pages at `origin`
+ * that the terms and the privacy policy are on, whichever the origin.
  */
 export function messageText(lang: Lang, origin: string): string {
   const serverLine = origin === HOSTED_SERVER_URL ? [] : [tt(lang, "messageServerLine", { origin })];
-  return [tt(lang, "messageBeforeServer"), ...serverLine, tt(lang, "messageAfterServer")].join("\n");
+  return [tt(lang, "messageBeforeServer"), ...serverLine, tt(lang, "messageAfterServer"), tt(lang, "messageLegal", { origin })].join("\n");
 }
 
 const LANGS: Lang[] = ["en", "ru"];

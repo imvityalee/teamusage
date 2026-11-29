@@ -1,0 +1,48 @@
+import { Window } from "happy-dom";
+import { afterEach, expect, test } from "vitest";
+import { legalLine } from "./legal-line.js";
+
+const win = new Window();
+const doc = win.document as unknown as Document;
+afterEach(() => void doc.body.replaceChildren());
+
+const LABELS = { terms: "Terms of service", privacy: "Privacy policy" };
+const SENTENCE = "By creating a team you agree to the {terms} and confirm that you have read the {privacy}.";
+const links = (line: HTMLElement) => [...line.querySelectorAll("a")].map((a) => [a.getAttribute("href"), a.textContent]);
+
+test("the paragraph reads as the sentence, the markers replaced by the labels", () => {
+  const line = legalLine(doc, SENTENCE, LABELS);
+  expect(line.tagName).toBe("P");
+  expect(line.textContent).toBe("By creating a team you agree to the Terms of service and confirm that you have read the Privacy policy.");
+});
+
+test("exactly two links, to /terms and /privacy, labelled as given", () => {
+  expect(links(legalLine(doc, SENTENCE, LABELS))).toEqual([
+    ["/terms", "Terms of service"],
+    ["/privacy", "Privacy policy"],
+  ]);
+});
+
+test("the links open in the same tab", () => {
+  for (const a of legalLine(doc, SENTENCE, LABELS).querySelectorAll("a")) expect(a.hasAttribute("target")).toBe(false);
+});
+
+test("the markers may come in either order and a marker may stand alone", () => {
+  expect(links(legalLine(doc, "{privacy} / {terms}", LABELS))).toEqual([
+    ["/privacy", "Privacy policy"],
+    ["/terms", "Terms of service"],
+  ]);
+});
+
+test("a text without a marker draws no link and no 'undefined'", () => {
+  const line = legalLine(doc, "Nothing to agree to.", LABELS);
+  expect(line.querySelectorAll("a")).toHaveLength(0);
+  expect(line.textContent).toBe("Nothing to agree to.");
+});
+
+test("a label holding markup is drawn as text", () => {
+  const line = legalLine(doc, SENTENCE, { terms: "<b>Terms</b>", privacy: "P & P" });
+  expect(line.querySelector("b")).toBeNull();
+  expect(line.querySelector("a")?.textContent).toBe("<b>Terms</b>");
+  expect(line.querySelectorAll("a")[1]?.textContent).toBe("P & P");
+});

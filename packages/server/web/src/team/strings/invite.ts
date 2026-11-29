@@ -1,7 +1,8 @@
 /**
  * The invite message card. The message is board 3's, with the README's commands (ruling R21), step 5 as corrected and
- * the settings fields named by the plugin's own titles; `{origin}` is this server's own address. The message is in three
- * parts, the middle one being the Server URL line, which the hosted service leaves out (the plugin's default is its address).
+ * the settings fields named by the plugin's own titles; `{origin}` is this server's own address. The message is in four
+ * parts, the second being the Server URL line, which the hosted service leaves out (the plugin's default is its address),
+ * and the last the two addresses of the terms and the privacy policy.
  * It never holds the team code.
  */
 
@@ -29,6 +30,7 @@ export const en = {
     "",
     "Using Codex? Run once in a terminal: npx -y teamusage@0.4.0 setup",
   ].join("\n"),
+  messageLegal: ["", "By connecting you accept the terms: {origin}/terms", "What is sent and who can see it: {origin}/privacy"].join("\n"),
 };
 
 export const ru: Record<keyof typeof en, string> = {
@@ -55,4 +57,5 @@ export const ru: Record<keyof typeof en, string> = {
     "",
     "Используете Codex? Один раз выполните в терминале: npx -y teamusage@0.4.0 setup",
   ].join("\n"),
+  messageLegal: ["", "Подключаясь, вы принимаете условия: {origin}/terms", "Что отправляется и кто это видит: {origin}/privacy"].join("\n"),
 };

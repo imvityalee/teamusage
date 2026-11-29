@@ -39,6 +39,9 @@ test("the English message is board 3's, with this server's address and step 5 as
       '5. Check it: ask Claude "send my usage", then "open the team dashboard".',
       "",
       `Using Codex? Run once in a terminal: npx -y teamusage@${VERSION} setup`,
+      "",
+      "By connecting you accept the terms: http://localhost:8787/terms",
+      "What is sent and who can see it: http://localhost:8787/privacy",
     ].join("\n"),
   );
 });
@@ -81,6 +84,9 @@ test("the Russian message on another address is byte for byte what it was", () =
       "5. Проверьте: попросите Claude «отправь мою статистику», а затем «открой дашборд команды».",
       "",
       `Используете Codex? Один раз выполните в терминале: npx -y teamusage@${VERSION} setup`,
+      "",
+      "Подключаясь, вы принимаете условия: http://localhost:8787/terms",
+      "Что отправляется и кто это видит: http://localhost:8787/privacy",
     ].join("\n"),
   );
 });
@@ -91,7 +97,6 @@ test.each(["en", "ru"] as const)("on the hosted address the %s message names no 
   const message = messageText(lang, HOSTED_SERVER_URL);
   expect(namedFields(message)).toEqual(FIELDS_AT_HOSTED);
   expect(message).not.toContain("Server URL");
-  expect(message).not.toContain(HOSTED_SERVER_URL);
 });
 
 test.each(["en", "ru"] as const)("on any other address the %s message is what it was: the same lines, and the Server URL line with the origin", (lang) => {
@@ -100,7 +105,16 @@ test.each(["en", "ru"] as const)("on any other address the %s message is what it
     const lines = messageText(lang, origin).split("\n");
     const at = lines.findIndex((l) => l.includes("Server URL"));
     expect(lines[at]).toBe(`     Server URL: ${origin}`);
-    expect(lines.filter((_, i) => i !== at)).toEqual(hosted);
+    expect(lines.filter((_, i) => i !== at).slice(0, -2)).toEqual(hosted.slice(0, -2));
+  }
+});
+
+test.each(["en", "ru"] as const)("on every origin the %s message ends with the terms and the privacy policy of that origin", (lang) => {
+  for (const origin of [HOSTED_SERVER_URL, ORIGIN, "https://usage.example.com"]) {
+    const lines = messageText(lang, origin).split("\n");
+    expect(lines.at(-3)).toBe("");
+    expect(lines.at(-2)?.endsWith(`: ${origin}/terms`)).toBe(true);
+    expect(lines.at(-1)?.endsWith(`: ${origin}/privacy`)).toBe(true);
   }
 });
 

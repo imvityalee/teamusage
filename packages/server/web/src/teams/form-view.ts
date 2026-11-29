@@ -1,6 +1,7 @@
 import type { Lang } from "../lang.js";
 import type { request as send } from "../site/http.js";
 import type { translator } from "../site/i18n.js";
+import { legalLine } from "../site/legal-line.js";
 import { teamPath } from "../site/team-param.js";
 import { checkForm, createOutcome, type CreateError } from "./create-form.js";
 import type { TeamsKey } from "./strings.js";
@@ -35,6 +36,7 @@ export function formView(deps: Deps): FormView {
   const accessError = byId("access-error");
   const notice = byId("form-notice");
   const button = byId<HTMLButtonElement>("create");
+  const legal = byId("legal");
   const radios = Array.from(form.querySelectorAll<HTMLInputElement>('input[name="dashboard-access"]'));
 
   let busy = false;
@@ -52,6 +54,7 @@ export function formView(deps: Deps): FormView {
     button.disabled = busy;
     button.setAttribute("aria-busy", String(busy));
     button.textContent = t(lang, busy ? "creating" : "create");
+    legal.replaceChildren(legalLine(doc, t(lang, "agree"), { terms: t(lang, "termsLabel"), privacy: t(lang, "privacyLabel") }));
   }
 
   function noticeText(kind: Notice, lang: Lang): string {
