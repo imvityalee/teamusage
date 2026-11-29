@@ -110,7 +110,10 @@ async function load(): Promise<void> {
   showAnswer(await request<unknown>("GET", "/api/operator/teams"));
 }
 
-/** The button that was pressed leaves the page with its view, which a browser answers by dropping focus, so it goes to Try again after a second failure and to the table's heading after the list. */
+/**
+ * The pressed button leaves the page with its view and the browser drops focus, so focus is put back: on Try again
+ * after a second failure, on the table's heading once the list shows.
+ */
 async function retry(): Promise<void> {
   await load();
   if (view === "failed") ui.retry.focus();

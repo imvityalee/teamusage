@@ -8,9 +8,10 @@ import { daysSince, STALE_DAYS } from "../site/sync-age.js";
 export const pct = (part: number, whole: number): number => (whole > 0 ? Math.round((part / whole) * 100) : 0);
 export { STALE_DAYS };
 
+/** The text of a last-sync cell and the days behind it; a member who never synced reads "Not syncing", with `days` null. */
 export function lastSync(lang: Lang, at: string | null, today: string): { text: string; days: number | null } {
   const days = daysSince(at, today);
-  if (days === null) return { text: "—", days };
+  if (days === null) return { text: t(lang, "notSyncing"), days };
   if (days === 0) return { text: t(lang, "today"), days };
   if (days === 1) return { text: t(lang, "yesterday"), days };
   return { text: count(lang, "daysAgo", days), days };

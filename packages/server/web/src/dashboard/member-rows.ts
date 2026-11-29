@@ -88,7 +88,7 @@ export function memberRows(doc: Document, stats: Stats, lang: Lang, today: strin
       h(doc, "td", {}, usd(m.costUsd)),
       h(doc, "td", { class: "l" }, mixBar(doc, lang, m, top, stats.totals.tokens, filtered)),
       accountsCell(doc, lang, m),
-      h(doc, "td", stale ? { class: "stale" } : {}, sync.days === null ? t(lang, "notSyncing") : sync.text),
+      h(doc, "td", stale ? { class: "stale" } : {}, sync.text),
       h(doc, "td", { class: "chev-cell", "aria-hidden": "true" }, icon(doc, "right")),
     );
   });
