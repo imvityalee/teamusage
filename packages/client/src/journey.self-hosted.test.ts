@@ -44,6 +44,7 @@ test("against a server that has no dashboard links the dashboard says so, sync a
   expect(open).not.toHaveBeenCalled();
 
   const bodies = (path: string) => old.seen.filter((r) => r.path === path).map((r) => JSON.parse(r.body) as Record<string, unknown>);
+  expect(bodies("/api/register")).toHaveLength(1);
   for (const body of bodies("/api/register")) expect(Object.keys(body).sort()).toEqual(["email", "inviteCode", "machineId", "machineLabel", "name"]);
   const uploads = bodies("/api/usage");
   expect(uploads.length).toBeGreaterThan(0);

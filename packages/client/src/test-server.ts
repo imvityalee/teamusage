@@ -69,7 +69,8 @@ const OWNERS: Record<string, GithubUser> = {
 };
 
 function teamOf(db: Db, signIn: string, access: DashboardAccess, name: string): HostedTestTeam {
-  const { team, code } = hostedTeam(db, { githubId: OWNERS[signIn]!.id, login: OWNERS[signIn]!.login }, access, name);
+  const { id: githubId, login } = OWNERS[signIn]!;
+  const { team, code } = hostedTeam(db, { githubId, login }, access, name);
   return { code, publicId: team.publicId, ownerSignIn: signIn };
 }
 

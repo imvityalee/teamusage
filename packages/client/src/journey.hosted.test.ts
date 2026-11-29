@@ -39,7 +39,7 @@ test("a member of the Every-member team sets up, opens the dashboard once, reads
   expect(stats.out).toContain("Team total: 300 tokens, 0.30 USD");
   expect(stats.out).not.toMatch(HEX_RUN);
 
-  clock.advance(61_000);
+  clock.advance(61_000); // the setup's upload is now more than a minute old, so the big sync starts with the whole allowance of two uploads a minute
   const big = machineDeps(srv.url, { collect: async () => recent(1700), sleep: async (ms) => clock.advance(ms) });
   expect((await terminal.run(["sync"], big)).code).toBe(0);
   expect(countRows(srv.db, "usage")).toBe(1700);
@@ -62,12 +62,22 @@ test("the same member through the MCP tools gets four answers, none an error, no
   expect(deps.open).toHaveBeenCalledOnce();
 });
 
+/** The sum of the Tokens column of the member's own table in what `stats` prints: a row is "agent  model  tokens  cost". */
+const ownTokens = (printed: string): number =>
+  printed
+    .split("\n")
+    .slice(2)
+    .map((line) => line.trim().split(/\s{2,}/))
+    .filter((cells) => cells.length === 4)
+    .reduce((sum, cells) => sum + Number(cells[2]!.replaceAll(",", "")), 0);
+
 test("a member of the Admins-only team reads their own numbers, is told the team's are not shown, and gets no dashboard", async () => {
   await setUp(terminal, srv.url, srv.admins.code);
   const stats = await terminal.run(["stats"], machineDeps(srv.url));
   expect(stats.code).toBe(0);
   expect(stats.out).toContain("Your usage, 2026-10-20 to 2026-11-18");
   expect(stats.out).toContain(TEAM_TOTAL_NOT_SHOWN);
+  expect(ownTokens(stats.out)).toBe(300);
 
   const deps = machineDeps(srv.url);
   expect(await handleTool("get_team_usage", {}, deps)).toEqual({ isError: true, text: TEAM_NUMBERS_LIMITED });

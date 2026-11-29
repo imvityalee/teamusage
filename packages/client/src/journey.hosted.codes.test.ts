@@ -4,7 +4,8 @@ import { postFromPage, signIn } from "../../server/src/hosted.fixture.js";
 import { SIGNED_OUT_AFTER_SETUP } from "./cli-dashboard.js";
 import { configFile } from "./config.js";
 import { SYNC_ERRORS } from "./errors.js";
-import { browser, machineDeps, makeClock, openInBrowser, pluginEnv, readTeam, sessionOf, setUp, T0, useTerminal } from "./journey.fixture.js";
+import { browser, machineDeps, makeClock, openInBrowser, pluginEnv, readTeam, recent, sessionOf, setUp, T0, useTerminal } from "./journey.fixture.js";
+import { rec } from "./sync.fixture.js";
 import { countRows, startHostedServer, type HostedTestServer } from "./test-server.js";
 
 // Whole journeys of client 0.4.0 against a hosted server: what happens to a machine when its team's code or its own
@@ -64,8 +65,13 @@ test("an hour after the old code was refused, the server is asked with it again"
   expect(registrations()).toBe(2);
 });
 
-test("an admin removes the member's machine: the next quiet sync is rejected, the code in the environment registers it again and the dashboard works", async () => {
-  const plugin = (code?: string) => machineDeps(srv.url, { env: pluginEnv(srv.url, code) });
+/** Ann's usage: 30 records of the day before the journeys' day, and 5 of an earlier day, which a sync since the last one leaves out. */
+const EARLIER = Array.from({ length: 5 }, (_, i) => rec(100 + i, { date: "2026-11-05" }));
+const EVERYTHING = [...recent(30), ...EARLIER];
+const collectSince = async (since?: string) => (since === undefined ? EVERYTHING : EVERYTHING.filter((record) => record.date >= since));
+
+test("an admin removes the member's machine: the next quiet sync is rejected, the code in the environment registers it again, sends everything again and the dashboard works", async () => {
+  const plugin = (code?: string) => machineDeps(srv.url, { env: pluginEnv(srv.url, code), collect: collectSince });
   expect(await terminal.run(["sync"], plugin(srv.members.code))).toMatchObject({ code: 0 });
   const cookie = await ownerCookie();
   const listed = await srv.app.request(`/api/teams/${srv.members.publicId}/members`, { headers: { Cookie: cookie } });
@@ -77,7 +83,7 @@ test("an admin removes the member's machine: the next quiet sync is rejected, th
   expect(await terminal.run(["sync", "--quiet"], plugin())).toEqual({ code: 0, out: "", err: "" });
   expect(readFileSync(configFile("sync.log"), "utf8")).toContain(`sync failed: ${SYNC_ERRORS.tokenRejected}`);
   expect(await terminal.run(["sync"], plugin(srv.members.code))).toMatchObject({ code: 0, err: "" });
-  expect(countRows(srv.db, "usage")).toBe(30);
+  expect(countRows(srv.db, "usage")).toBe(EVERYTHING.length);
 
   const open = browser();
   expect((await terminal.run(["dashboard"], { ...plugin(), open })).code).toBe(0);
