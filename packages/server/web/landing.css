@@ -59,7 +59,7 @@
 .data-text { flex: 1 1 420px; min-width: 0; }
 .block .data-title { margin-bottom: 6px; font-size: 18px; line-height: 1.5; letter-spacing: 0; font-weight: 600; }
 .data-text p { margin: 0; font-size: 15px; color: var(--muted); }
-.data-card .btn { flex-shrink: 0; }
+.data-card .btn { flex-shrink: 0; max-width: 100%; }
 
 .start { text-align: center; }
 .start .cta { margin-top: 22px; }

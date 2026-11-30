@@ -20,9 +20,11 @@ body.site { font-size: 16px; line-height: 1.5; }
 /* The link's hit area grows to a finger's height without moving the line. */
 .aside a { padding: 12px 0; }
 .small { margin: 0; font-size: 13px; color: var(--muted); }
-/* The agreement line: a link's hit area grows to a finger's height without moving the line. */
+/* The agreement line: a link's hit area grows to a finger's height without moving the line; the focus ring hugs the words instead. */
 .agree { overflow-wrap: anywhere; }
-.agree a { padding: 12px 0; }
+.agree a { padding: 15px 0; }
+.agree a:focus-visible { outline: none; }
+.agree a:focus-visible span { outline: 2px solid var(--link); outline-offset: 2px; border-radius: 2px; }
 
 /* Buttons: pressed, every one scales a little. */
 .btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 50px; padding: 10px 22px;

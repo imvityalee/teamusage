@@ -59,9 +59,16 @@ test("the line has a class of its own, which neither legal page uses", () => {
   }
 });
 
-test("its links have a finger's height of hit area, dim while pressed, and its long words break", () => {
+test("its links are dim while pressed, and its long words break", () => {
   const css = read("site.css");
-  expect(css).toMatch(/\.agree a \{ padding: 12px 0; \}/);
   expect(css).toMatch(/\.agree a:active[^{]*\{ opacity: \.6; \}/);
   expect(css).toMatch(/\.agree \{ overflow-wrap: anywhere; \}/);
+});
+
+test("each link holds its label in one span, which carries the focus ring so that the ring hugs the words", () => {
+  for (const a of legalLine(doc, SENTENCE, LABELS).querySelectorAll("a")) {
+    expect(a.children).toHaveLength(1);
+    expect(a.children[0]?.tagName).toBe("SPAN");
+    expect(a.children[0]?.textContent).toBe(a.textContent);
+  }
 });
