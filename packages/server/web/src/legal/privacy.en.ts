@@ -62,7 +62,7 @@ export const PRIVACY_EN: LegalSection[] = [
   ),
   section(
     "Where the data is hosted and how long backups are kept",
-    "The database is kept on a server of Fly.io in Frankfurt, Germany. Backups are made continuously, as the data changes, and once a day as a snapshot of the whole disk and kept for 30 days. The continuous copy is stored by Cloudflare in the European Union; the daily snapshots stay with Fly.io. A deleted record leaves the backups when they age out.",
+    "The database is kept on a server of Fly.io in Frankfurt, Germany. Backups are made continuously, as the data changes, and once a day as a snapshot of the whole disk; both kinds are kept for 30 days. The continuous copy is stored by Cloudflare in the European Union; the daily snapshots stay with Fly.io. A deleted record leaves the backups when they age out.",
     "We run the service from the Kyrgyz Republic, so the data of people in Kyrgyzstan is kept abroad, and the data of people elsewhere can be read from Kyrgyzstan. For this cross-border transfer we rely on Article 89, part 4, of the Digital Code: the transfer is needed to perform the agreement with you, and our agreements with the providers oblige them to protect the data. When this page was written, the regulator had not yet published its list of countries with adequate protection. Data kept abroad is also subject to the law of the country where it is kept.",
   ),
   section(
