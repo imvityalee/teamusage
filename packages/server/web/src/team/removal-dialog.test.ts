@@ -85,7 +85,7 @@ describe("board 11", () => {
   test("in Russian", () => {
     m = mount([], { lang: "ru" });
     m.open(SEVERAL);
-    expect(m.within("h2")?.textContent).toBe("Удалить 2 участников?");
+    expect(m.within("h2")?.textContent).toBe("Удалить участников: 2?");
     expect(m.button("Удалить участников")).not.toBeNull();
     expect(m.within("label")?.textContent).toContain("Заменить код команды");
   });

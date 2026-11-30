@@ -36,14 +36,14 @@ test("busy keeps the last view, says when it asks again, asks once after that, a
   page.press('#range button[data-days="30"]');
   await page.flush();
   expect(tiles(page)).toBe(4);
-  expect(page.$("#status-text").textContent).toBe("This team's statistics are busy. Trying again in 12 s.");
+  expect(page.$("#status-text").textContent).toBe("Too many requests for this team's statistics. Retrying in 12 s.");
   await vi.advanceTimersByTimeAsync(11_999);
   expect(page.calls).toHaveLength(3);
   await vi.advanceTimersByTimeAsync(1);
   await page.flush();
   expect(page.calls).toHaveLength(4);
   expect(sent(page)[3]).toEqual(sent(page)[2]);
-  expect(page.$("#status-text").textContent).toBe("This team's statistics are still busy. Try again in a minute.");
+  expect(page.$("#status-text").textContent).toBe("Still too many requests for this team's statistics. Try again in a minute.");
   await vi.advanceTimersByTimeAsync(600_000);
   expect(page.calls).toHaveLength(4);
   expect(shown(page)).toContain("status");
@@ -52,7 +52,7 @@ test("busy keeps the last view, says when it asks again, asks once after that, a
 
 test("a wait longer than a minute is asked again after a minute", async () => {
   page = await bootDashboard("/dashboard", member("Acme"), busy(300), stats());
-  expect(page.$("#status-text").textContent).toBe("This team's statistics are busy. Trying again in 60 s.");
+  expect(page.$("#status-text").textContent).toBe("Too many requests for this team's statistics. Retrying in 60 s.");
   await vi.advanceTimersByTimeAsync(60_000);
   await page.flush();
   expect(page.calls).toHaveLength(3);

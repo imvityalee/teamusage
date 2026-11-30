@@ -118,7 +118,7 @@ export function removalSummary(target: RemovalTarget, lang: Lang, today: string)
     rest > 0
       ? tt(lang, "removeSeveralDetailMore", { names: target.members.slice(0, NAMES_SHOWN).map((m) => m.name).join(", "), more: countText(lang, "removeMore", rest), machines })
       : tt(lang, "removeSeveralDetail", { names: namesText(lang, target.members.map((m) => m.name)), machines });
-  return { title: tt(lang, "removeSeveralTitle", { members: countText(lang, "membersAcc", target.members.length) }), detail };
+  return { title: countText(lang, "removeSeveralTitle", target.members.length), detail };
 }
 
 /**
@@ -127,7 +127,7 @@ export function removalSummary(target: RemovalTarget, lang: Lang, today: string)
  */
 export function removedText(lang: Lang, removed: RemovalAnswer["removed"], target: RemovalTarget): string {
   const machines = Math.min(removed.machines, loneMachines(target).length);
-  const vars = { members: countText(lang, "membersAcc", removed.members), machines: countText(lang, "machineCount", machines) };
+  const vars = { members: countText(lang, "memberCount", removed.members), machines: countText(lang, "machineCount", machines) };
   if (removed.members > 0) return tt(lang, machines > 0 ? "removedBoth" : "removedMembers", vars);
   return tt(lang, machines > 0 ? "removedMachines" : "removedNone", vars);
 }

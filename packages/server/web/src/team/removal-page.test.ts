@@ -73,7 +73,7 @@ describe("after a done removal", () => {
     expect(status()).toBe(line);
     expect(line.textContent).toBe("Removed 1 member.");
     page.press("#lang button[data-lang=ru]");
-    expect(line.textContent).toBe("Удалили 1 участника.");
+    expect(line.textContent).toBe("Удалено: 1 участник.");
   });
 
   test("after one with a code, the code card shows the dots and holds no code, and Show then asks the server and shows the new one", async () => {

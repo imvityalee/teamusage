@@ -26,7 +26,7 @@ test("in Russian it is the same sentence with the labels in the accusative", asy
   page = await boot();
   page.press('#lang [data-lang="ru"]');
   expect(legal().textContent).toBe(
-    "Принимая приглашение, вы принимаете Условия использования и подтверждаете, что прочитали Политику конфиденциальности.",
+    "Присоединяясь к команде, вы принимаете Условия использования и подтверждаете, что прочитали Политику конфиденциальности.",
   );
   expect(links()).toEqual([
     ["/terms", "Условия использования"],

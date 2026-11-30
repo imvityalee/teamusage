@@ -19,8 +19,8 @@ const en = {
   openFromAgent: "Open it from your coding agent.",
   signInGithub: "Sign in with GitHub",
   noTeam: "This team was not found, or you no longer have a role in it.",
-  busy: "This team's statistics are busy. Trying again in {n} s.",
-  stillBusy: "This team's statistics are still busy. Try again in a minute.",
+  busy: "Too many requests for this team's statistics. Retrying in {n} s.",
+  stillBusy: "Still too many requests for this team's statistics. Try again in a minute.",
   wrongAddress: "This server accepts sign-in only from its own address. Ask whoever runs it to check TEAMUSAGE_PUBLIC_URL.",
 };
 

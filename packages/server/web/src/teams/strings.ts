@@ -62,7 +62,7 @@ export type TeamsKey = keyof typeof en;
 const ru: Record<TeamsKey, string> = {
   title: "Ваши команды · teamusage",
   language: "Язык",
-  noscript: "Чтобы показать ваши команды, этой странице нужен JavaScript.",
+  noscript: "Чтобы увидеть свои команды, включите JavaScript.",
   loading: "Проверяем вход…",
   failedText: "Не удалось связаться с сервером.",
   tryAgain: "Повторить",
@@ -105,7 +105,7 @@ const ru: Record<TeamsKey, string> = {
   accessError: "Выберите, кто может открыть дашборд.",
   create: "Создать команду",
   creating: "Создаём…",
-  errorPaused: "Создание новых команд временно приостановлено. Попробуйте позже.",
+  errorPaused: "Создавать новые команды пока нельзя. Попробуйте позже.",
   errorFailed: "Не удалось создать команду. Попробуйте ещё раз.",
   errorRefused: "Не удалось создать команду. Ответ сервера: {error}",
   errorNetwork: "Не удалось связаться с сервером. Проверьте соединение и попробуйте ещё раз.",

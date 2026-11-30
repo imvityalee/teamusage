@@ -165,7 +165,7 @@ describe("accounts popover", () => {
     expect(btn.nextElementSibling).toBe(pop);
     const ru = controls(model({ open: "accounts" }), "ru");
     expect(text(ru.querySelector(".popover .pop-title"))).toBe("Аккаунты за этот период");
-    expect(rowsOf(ru).map((r) => text(r.querySelector(".pop-name")))).toEqual(["Команда · Devcats", "Неизвестно", "Личный"]);
+    expect(rowsOf(ru).map((r) => text(r.querySelector(".pop-name")))).toEqual(["Team · Devcats", "Неизвестно", "Личный"]);
   });
 
   test("ticking a box and Show all report the account key as given", () => {

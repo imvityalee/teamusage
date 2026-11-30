@@ -13,9 +13,9 @@ describe("accountName", () => {
   });
 
   test("the agreed display names in Russian", () => {
-    expect(accountName("team:Devcats", "ru")).toBe("Команда · Devcats");
+    expect(accountName("team:Devcats", "ru")).toBe("Team · Devcats");
     expect(accountName("enterprise:Acme", "ru")).toBe("Enterprise · Acme");
-    expect(accountName("team:", "ru")).toBe("Команда");
+    expect(accountName("team:", "ru")).toBe("Team");
     expect(accountName("enterprise:", "ru")).toBe("Enterprise");
     expect(accountName("personal", "ru")).toBe("Личный");
     expect(accountName("api", "ru")).toBe("API-ключ");
@@ -35,7 +35,7 @@ describe("Codex and Other agents names", () => {
     expect(accountName("chatgpt:personal", "en")).toBe("Personal · ChatGPT");
     expect(accountName("chatgpt:personal", "ru")).toBe("Личный · ChatGPT");
     expect(accountName("chatgpt:team", "en")).toBe("Team · ChatGPT");
-    expect(accountName("chatgpt:team", "ru")).toBe("Команда · ChatGPT");
+    expect(accountName("chatgpt:team", "ru")).toBe("Team · ChatGPT");
     expect(accountName("chatgpt:enterprise", "en")).toBe("Enterprise · ChatGPT");
     expect(accountName("chatgpt:api", "en")).toBe("API key · ChatGPT");
     expect(accountName("chatgpt:api", "ru")).toBe("API-ключ · ChatGPT");

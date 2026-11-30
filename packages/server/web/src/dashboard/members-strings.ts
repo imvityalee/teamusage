@@ -31,7 +31,7 @@ export const membersRu: Record<keyof typeof membersEn, string> = {
   neverSyncedLine: "данные ещё не отправлялись",
   syncedToday: "Отправлено сегодня",
   syncedYesterday: "Отправлено вчера",
-  neverSynced: "Ещё не отправлялось",
+  neverSynced: "Отправок ещё не было",
   notSyncing: "Нет отправок",
-  notCounted: "Использование на этом устройстве с тех пор ещё не учтено",
+  notCounted: "Расход на этом устройстве с тех пор ещё не учтён",
 };

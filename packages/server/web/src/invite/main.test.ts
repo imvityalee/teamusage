@@ -116,7 +116,7 @@ describe("before accepting", () => {
     expect(page.$("#switch-line").hidden).toBe(true);
     // The day is drawn in the machine's zone, like the page's; answers.test.ts pins its format in a given zone.
     expect(page.$("#expiry-note").textContent).toBe(
-      `The invitation works once and until ${shortDay(DAY, "en")}. Signing in gives teamusage no access to your repositories or your email.`,
+      `The invitation can be used once, until ${shortDay(DAY, "en")}. Signing in gives teamusage no access to your repositories or your email.`,
     );
   });
 

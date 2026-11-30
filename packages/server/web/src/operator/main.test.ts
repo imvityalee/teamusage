@@ -41,7 +41,7 @@ describe("who is asking", () => {
   test("a 404 on the list says the page is not for this person, with their login, a link to /teams and Sign out", async () => {
     page = await boot("en", user([], LOGIN), notFound());
     expect(page.shownViews()).toEqual(["notOperator"]);
-    expect(page.$("[data-view=notOperator] h1").textContent).toBe("This page is for the operator of this service.");
+    expect(page.$("[data-view=notOperator] h1").textContent).toBe("This page is for the operator of this service");
     expect(page.$("#operator-login").textContent).toBe(`You are signed in as @${LOGIN}.`);
     expect(page.$<HTMLAnchorElement>("#your-teams").getAttribute("href")).toBe("/teams");
     expect(page.$("#your-teams").textContent).toBe("Your teams");

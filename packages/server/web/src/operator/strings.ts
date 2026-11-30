@@ -13,7 +13,7 @@ const en = {
   signedOutTitle: "Sign in to open the operator page",
   signInGithub: "Sign in with GitHub",
   signinFailed: "Sign-in did not finish. Try again.",
-  notOperatorTitle: "This page is for the operator of this service.",
+  notOperatorTitle: "This page is for the operator of this service",
   notOperatorText: "You are signed in as @{login}.",
   yourTeams: "Your teams",
   signOut: "Sign out",
@@ -49,7 +49,7 @@ const ru: Record<OperatorKey, string> = {
   signedOutTitle: "Войдите, чтобы открыть страницу оператора",
   signInGithub: "Войти через GitHub",
   signinFailed: "Войти не получилось. Попробуйте ещё раз.",
-  notOperatorTitle: "Эта страница — только для оператора сервиса.",
+  notOperatorTitle: "Эта страница — только для оператора сервиса",
   notOperatorText: "Вы вошли как @{login}.",
   yourTeams: "Ваши команды",
   signOut: "Выйти",
@@ -68,7 +68,7 @@ const ru: Record<OperatorKey, string> = {
   colRows: "Записи о расходе",
   colLastSync: "Последняя отправка",
   never: "Не было",
-  notSyncing: "Не отправляет данные",
+  notSyncing: "Нет отправок",
   noOwner: "—",
 };
 

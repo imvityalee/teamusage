@@ -23,8 +23,8 @@ export const en = {
   signInGithub: "Sign in with GitHub",
   memberPrompt: "Team member?",
   howToOpen: "Open the dashboard from your coding agent",
-  notFoundTitle: "This team was not found, or you no longer have a role in it.",
-  viewerTitle: "Viewers open the dashboard only.",
+  notFoundTitle: "This team was not found, or you no longer have a role in it",
+  viewerTitle: "Viewers open the dashboard only",
   openDashboard: "Open the dashboard",
   cancel: "Cancel",
 };
@@ -52,8 +52,8 @@ export const ru: Record<keyof typeof en, string> = {
   signInGithub: "Войти через GitHub",
   memberPrompt: "Вы участник команды?",
   howToOpen: "Откройте дашборд из своего агента",
-  notFoundTitle: "Команда не найдена, или у вас в ней больше нет роли.",
-  viewerTitle: "Наблюдателям доступен только дашборд.",
+  notFoundTitle: "Команда не найдена, или у вас в ней больше нет роли",
+  viewerTitle: "Наблюдателям доступен только дашборд",
   openDashboard: "Открыть дашборд",
   cancel: "Отмена",
 };

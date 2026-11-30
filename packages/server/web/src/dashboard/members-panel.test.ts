@@ -104,7 +104,7 @@ describe("members table: accounts", () => {
     ]);
     expect(accountLines(root)).toEqual([["Team · Devcats · Premium 78%", "Unknown 13%", "+1"], ["Team · Devcats · Premium 98%", "Unknown 2%"], "—"]);
     expect(render(statsFixture(), "ru").querySelectorAll("#members thead th")[4]?.textContent).toBe("Аккаунты");
-    expect(accountLines(render(statsFixture(), "ru"))[0]).toEqual(["Команда · Devcats · Premium 78%", "Неизвестно 13%", "+1"]);
+    expect(accountLines(render(statsFixture(), "ru"))[0]).toEqual(["Team · Devcats · Premium 78%", "Неизвестно 13%", "+1"]);
   });
 
   test("many accounts: two lines and the count of the rest; ties keep a fixed order", () => {

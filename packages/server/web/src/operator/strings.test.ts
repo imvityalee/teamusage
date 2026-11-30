@@ -25,7 +25,7 @@ test("the English texts of the brief are the ones in the table", () => {
     countLine: "{count} of {max}",
     signedOutTitle: "Sign in to open the operator page",
     signInGithub: "Sign in with GitHub",
-    notOperatorTitle: "This page is for the operator of this service.",
+    notOperatorTitle: "This page is for the operator of this service",
     notOperatorText: "You are signed in as @{login}.",
     yourTeams: "Your teams",
     empty: "No team has been created yet.",

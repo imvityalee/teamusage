@@ -45,7 +45,7 @@ describe("who sees what", () => {
   test("a viewer sees that viewers open the dashboard only, with a link to it, and no code is asked", async () => {
     page = await bootTeam(teamInfo("viewer"));
     expect(page.shownViews()).toEqual(["viewer"]);
-    expect(page.$("[data-view=viewer] h1").textContent).toBe("Viewers open the dashboard only.");
+    expect(page.$("[data-view=viewer] h1").textContent).toBe("Viewers open the dashboard only");
     expect(page.$("#viewer-dashboard").getAttribute("href")).toBe(`/dashboard?team=${T}`);
     expect(visible(page, "#team-nav")).toBe(false);
     expect(page.$("#cards").childElementCount).toBe(0);

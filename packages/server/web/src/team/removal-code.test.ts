@@ -17,7 +17,7 @@ test("the dialog becomes board 12: Removed, the new code in its box, Copy code a
   await showCode();
   expect(m.within("h2")?.textContent).toBe("The team has a new code");
   expect(m.within(".badge")?.textContent).toBe("Removed");
-  expect(m.text()).toContain("Nurlan Asanov was removed. The old code no longer lets anyone join. Everyone who already joined keeps working and needs nothing.");
+  expect(m.text()).toContain("Nurlan Asanov was removed. The old code no longer lets anyone join. Everyone who already joined keeps working and doesn't need to do anything.");
   expect(m.within(".code")?.textContent).toBe(NEW_CODE);
   expect(m.within(".code")?.getAttribute("aria-label")).toBe("New team code");
   expect(m.text()).toContain("Send it only to people who join from now on. You can show it again on the team page.");

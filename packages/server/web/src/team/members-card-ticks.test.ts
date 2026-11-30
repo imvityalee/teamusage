@@ -63,7 +63,7 @@ describe("the boxes and the bar", () => {
   test("with more than 500 members the first press ticks 500 (the box mixed, the bar says the most one removal takes), the second unticks them", async () => {
     m = await mountMembers(team(2000));
     headBox().click();
-    expect(selected()).toBe("500 ticked, the most one removal takes.");
+    expect(selected()).toBe("500 selected, the most one removal can take.");
     expect(boxes().every((b) => b.checked)).toBe(true);
     expect([headBox().checked, headBox().indeterminate]).toEqual([false, true]);
     for (let i = 0; i < 20; i++) m.click("button[data-step='next']");
@@ -78,7 +78,7 @@ describe("the boxes and the bar", () => {
     m.type("Person 1999");
     expect([headBox().checked, headBox().indeterminate]).toEqual([false, false]);
     headBox().click();
-    expect(selected()).toBe("500 ticked, the most one removal takes.");
+    expect(selected()).toBe("500 selected, the most one removal can take.");
     expect(boxes()[0]?.checked).toBe(false);
   });
 

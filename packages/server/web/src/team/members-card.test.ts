@@ -119,13 +119,13 @@ describe("the machines of a member", () => {
     expect([more.getAttribute("aria-expanded"), more.getAttribute("aria-controls"), panel.hidden]).toEqual(["false", "machines-1", true]);
     more.click();
     expect([more.getAttribute("aria-expanded"), panel.hidden]).toEqual(["true", false]);
-    expect(panel.querySelector("ul")?.getAttribute("aria-label")).toBe("Machines of Maximilian");
+    expect(panel.querySelector("ul")?.getAttribute("aria-label")).toBe("Maximilian's machines");
     expect([...panel.querySelectorAll("li")].map((li) => li.textContent)).toEqual([
       "first-mbpLast sync: todayRemove machine",
       "secondLast sync: 26 days agoRemove machine",
       "thirdLast sync: neverRemove machine",
     ]);
-    expect(panel.querySelector("[data-action='remove-machine']")?.getAttribute("aria-label")).toBe("Remove machine first-mbp of Maximilian");
+    expect(panel.querySelector("[data-action='remove-machine']")?.getAttribute("aria-label")).toBe("Remove Maximilian's machine first-mbp");
     more.click();
     expect([more.getAttribute("aria-expanded"), panel.hidden]).toEqual(["false", true]);
   });

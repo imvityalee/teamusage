@@ -225,7 +225,7 @@ describe("language", () => {
     expect($('#lang button[data-lang="ru"]').getAttribute("aria-pressed")).toBe("true");
     expect($('#range button[data-days="90"]').textContent).toBe("3 месяца");
     expect($("#stats .tile .k").textContent).toBe("Всего токенов");
-    expect($('label[for="invite"]').textContent).toBe("Инвайт-код");
+    expect($('label[for="invite"]').textContent).toBe("Код команды");
     expect(keys(win.localStorage as unknown as Storage)).toEqual([LANG_KEY]);
     expect(win.localStorage.getItem(LANG_KEY)).toBe("ru");
   });
@@ -892,7 +892,7 @@ describe("filters", () => {
     await flush();
     expect(calls).toHaveLength(before);
     expect($("#accounts-btn").textContent?.trim()).toBe("1 аккаунт");
-    expect(chipTexts()).toEqual(["Команда · Devcats"]);
+    expect(chipTexts()).toEqual(["Team · Devcats"]);
     expect([...doc.querySelectorAll("#members thead th")][4]?.textContent).toBe("Аккаунты");
 
     const noTeam = { ...statsFixture(), available: { ...statsFixture().available, accounts: [{ key: "personal", tokens: 5 }] } };

@@ -81,7 +81,7 @@ describe("the link", () => {
     await openFor([created()], { lang: "ru" });
     choose("admin");
     await createLink();
-    expect(text(dialogOf(m))).toContain("Ссылка сработает один раз в течение 7 дней — для того аккаунта GitHub, с которого её откроют первым. Отправьте её в личном сообщении.");
+    expect(text(dialogOf(m))).toContain("Ссылка сработает один раз в течение 7 дней — для аккаунта GitHub, который откроет её первым. Отправьте её в личном сообщении.");
   });
 
   test("the new invite is in the list behind the dialog, with its end day", async () => {
