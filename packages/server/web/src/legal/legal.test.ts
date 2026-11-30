@@ -3,8 +3,8 @@ import { Window } from "happy-dom";
 import { describe, expect, test } from "vitest";
 import type { Lang } from "../i18n.js";
 import { expectComplete, expectEnglishInHtml } from "../site/i18n.fixture.js";
-import { PRIVACY } from "./privacy.js";
-import { LEGAL_TEXT_IS_PLACEHOLDER, strings } from "./strings.js";
+import { PRIVACY, type LegalSection } from "./privacy.js";
+import { strings } from "./strings.js";
 import { TERMS } from "./terms.js";
 
 const LANGS: Lang[] = ["en", "ru"];
@@ -12,14 +12,28 @@ const PAGES = [
   ["privacy", PRIVACY, readFileSync(new URL("../../privacy.html", import.meta.url), "utf8")],
   ["terms", TERMS, readFileSync(new URL("../../terms.html", import.meta.url), "utf8")],
 ] as const;
-const PREFIX = { en: "[Placeholder]", ru: "[Заглушка]" };
-const PLACEHOLDER_TEXT = {
-  en: "This section is supplied by the service's owner before launch.",
-  ru: "Этот раздел владелец сервиса добавит до запуска.",
-};
+const BLANK = /\[[A-ZА-Я ]{3,}\]/;
+const DRAFT_WORDS = /placeholder|заглушк/i;
+const EMAIL = /[\w.+-]+@[\w-]+(?:\.[\w-]+)+/g;
 const FACT_PHRASES = {
   en: ["24 months", "not verified", "can read the database"],
   ru: ["24 месяцев", "не проверяется", "может читать базу данных"],
+};
+const NAMED = {
+  en: ["teamusage.dev", "Frankfurt", "30 days"],
+  ru: ["teamusage.dev", "Франкфурт", "30 дней"],
+};
+const ADDED = {
+  en: {
+    refused: "A registration that carries a team code the service does not know is refused, and nothing from it is kept.",
+    ip: "Like any website, the server receives your IP address with each request. It holds it in memory for a short time to limit failed sign-in attempts, and writes it neither to the database nor to a log of its own. The hosting provider handles it to deliver the request.",
+    nothingElse: "Nothing else: no analytics, no advertising, and nothing is loaded from other sites.",
+  },
+  ru: {
+    refused: "Регистрация с кодом команды, которого сервис не знает, отклоняется, и ничего из неё не сохраняется.",
+    ip: "Как любой сайт, сервер получает ваш IP-адрес с каждым запросом. Он недолго держит его в памяти, чтобы ограничивать неудачные попытки входа, и не записывает его ни в базу данных, ни в собственный журнал. Хостинг-провайдер обрабатывает его, чтобы доставить запрос.",
+    nothingElse: "Больше ничего: ни аналитики, ни рекламы, и ничего не загружается с других сайтов.",
+  },
 };
 /** The sentence about the language and the sentence that names the table's page size (`teamusage.rows`), which must follow it at once. */
 const BROWSER_STORAGE = {
@@ -41,9 +55,11 @@ describe("the string table", () => {
   });
 });
 
+const allText = (sections: LegalSection[]): string[] => sections.flatMap((s) => [s.heading, ...s.paragraphs]);
+
 describe.each(PAGES)("%s", (_name, page) => {
-  test("English and Russian have the same sections with the same placeholder flags in the same order", () => {
-    expect(page.ru.map((s) => s.placeholder)).toEqual(page.en.map((s) => s.placeholder));
+  test("English and Russian have the same number of sections and, section by section, of paragraphs", () => {
+    expect(page.ru.map((s) => s.paragraphs.length)).toEqual(page.en.map((s) => s.paragraphs.length));
   });
 
   test.each(LANGS)("no %s section is empty", (lang) => {
@@ -55,28 +71,36 @@ describe.each(PAGES)("%s", (_name, page) => {
     }
   });
 
-  test.each(LANGS)("every %s placeholder section is marked and holds the one standard paragraph", (lang) => {
-    for (const s of page[lang].filter((x) => x.placeholder)) {
-      expect(s.heading.startsWith(`${PREFIX[lang]} `), s.heading).toBe(true);
-      expect(s.paragraphs, s.heading).toEqual([PLACEHOLDER_TEXT[lang]]);
+  test.each(LANGS)("no %s text holds a blank in square brackets or the word placeholder", (lang) => {
+    for (const text of allText(page[lang])) {
+      expect(text).not.toMatch(BLANK);
+      expect(text).not.toMatch(DRAFT_WORDS);
+    }
+  });
+});
+
+describe("what the two pages name together", () => {
+  test.each(LANGS)("%s: teamusage.dev, Frankfurt and 30 days each appear somewhere", (lang) => {
+    const text = [...allText(PRIVACY[lang]), ...allText(TERMS[lang])].join("\n");
+    for (const phrase of NAMED[lang]) expect(text, phrase).toContain(phrase);
+  });
+
+  test("the contact address is one address, the same in the four texts, and looks like an email address", () => {
+    const found = LANGS.flatMap((lang) => [...allText(PRIVACY[lang]), ...allText(TERMS[lang])].flatMap((t) => t.match(EMAIL) ?? []));
+    expect(new Set(found).size).toBe(1);
+    expect(found.length).toBeGreaterThanOrEqual(4);
+    for (const lang of LANGS) {
+      for (const sections of [PRIVACY[lang], TERMS[lang]]) expect(allText(sections).join("\n"), lang).toMatch(EMAIL);
     }
   });
 
-  test.each(LANGS)("no %s section that states a fact carries the placeholder mark", (lang) => {
-    for (const s of page[lang].filter((x) => !x.placeholder)) {
-      expect(s.heading.startsWith(PREFIX[lang]), s.heading).toBe(false);
-      expect(s.paragraphs.join(" "), s.heading).not.toContain(PLACEHOLDER_TEXT[lang]);
-    }
-  });
-
-  test("the flag says the text is placeholder for as long as any section is", () => {
-    const anyPlaceholder = page.en.some((s) => s.placeholder);
-    expect(LEGAL_TEXT_IS_PLACEHOLDER || !anyPlaceholder).toBe(true);
+  test("the terms have ten sections in both languages", () => {
+    for (const lang of LANGS) expect(TERMS[lang]).toHaveLength(10);
   });
 });
 
 /** The sections written in a page's HTML, read as `main.js` finds them before it runs. */
-function staticSections(html: string): { heading: string | undefined; paragraphs: (string | null)[]; placeholder: boolean }[] {
+function staticSections(html: string): { heading: string | undefined; paragraphs: (string | null)[]; }[] {
   const win = new Window();
   try {
     const doc = win.document as unknown as Document;
@@ -84,7 +108,6 @@ function staticSections(html: string): { heading: string | undefined; paragraphs
     return Array.from(doc.querySelectorAll("#sections > section")).map((s) => ({
       heading: s.querySelector("h2")?.textContent,
       paragraphs: Array.from(s.querySelectorAll("p")).map((p) => p.textContent),
-      placeholder: s.classList.contains("placeholder"),
     }));
   } finally {
     void win.happyDOM.close();
@@ -93,40 +116,31 @@ function staticSections(html: string): { heading: string | undefined; paragraphs
 
 describe("the HTML before the script runs", () => {
   test.each(PAGES)("%s.html holds the English sections, so it reads without script", (_name, page, html) => {
-    expect(staticSections(html)).toEqual(page.en.map((s) => ({ heading: s.heading, paragraphs: s.paragraphs, placeholder: s.placeholder })));
+    expect(staticSections(html)).toEqual(page.en.map((s) => ({ heading: s.heading, paragraphs: s.paragraphs })));
   });
 });
 
 describe("the facts of the privacy page", () => {
   test.each(LANGS)("hold the exact %s phrases", (lang) => {
-    const facts = PRIVACY[lang].filter((s) => !s.placeholder);
-    const text = facts.flatMap((s) => s.paragraphs).join("\n");
+    const text = PRIVACY[lang].flatMap((s) => s.paragraphs).join("\n");
     for (const phrase of FACT_PHRASES[lang]) expect(text, phrase).toContain(phrase);
   });
 
   test.each(LANGS)("name the rows-per-page choice in %s right after the sentence about the language", (lang) => {
     const [language, rows] = BROWSER_STORAGE[lang];
-    const keeps = PRIVACY[lang].filter((s) => !s.placeholder)[4]?.paragraphs.join("\n") ?? "";
+    const keeps = PRIVACY[lang][4]?.paragraphs.join("\n") ?? "";
     expect(keeps).toContain(`${language} ${rows}`);
   });
 
-  test("are seven sections of facts, then the six placeholders the brief names", () => {
-    expect(PRIVACY.en.filter((s) => !s.placeholder).map((s) => s.heading)).toEqual([
-      "What is sent",
-      "What is never sent",
-      "Who can see a team's numbers",
-      "Accounts",
-      "What a browser keeps",
-      "Known limits",
-      "Keeping and deleting",
-    ]);
-    expect(PRIVACY.en.filter((s) => s.placeholder)).toHaveLength(6);
+  test("hold the heading the terms name", () => {
+    expect(PRIVACY.en.map((s) => s.heading)).toContain("Who can see a team's numbers");
   });
-});
 
-describe("the terms", () => {
-  test("are placeholders from the first section to the last", () => {
-    for (const lang of LANGS) expect(TERMS[lang].every((s) => s.placeholder)).toBe(true);
-    expect(TERMS.en).toHaveLength(8);
+  test.each(LANGS)("%s: the refused registration and the IP address are added to the sections the draft names", (lang) => {
+    const sent = PRIVACY[lang][0]?.paragraphs ?? [];
+    const keeps = PRIVACY[lang][4]?.paragraphs ?? [];
+    expect(sent.at(-1)).toBe(ADDED[lang].refused);
+    expect(keeps.at(-2)).toBe(ADDED[lang].ip);
+    expect(keeps.at(-1)).toBe(ADDED[lang].nothingElse);
   });
 });

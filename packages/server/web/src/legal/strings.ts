@@ -1,8 +1,5 @@
 import type { Table } from "../site/i18n.js";
 
-/** True until the owner's legal text replaces the placeholders; while true both pages show the banner. Plan 6 refuses to launch with it true. */
-export const LEGAL_TEXT_IS_PLACEHOLDER = true;
-
 /** What the privacy and terms pages say besides their sections, in English (also written in the HTML) and Russian. */
 
 const en = {
@@ -10,7 +7,8 @@ const en = {
   termsDocTitle: "Terms · teamusage",
   language: "Language",
   navLegal: "Legal",
-  banner: "Draft. The legal text on this page is a placeholder. It is replaced before launch.",
+  notHostedNotice:
+    "This server is not teamusage.dev. The text below is the policy of the service at teamusage.dev; whoever runs this server answers for it.",
   privacyHeading: "Privacy policy",
   termsHeading: "Terms of service",
   footerPrivacy: "Privacy",
@@ -24,7 +22,8 @@ const ru: Record<LegalKey, string> = {
   termsDocTitle: "Условия · teamusage",
   language: "Язык",
   navLegal: "Правовая информация",
-  banner: "Черновик. Юридический текст на этой странице — заглушка. Его заменят до запуска.",
+  notHostedNotice:
+    "Этот сервер — не teamusage.dev. Текст ниже относится к сервису teamusage.dev; за этот сервер отвечает тот, кто его запустил.",
   privacyHeading: "Политика конфиденциальности",
   termsHeading: "Условия использования",
   footerPrivacy: "Конфиденциальность",

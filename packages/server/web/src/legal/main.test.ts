@@ -1,5 +1,6 @@
 import { readFileSync } from "node:fs";
 import { Window } from "happy-dom";
+import { HOSTED_SERVER_URL } from "@teamusage/shared";
 import { afterEach, describe, expect, test, vi } from "vitest";
 import { PRIVACY } from "./privacy.js";
 import { strings } from "./strings.js";
@@ -18,11 +19,11 @@ let staticSections: string[];
 
 const $ = <T extends HTMLElement = HTMLElement>(sel: string) => doc.querySelector(sel) as T;
 
-async function boot(page: keyof typeof PAGES, language = "en-US"): Promise<void> {
+async function boot(page: keyof typeof PAGES, language = "en-US", origin = "http://localhost:8787"): Promise<void> {
   const html = readFileSync(new URL(`../../${PAGES[page].file}`, import.meta.url), "utf8");
   const body = /<body([^>]*)>([\s\S]*)<\/body>/.exec(html);
   win = new Window({
-    url: `http://localhost:8787/${page}`,
+    url: `${origin}/${page}`,
     settings: { disableJavaScriptEvaluation: true, disableJavaScriptFileLoading: true, disableCSSFileLoading: true },
   });
   doc = win.document as unknown as Document;
@@ -47,13 +48,18 @@ afterEach(async () => {
 });
 
 describe.each(Object.keys(PAGES) as (keyof typeof PAGES)[])("the %s page", (page) => {
-  test("shows the draft banner while the legal text is a placeholder, in the chosen language", async () => {
+  test("hides the notice on the hosted service", async () => {
+    await boot(page, "en-US", HOSTED_SERVER_URL);
+    expect($("#banner").hidden).toBe(true);
+  });
+
+  test("says on another server that the text is the hosted service's, in the chosen language", async () => {
     await boot(page);
-    expect($(".notice.warn").hidden).toBe(false);
-    expect($(".notice.warn").textContent).toBe(strings.en.banner);
+    expect($("#banner").hidden).toBe(false);
+    expect($("#banner").textContent).toBe(strings.en.notHostedNotice);
     $<HTMLButtonElement>('#lang button[data-lang="ru"]').click();
-    expect($(".notice.warn").hidden).toBe(false);
-    expect($(".notice.warn").textContent).toBe(strings.ru.banner);
+    expect($("#banner").hidden).toBe(false);
+    expect($("#banner").textContent).toBe(strings.ru.notHostedNotice);
   });
 
   test("draws every section as a heading and its paragraphs, in English and then in Russian", async () => {
@@ -81,11 +87,5 @@ describe.each(Object.keys(PAGES) as (keyof typeof PAGES)[])("the %s page", (page
     await boot(page, "ru-RU");
     expect($("h1").textContent).toBe(strings.ru[page === "privacy" ? "privacyHeading" : "termsHeading"]);
     expect(fetchSpy).not.toHaveBeenCalled();
-  });
-
-  test("marks the sections that are placeholders, and only those", async () => {
-    await boot(page);
-    const marked = Array.from(doc.querySelectorAll("#sections > section")).map((s) => s.classList.contains("placeholder"));
-    expect(marked).toEqual(PAGES[page].sections.en.map((s) => s.placeholder));
   });
 });

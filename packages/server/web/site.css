@@ -152,13 +152,12 @@ body:has(.dialog[open]) { overflow: hidden; }
   @starting-style { .dialog[open] { transform: none; } }
 }
 
-/* The legal pages: a wider column of sections, the placeholders in muted type */
+/* The legal pages: a wider column of sections */
 .page.legal { max-width: 680px; }
 .legal .notice { margin-top: 20px; }
 .legal-section { margin-top: 32px; }
 .legal-section h2 { margin: 0; font-size: 18px; line-height: 1.3; font-weight: 600; overflow-wrap: anywhere; }
 .legal-section p { margin: 8px 0 0; overflow-wrap: anywhere; }
-.legal-section.placeholder { color: var(--muted); }
 
 /* The links at the foot of the new pages */
 .site-foot { max-width: 1120px; margin: 0 auto; padding: 32px 24px 40px; font-size: 13px; color: var(--muted); }
