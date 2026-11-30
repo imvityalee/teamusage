@@ -24,7 +24,7 @@ const NAMED = {
   en: ["Frankfurt", "30 days"],
   ru: ["Франкфурт", "30 дней"],
 };
-/** A host of the service's own name, such as teamusage.dev; never the database file's name. */
+/** "teamusage" followed by dotted words, such as teamusage.dev; it would match teamusage.sqlite too, which the texts do not name. */
 const SERVICE_HOST = /\bteamusage(?:\.[a-z]+)+/gi;
 /** The heading of the privacy page that the terms cite, in each language. */
 const CITED_HEADING = [

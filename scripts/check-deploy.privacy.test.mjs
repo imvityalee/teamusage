@@ -1,8 +1,9 @@
 // Tests for the rules of check-deploy.mjs that hold the configuration to the privacy page: the region it names, how
 // long backups are kept, encrypted connections. The page's text is the one source; the check never changes it.
 // Run with: node --test scripts/check-deploy.privacy.test.mjs
+import assert from "node:assert/strict";
 import { test } from "node:test";
-import { checkWith, expectFailure, flyWith } from "./check-deploy.fixture.mjs";
+import { checkCopy, checkWith, expectFailure, flyWith, replaced } from "./check-deploy.fixture.mjs";
 
 const PRIVACY_EN = "packages/server/web/src/legal/privacy.en.ts";
 const PRIVACY_RU = "packages/server/web/src/legal/privacy.ru.ts";
@@ -24,16 +25,33 @@ test("a region other than the city the privacy page names", () =>
 test("connections that are not forced to HTTPS", () =>
   expectFailure(flyWith("force_https = true", "force_https = false"), /fly\.toml: force_https = false must be true/));
 
-test("the first volume command of OPERATIONS.md with another retention", () =>
+const VOLUME_COMMAND = "fly volumes create teamusage_data -a teamusage -r fra -s 3 --snapshot-retention 30 -y";
+
+test("a volume command of the app without the retention flag", () =>
   expectFailure(
-    checkWith(OPERATIONS, "--snapshot-retention 30", "--snapshot-retention 7"),
-    /OPERATIONS\.md: --snapshot-retention 7 must be --snapshot-retention 30, the days the privacy page names/,
+    checkWith(OPERATIONS, " --snapshot-retention 30", ""),
+    /OPERATIONS\.md: fly volumes create teamusage_data -a teamusage -r fra -s 3 -y must carry --snapshot-retention 30/,
   ));
 
-test("the last volume command of OPERATIONS.md with another retention", () =>
+test("the last volume command of the app with another retention", () =>
   expectFailure(
     checkWith(OPERATIONS, /--snapshot-retention 30(?![\s\S]*--snapshot-retention)/, "--snapshot-retention 7"),
-    /OPERATIONS\.md: --snapshot-retention 7 must be --snapshot-retention 30, the days the privacy page names/,
+    /OPERATIONS\.md: fly volumes create teamusage_data -a teamusage -r fra -s 3 --snapshot-retention 7 -y must carry --snapshot-retention 30/,
+  ));
+
+test("a volume command of the app in another region", () =>
+  expectFailure(
+    checkWith(OPERATIONS, "-a teamusage -r fra", "-a teamusage -r ams"),
+    /OPERATIONS\.md: fly volumes create teamusage_data -a teamusage -r ams -s 3 --snapshot-retention 30 -y must carry -r fra/,
+  ));
+
+test("no volume command of the app", () =>
+  expectFailure(checkWith(OPERATIONS, /^fly volumes create .*\n/gm, ""), /OPERATIONS\.md: must hold a fly volumes create -a teamusage command/));
+
+test("a volume command of another app with another retention passes", () =>
+  assert.deepEqual(
+    checkCopy(OPERATIONS, (s) => replaced(s, VOLUME_COMMAND, `${VOLUME_COMMAND}\nfly volumes create teamusage_data -a teamusage-rehearsal -r fra -s 1 --snapshot-retention 1 -y`)),
+    [],
   ));
 
 test("the number of days is read from the English privacy text", () => {
