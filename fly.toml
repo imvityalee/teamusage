@@ -19,6 +19,8 @@ kill_timeout = 45
   app = "/app/packages/server/hosted/start.sh"
 
 [http_service]
+  # Fly refuses a service that names no process once [processes] is set.
+  processes = ["app"]
   internal_port = 8787
   force_https = true
   auto_stop_machines = "off"

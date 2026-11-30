@@ -31,6 +31,7 @@ export function checkFlySettings(c) {
   c.expect("env", "TEAMUSAGE_PUBLIC_URL", literal(c.required(HOSTED, hostedAddress(c.root), "HOSTED_SERVER_URL")));
   c.expect("env", "TEAMUSAGE_MODE", '"hosted"');
   c.expect("http_service", "internal_port", c.source(CONFIG, c.text(CONFIG), /integer\(env\.PORT, (\d+),/, "the server's default port"));
+  c.expect("http_service", "processes", '["app"]');
   c.expect("http_service", "auto_stop_machines", '"off"');
   c.expect("http_service", "min_machines_running", "1");
   c.expect("build", "build-target", '"hosted"');

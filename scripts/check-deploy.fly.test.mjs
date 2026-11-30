@@ -41,6 +41,9 @@ test("a kill_timeout of exactly 35 passes", () => assert.deepEqual(flyWith("kill
 test("no machine kept running", () =>
   expectFailure(flyWith("min_machines_running = 1", "min_machines_running = 0"), /fly\.toml: min_machines_running = 0 must be 1/));
 
+test("a service that names no process, which Fly refuses beside [processes]", () =>
+  expectFailure(flyWith(/\n\s*processes = \["app"\]/, ""), /fly\.toml: \[http_service\] must set processes = \["app"\]/));
+
 test("a build without the hosted target", () =>
   expectFailure(flyWith(/\n\s*build-target = "hosted"/, ""), /fly\.toml: \[build\] must set build-target = "hosted"/));
 
