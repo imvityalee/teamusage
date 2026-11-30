@@ -1,4 +1,4 @@
-/** One part of a legal page: a heading and its paragraphs. */
+/** One section of a legal page: its heading and paragraphs. */
 export type LegalSection = { heading: string; paragraphs: string[] };
 
 /** A section of the owner's text. */

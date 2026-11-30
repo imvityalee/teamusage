@@ -23,6 +23,11 @@ const NAMED = {
   en: ["teamusage.dev", "Frankfurt", "30 days"],
   ru: ["teamusage.dev", "Франкфурт", "30 дней"],
 };
+/** The heading of the privacy page that the terms cite, in each language. */
+const CITED_HEADING = [
+  ["en", "Who can see a team's numbers"],
+  ["ru", "Кто видит данные команды"],
+] as const;
 const ADDED = {
   en: {
     refused: "A registration that carries a team code the service does not know is refused, and nothing from it is kept.",
@@ -132,8 +137,9 @@ describe("the facts of the privacy page", () => {
     expect(keeps).toContain(`${language} ${rows}`);
   });
 
-  test("hold the heading the terms name", () => {
-    expect(PRIVACY.en.map((s) => s.heading)).toContain("Who can see a team's numbers");
+  test.each(CITED_HEADING)("%s: the terms cite a heading the privacy page has", (lang, heading) => {
+    expect(PRIVACY[lang].map((s) => s.heading)).toContain(heading);
+    expect(TERMS[lang].flatMap((s) => s.paragraphs).join("\n")).toContain(heading);
   });
 
   test.each(LANGS)("%s: the refused registration and the IP address are added to the sections the draft names", (lang) => {

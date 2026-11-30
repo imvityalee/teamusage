@@ -1,6 +1,6 @@
 import { facts, type LegalSection } from "./section.js";
 
-/** The privacy policy in English, section by section as the owner wrote it. */
+/** The privacy policy in English: the product's facts, then the owner's sections. */
 export const PRIVACY_EN: LegalSection[] = [
   facts(
     "What is sent",

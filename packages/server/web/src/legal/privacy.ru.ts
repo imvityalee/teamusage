@@ -1,6 +1,6 @@
 import { facts, type LegalSection } from "./section.js";
 
-/** The privacy policy in Russian, section by section as the owner wrote it. */
+/** The privacy policy in Russian: the product's facts, then the owner's sections. */
 export const PRIVACY_RU: LegalSection[] = [
   facts(
     "Что отправляется",
