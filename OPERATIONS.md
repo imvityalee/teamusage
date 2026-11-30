@@ -30,6 +30,7 @@ continuously. The public address is `https://teamusage.dev`; it is written once 
 | `[env] TEAMUSAGE_MODE` | `hosted` | |
 | `[env] TEAMUSAGE_PUBLIC_URL` | `https://teamusage.dev` | must equal `HOSTED_SERVER_URL`; a test holds it |
 | `[env] TEAMUSAGE_TRUSTED_PROXIES` | `2` | how many proxies are in front; measured: — |
+| `[processes] app` | `/app/packages/server/hosted/start.sh` | the hosted stage's command; the check holds the two equal |
 | `kill_signal`, `kill_timeout` | `SIGTERM`, `45` | see "A stop" below |
 | `[http_service]` | `internal_port = 8787`, `force_https = true`, `auto_stop_machines = "off"`, `auto_start_machines = true`, `min_machines_running = 1` | always on |
 | `[http_service.concurrency]` | `type = "requests"`, `soft_limit = 50`, `hard_limit = 100` | the only bound on the pages and the demo |
@@ -73,12 +74,12 @@ can no longer be shown and each team replaces its code on its team page.
 From a clean checkout of `main`:
 
 ```sh
-cd /path/to/teamusage && git status --short && fly deploy -a teamusage --ha=false
+cd /path/to/teamusage && test -z "$(git status --short)" && fly deploy -a teamusage --ha=false
 ```
 
-The `git status` must print nothing. There is one machine and one volume, so for the length of a deploy nothing
-answers: measured: — seconds. Clients and agents that cannot reach the server try again later; nothing is lost.
-After a deploy:
+The command stops before the deploy when anything is uncommitted. There is one machine and one volume, so for the
+length of a deploy nothing answers: measured: — seconds. Clients and agents that cannot reach the server try again
+later; nothing is lost. After a deploy:
 
 1. `fly status -a teamusage`: one machine, started.
 2. `fly logs -a teamusage`: the start lines say hosted mode, `operator page: ... (1 set)` and `backup check: on`,
@@ -90,10 +91,9 @@ After a deploy:
 volume at once, but it reaches the copy only once a start lasts longer than that second, this one or a later
 one on the same volume. Litestream stopped that early ends without its last copy (measured in Docker). If the
 volume is lost before then, the copy does not hold that write. So after the first deploy on an empty bucket, wait for
-Litestream's first snapshot line in `fly logs` before giving anyone the address. A machine that restarts in a
-loop, each run shorter than about a second, copies nothing new, and `/api/status` does not show it: each start
-gives the backup check 15 minutes, and it first lists the copy a minute after the start. Watch
-`fly status -a teamusage` for restarts; the `/api/health` monitor may see the gaps between starts. Whether Fly
+Litestream's first snapshot line in `fly logs` before giving anyone the address. A server that restarts more
+often than every 15 minutes while it cannot list the copy never reports `backup`: each start gives the check 15
+minutes. `fly status -a teamusage` shows the restarts. Whether Fly
 sends a request to a machine before its first passing health check: measured: —.
 
 **A fresh volume.** Whether a new Fly volume belongs to the image's user `teamusage`, so that the restore and the
@@ -102,7 +102,9 @@ server can write to it, is read from the boot log in the rehearsal: measured: �
 **A stop.** Fly sends `SIGTERM`; Litestream passes it to the server, the server exits, and Litestream makes its
 last copy. Litestream gives the server's exit and that copy 30 seconds together (its default
 `shutdown-timeout`), then stops the server and exits; `kill_timeout = 45` leaves 15 seconds to spare. If that bound
-is ever reached, only the copy misses the last writes; the volume keeps them.
+is ever reached, only the copy misses the last writes; the volume keeps them. Litestream exits 0 even when its last
+copy failed, so a clean stop does not prove the copy is whole. A copy that is behind shows only as Litestream's error
+lines in `fly logs` and, after 30 minutes, as `backup` on `/api/status`.
 
 The hosted image is `docker build -f packages/server/Dockerfile --target hosted .`.
 
@@ -142,6 +144,14 @@ Everything here is for the owner, in their own terminal.
 **A fresh volume restores by itself.** If the volume is lost or empty, the start script restores the database from
 the bucket before it starts the server. To rebuild on purpose: destroy the machine and the volume, create a
 volume as in "Create the app" below, and deploy again.
+
+If the bucket cannot be read at such a start (a revoked token, no network), the start fails and the machine
+restarts until it can; it does not start empty (measured in Docker against a stand-in bucket; on R2: measured: —).
+If the bucket can be read and holds nothing (a wrong bucket name), the server starts with an empty database and
+says nothing, which is why the check of the teams follows.
+
+Before you destroy a volume on purpose, see `/api/status` answer 200, stop the machine, and read `fly logs` for a
+Litestream error after the stop.
 
 ```sh
 fly machine destroy --force -a teamusage <machine id>
