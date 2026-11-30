@@ -25,6 +25,7 @@ each one. When none obviously matches, load `ask-emil`, which routes to the righ
 | Removing motion the interface does not need | `remove-animations` |
 | Naming a motion effect from a loose description | `animation-vocabulary` |
 | Choosing a frontend library | `pick-ui-library` |
+| Adding, changing, translating or reviewing any text a person reads, in English or Russian | `native-text` |
 | Turning design corrections from a session into lasting rules | `learn-taste` |
 
 `ask-sonner` and `animate-expo` cover Sonner (React) and React Native; this repository uses neither.
@@ -32,6 +33,10 @@ each one. When none obviously matches, load `ask-emil`, which routes to the righ
 
 After UI work that is more than a text change, run `break-ui` on what was built and `review-animations` on any
 motion that was added, before calling the work done.
+
+After any change to a text a person reads, a text change included, run `native-text` on every string that was
+added or changed, in both languages: each must read as a native speaker would write it, with nothing that sounds
+translated or machine-written. A reviewer of such a change runs it too and returns its table.
 
 The skills give the principles; the repository's own rules decide how they are built here. The dashboard is
 vanilla TypeScript built with Vite under a strict Content-Security-Policy, with every string in English and
