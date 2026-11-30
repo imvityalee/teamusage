@@ -17,8 +17,8 @@ const BLANK = /\[[A-ZА-Я ]{3,}\]/;
 const DRAFT_WORDS = /placeholder|заглушк/i;
 const EMAIL = /[\w.+-]+@[\w-]+(?:\.[\w-]+)+/g;
 const FACT_PHRASES = {
-  en: ["24 months", "not verified", "can read the database"],
-  ru: ["24 месяцев", "не проверяется", "может читать базу данных"],
+  en: ["24 months", "not verified", "can read the database", "once a day as a snapshot of the whole disk; both kinds are kept for 30 days."],
+  ru: ["24 месяцев", "не проверяется", "может читать базу данных", "и раз в сутки — снимком всего диска; и те и другие копии хранятся 30 дней."],
 };
 const NAMED = {
   en: ["Frankfurt", "30 days"],
@@ -108,6 +108,10 @@ describe("what the two pages name together", () => {
     for (const lang of LANGS) {
       for (const sections of [PRIVACY[lang], TERMS[lang]]) expect(allText(sections).join("\n"), lang).toMatch(EMAIL);
     }
+  });
+
+  test("the Russian terms name the invitation to become an admin or a viewer, not an invitation from one", () => {
+    expect(TERMS.ru.flatMap((s) => s.paragraphs).join("\n")).toContain("принимаете приглашение стать администратором или наблюдателем");
   });
 
   test("the terms have ten sections in both languages", () => {

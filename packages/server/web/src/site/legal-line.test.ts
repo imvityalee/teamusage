@@ -9,6 +9,8 @@ afterEach(() => void doc.body.replaceChildren());
 
 const LABELS = { terms: "Terms of service", privacy: "Privacy policy" };
 const SENTENCE = "By creating a team you agree to the {terms} and confirm that you have read the {privacy}.";
+/** The height in px of a link's text box on the line's 13px font, measured in a browser; happy-dom does no layout. */
+const LINK_TEXT_HEIGHT = 15;
 const links = (line: HTMLElement) => [...line.querySelectorAll("a")].map((a) => [a.getAttribute("href"), a.textContent]);
 
 test("the paragraph reads as the sentence, the markers replaced by the labels", () => {
@@ -63,6 +65,14 @@ test("its links are dim while pressed, and its long words break", () => {
   const css = read("site.css");
   expect(css).toMatch(/\.agree a:active[^{]*\{ opacity: \.6; \}/);
   expect(css).toMatch(/\.agree \{ overflow-wrap: anywhere; \}/);
+});
+
+test("a link's tap area is 44px or more tall, and its own outline is replaced by the ring of its span", () => {
+  const css = read("site.css");
+  const padding = Number(/^\.agree a \{ padding: (\d+)px 0; \}/m.exec(css)?.[1]);
+  expect(LINK_TEXT_HEIGHT + 2 * padding).toBeGreaterThanOrEqual(44);
+  expect(css).toMatch(/^\.agree a:focus-visible \{ outline: none; \}/m);
+  expect(css).toMatch(/^\.agree a:focus-visible span \{ outline: 2px solid var\(--link\);/m);
 });
 
 test("each link holds its label in one span, which carries the focus ring so that the ring hugs the words", () => {
