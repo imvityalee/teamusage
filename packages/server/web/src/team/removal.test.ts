@@ -116,8 +116,8 @@ describe("removalSummary", () => {
     [3, "Удалить участников: 3?", "Person 1, Person 2 и Person 3. 3 устройства."],
     [4, "Удалить участников: 4?", "Person 1, Person 2, Person 3 и ещё 1. 4 устройства."],
     [5, "Удалить участников: 5?", "Person 1, Person 2, Person 3 и ещё 2. 5 устройств."],
-    [21, "Удалить участников: 21?", "Person 1, Person 2, Person 3 и ещё 18. 21 устройство."],
     [11, "Удалить участников: 11?", "Person 1, Person 2, Person 3 и ещё 8. 11 устройств."],
+    [21, "Удалить участников: 21?", "Person 1, Person 2, Person 3 и ещё 18. 21 устройство."],
     [22, "Удалить участников: 22?", "Person 1, Person 2, Person 3 и ещё 19. 22 устройства."],
     [25, "Удалить участников: 25?", "Person 1, Person 2, Person 3 и ещё 22. 25 устройств."],
   ])("%i members in Russian", (n, title, detail) => {
@@ -168,6 +168,12 @@ describe("removedText", () => {
     [25, "Удалено: 25 участников."],
   ])("%i members in Russian", (n, text) => {
     expect(removedText("ru", { members: n, machines: n }, several(n))).toBe(text);
+  });
+
+  test("machines alone, and members with machines, in Russian", () => {
+    expect(removedText("ru", { members: 0, machines: 1 }, oneMachine())).toBe("Удалено: 1 устройство.");
+    const target = { members: people(2), machines: [oneMachine().machines[0]!, oneMachine(row(8, [machine(TODAY)])).machines[0]!] };
+    expect(removedText("ru", { members: 2, machines: 4 }, target)).toBe("Удалено: 2 участника и 2 устройства.");
   });
 
   test("a run again that found nothing left", () => {

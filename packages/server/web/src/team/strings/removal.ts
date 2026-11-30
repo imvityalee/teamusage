@@ -75,7 +75,7 @@ export const ru: Record<keyof typeof en, string> = {
   namesThree: "{a}, {b} и {c}",
   removeSeveralDetail: "{names}. {machines}.",
   removeSeveralDetailMore: "{names} {more}. {machines}.",
-  removeMachineDetail: "Устройство участника {name}. Его история расхода будет удалена, а вход в дашборд с этого устройства завершится.",
+  removeMachineDetail: "Устройство участника {name}. История расхода этого устройства будет удалена, а вход в дашборд с него завершится.",
   machineCount_one: "{n} устройство",
   machineCount_few: "{n} устройства",
   machineCount_many: "{n} устройств",

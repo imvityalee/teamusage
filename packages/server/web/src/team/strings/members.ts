@@ -40,7 +40,7 @@ export const en = {
   selectedCount_one: "{n} selected",
   selectedCount_few: "{n} selected",
   selectedCount_many: "{n} selected",
-  selectedMax: "{n} selected, the most one removal can take.",
+  selectedMax: "{n} selected, the most you can remove at once.",
   clearTicks: "Clear",
   removeSelected: "Remove selected…",
   membersEmpty: "Nobody has joined yet. Send the invite message above.",
