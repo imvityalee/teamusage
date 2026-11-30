@@ -1,4 +1,5 @@
 import { readFileSync } from "node:fs";
+import { HOSTED_SERVER_URL } from "@teamusage/shared";
 import { Window } from "happy-dom";
 import { describe, expect, test } from "vitest";
 import type { Lang } from "../i18n.js";
@@ -20,9 +21,11 @@ const FACT_PHRASES = {
   ru: ["24 месяцев", "не проверяется", "может читать базу данных"],
 };
 const NAMED = {
-  en: ["teamusage.dev", "Frankfurt", "30 days"],
-  ru: ["teamusage.dev", "Франкфурт", "30 дней"],
+  en: ["Frankfurt", "30 days"],
+  ru: ["Франкфурт", "30 дней"],
 };
+/** A host of the service's own name, such as teamusage.dev; never the database file's name. */
+const SERVICE_HOST = /\bteamusage(?:\.[a-z]+)+/gi;
 /** The heading of the privacy page that the terms cite, in each language. */
 const CITED_HEADING = [
   ["en", "Who can see a team's numbers"],
@@ -85,9 +88,17 @@ describe.each(PAGES)("%s", (_name, page) => {
 });
 
 describe("what the two pages name together", () => {
-  test.each(LANGS)("%s: teamusage.dev, Frankfurt and 30 days each appear somewhere", (lang) => {
+  test.each(LANGS)("%s: Frankfurt and 30 days each appear somewhere", (lang) => {
     const text = [...allText(PRIVACY[lang]), ...allText(TERMS[lang])].join("\n");
     for (const phrase of NAMED[lang]) expect(text, phrase).toContain(phrase);
+  });
+
+  test.each(LANGS)("%s: every teamusage host in the notice and the two texts is the host of HOSTED_SERVER_URL", (lang) => {
+    const texts = [strings[lang].notHostedNotice, ...allText(PRIVACY[lang]), ...allText(TERMS[lang])];
+    const hosts = texts.flatMap((t) => t.match(SERVICE_HOST) ?? []);
+    expect(hosts.length).toBeGreaterThan(0);
+    expect(strings[lang].notHostedNotice.match(SERVICE_HOST), "the notice names the host").not.toBeNull();
+    for (const host of hosts) expect(host).toBe(new URL(HOSTED_SERVER_URL).host);
   });
 
   test("the contact address is one address, the same in the four texts, and looks like an email address", () => {

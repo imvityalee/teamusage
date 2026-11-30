@@ -43,13 +43,16 @@ HEALTHCHECK --interval=30s --timeout=5s --start-period=10s --retries=3 \
 CMD ["node", "dist/main.js"]
 
 # Litestream 0.5.18 for the image's architecture, checked against the release's checksums.txt. The architecture comes
-# from dpkg, not TARGETARCH, which the classic builder does not set; it builds this stage even without a target.
+# from dpkg, not TARGETARCH, which the classic builder does not set; it builds this stage even without a target. On
+# another architecture the stage succeeds with a stand-in that says so and exits 1, so the default image still builds
+# and a hosted image fails at its start.
 FROM node:22-slim AS litestream
 RUN apt-get update && apt-get install -y --no-install-recommends ca-certificates curl && rm -rf /var/lib/apt/lists/*
 RUN case "$(dpkg --print-architecture)" in \
       amd64) arch=x86_64 sum=d3687b9fd0f2e9426bbd3da828429ff3f1dfc5c9b74d54fdf028e4ee510e7dea ;; \
       arm64) arch=arm64 sum=922a09e6a7ac67f2095571894dc6382e94e1dd4cdd9674883ddf1a8e74ab982d ;; \
-      *) echo "no Litestream archive for $(dpkg --print-architecture)" >&2; exit 1 ;; \
+      *) printf '#!/bin/sh\necho "no Litestream for this architecture" >&2\nexit 1\n' > /usr/local/bin/litestream \
+         && chmod 755 /usr/local/bin/litestream && exit 0 ;; \
     esac \
  && curl -fsSL -o /tmp/litestream.tar.gz "https://github.com/benbjohnson/litestream/releases/download/v0.5.18/litestream-0.5.18-linux-$arch.tar.gz" \
  && echo "$sum  /tmp/litestream.tar.gz" | sha256sum -c - \

@@ -1,9 +1,10 @@
 # Self-hosting teamusage
 
 A plain `docker build` of this repository gives the self-hosted image described here. On Docker's classic builder
-it also downloads Litestream into a stage it throws away. The `hosted` stage of the
-same Dockerfile is the public service's image, with Litestream in it; [OPERATIONS.md](OPERATIONS.md) says how
-that service is run, and a self-hosted server does not need it.
+it also downloads Litestream into a stage it throws away; on an architecture other than amd64 and arm64 it writes a
+stand-in there instead, and the build succeeds. The `hosted` stage of the same Dockerfile is the public service's
+image, with Litestream in it; [OPERATIONS.md](OPERATIONS.md) says how that service is run, and a self-hosted server
+does not need it.
 
 ## Try it with made-up data
 
