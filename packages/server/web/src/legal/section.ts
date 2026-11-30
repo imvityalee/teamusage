@@ -1,7 +1,7 @@
 /** One section of a legal page: its heading and paragraphs. */
 export type LegalSection = { heading: string; paragraphs: string[] };
 
-/** A section of the owner's text. */
-export function facts(heading: string, ...paragraphs: string[]): LegalSection {
+/** A section of a legal page, from its heading and paragraphs. */
+export function section(heading: string, ...paragraphs: string[]): LegalSection {
   return { heading, paragraphs };
 }
