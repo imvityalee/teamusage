@@ -29,7 +29,7 @@ afterEach(() => {
 });
 
 test("the 403 and 404 messages are the fixed texts", () => {
-  expect(DASHBOARD_ADMINS_ONLY).toBe("this team's dashboard is limited to its admins; your own numbers are available with `teamusage stats`");
+  expect(DASHBOARD_ADMINS_ONLY).toBe("this team's dashboard is open only to its owner, admins and viewers; your own numbers are available with `teamusage stats`");
   expect(NO_DASHBOARD_LINKS).toBe(
     "this server has no dashboard links; it is older than teamusage 0.4.0, so open its address in a browser and sign in with the invite code",
   );

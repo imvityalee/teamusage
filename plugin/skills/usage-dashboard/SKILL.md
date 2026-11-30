@@ -19,7 +19,7 @@ If the teamusage tools are not available, say that the plugin's MCP server is no
 
 When the tool returns an error, tell the user what it means in one or two sentences and stop. Do not retry and do not try other tools.
 
-- "this team's dashboard is limited to its admins": the team's owner chose "Admins only", so members cannot open the dashboard. Say so, and that the user's own numbers are available in the chat (the `usage-stats` skill).
+- "this team's dashboard is open only to its owner, admins and viewers": the team's owner chose "Admins only", so members cannot open the dashboard (the owner, admins and viewers can). Say so, and that the user's own numbers are available in the chat (the `usage-stats` skill).
 - "this server has no dashboard links": the team's server is older than teamusage 0.4.0. Tell the user to open the server's address in a browser and sign in with the invite code.
 - "could not open a browser on this machine": there is no browser here (for example over SSH). Tell the user to run `npx -y teamusage@0.4.0 dashboard --print` in their own terminal and to open the link it prints within five minutes. Do not run it yourself.
 - "teamusage is not set up": nothing is configured yet, or this machine has not registered yet. Tell the user to open the plugin's settings with `/plugin configure teamusage@teamusage` and fill in the invite code, name and email (and the server URL only if their team runs its own server). If they are filled in, the machine registers at its first sync: tell them to ask "send my usage" once (the `usage-sync` skill) and then to ask for the dashboard again. Only if the message persists after that, to run `npx -y teamusage@0.4.0 setup` in a terminal.

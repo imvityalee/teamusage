@@ -12,9 +12,9 @@ const DAYS: Record<Range, 30 | 90 | 180> = { "1m": 30, "3m": 90, "6m": 180 };
 
 export const COST_NOTE = "Cost is an estimate from public API prices, not what a subscription plan charges.";
 
-export const TEAM_NUMBERS_LIMITED = "this team's dashboard is limited to its admins; your own numbers are still available";
+export const TEAM_NUMBERS_LIMITED = "this team's dashboard is open only to its owner, admins and viewers; your own numbers are still available";
 
-/** The server refused the team's numbers to a member: the team's dashboard is limited to its admins. */
+/** The server refused the team's numbers to a member: the team's dashboard is open only to its owner, admins and viewers. */
 export class TeamNumbersLimited extends UserError {
   constructor() {
     super(TEAM_NUMBERS_LIMITED);

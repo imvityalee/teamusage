@@ -7,7 +7,7 @@ import { SyncError, UserError } from "./errors.js";
 // The link signs a browser in, so it is in no error and no log.
 
 export const DASHBOARD_ADMINS_ONLY =
-  "this team's dashboard is limited to its admins; your own numbers are available with `teamusage stats`";
+  "this team's dashboard is open only to its owner, admins and viewers; your own numbers are available with `teamusage stats`";
 export const NO_DASHBOARD_LINKS =
   "this server has no dashboard links; it is older than teamusage 0.4.0, so open its address in a browser and sign in with the invite code";
 

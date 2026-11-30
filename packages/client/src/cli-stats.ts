@@ -15,7 +15,7 @@ import type { Deps } from "./sync.js";
 
 // `teamusage stats`: the member's own usage per model and the team's total.
 
-export const TEAM_TOTAL_NOT_SHOWN = "Team total: not shown. This team's dashboard is limited to its admins.";
+export const TEAM_TOTAL_NOT_SHOWN = "Team total: not shown. Only the team's owner, admins and viewers can see it.";
 
 const n = (v: number) => Math.round(v).toLocaleString("en-US");
 const usd = (v: number) => v.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
@@ -28,7 +28,7 @@ const memberTable = (mine: UsageReport): string => {
   return `Your usage, ${mine.from} to ${mine.to}\n${rows.map(line).join("\n")}\n`;
 };
 
-/** The team's total line, or the line that says it is not shown when the team's dashboard is limited to its admins. */
+/** The team's total line, or the line that says it is not shown when the team's dashboard is not open to members. */
 async function teamLine(range: Range, deps: ReportDeps): Promise<string> {
   try {
     const team = await loadReport(undefined, range, deps);
