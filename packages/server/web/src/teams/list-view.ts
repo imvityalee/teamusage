@@ -36,10 +36,14 @@ export function drawTeams(list: HTMLElement, teams: Team[], t: T, lang: Lang): v
   list.replaceChildren(...sortTeams(teams.filter((team) => isTeamId(team.id)), lang).map((team) => row(doc, team, t, lang)));
 }
 
-/** Puts the count line and the "Create a team" link in their state: at the most, the link gives way to the line that says so. */
-export function paintOwned(line: HTMLElement, link: HTMLElement, owned: number, t: T, lang: Lang): void {
+/**
+ * Puts the count line and the link that opens "#new" in their state: at the most, the link gives way to the line that says so.
+ * Its label is "Create a team", or for a person who may not create one, "How to add a team", which promises no form.
+ */
+export function paintOwned(line: HTMLElement, link: HTMLElement, owned: number, mayCreateTeam: boolean, t: T, lang: Lang): void {
   const atMost = owned >= MAX_OWNED;
   const { key, vars } = atMost ? atMostLine(lang, owned) : ownedLine(lang, owned, MAX_OWNED);
   line.textContent = t(lang, key, vars);
+  link.textContent = t(lang, mayCreateTeam ? "createTeamLink" : "requestTeamLink");
   link.hidden = atMost;
 }

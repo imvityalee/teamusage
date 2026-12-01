@@ -61,10 +61,21 @@
     <h1 data-i18n="listTitle">Your teams</h1>
     <ul class="team-list" id="team-list"></ul>
     <div class="list-foot">
-      <a class="btn quiet compact" id="create-link" href="#new" data-i18n="createTeamLink">Create a team</a>
+      <a class="btn quiet compact" id="create-link" href="#new">Create a team</a>
       <span class="small" id="owned-line"></span>
     </div>
     <p class="aside" data-i18n="listNote">A team you joined as a member is not listed here. Open its dashboard from your coding agent.</p>
+  </section>
+
+  <section data-view="waiting" hidden>
+    <p class="small" id="waiting-who"></p>
+    <h1 data-i18n="waitingTitle">New teams are added by approval during the beta</h1>
+    <p class="lede" id="waiting-text"></p>
+    <div class="actions" id="waiting-actions">
+      <a class="btn primary" id="waiting-write" data-i18n="waitingWrite">Write to us</a>
+    </div>
+    <p class="waiting-address" id="waiting-address"></p>
+    <p class="aside" id="waiting-back" hidden><a href="#all" data-i18n="backToTeams">Back to your teams</a></p>
   </section>
 
   <section data-view="create" class="create" hidden>

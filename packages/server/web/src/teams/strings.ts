@@ -55,6 +55,14 @@ const en = {
   agree: "By creating a team you agree to the {terms} and confirm that you have read the {privacy}.",
   githubNote: "Signing in with GitHub gives teamusage no access to your repositories or your email. Members never need an account.",
   backToTeams: "Back to your teams",
+  signedInAs: "Signed in with GitHub as {login}",
+  waitingTitle: "New teams are added by approval during the beta",
+  waitingText: "Tell us who you are and which team you want to add, and we will answer by email. If someone invited you to their team, open their link or ask them to add your GitHub login.",
+  waitingTextNoContact: "If someone invited you to their team, open their link or ask them to add your GitHub login.",
+  waitingWrite: "Write to us",
+  mailSubject: "Team on teamusage: approval for {login}",
+  mailBody: "Hello,\n\nMy GitHub login is {login} (GitHub id {id}).\nPlease approve my account so that I can add a team.\n\nWho I am:\nThe team I want to add:\n",
+  requestTeamLink: "How to add a team",
 };
 
 export type TeamsKey = keyof typeof en;
@@ -112,6 +120,14 @@ const ru: Record<TeamsKey, string> = {
   agree: "Создавая команду, вы принимаете {terms} и подтверждаете, что прочитали {privacy}.",
   githubNote: "Вход через GitHub не даёт teamusage доступа к вашим репозиториям и почте. Участникам аккаунт не нужен.",
   backToTeams: "К списку команд",
+  signedInAs: "Вы вошли через GitHub как {login}",
+  waitingTitle: "Пока идёт бета, новые команды мы добавляем после одобрения",
+  waitingText: "Напишите нам, кто вы и какую команду хотите добавить, — мы ответим по почте. Если вас пригласили в команду, откройте ссылку из приглашения или попросите пригласившего добавить ваш логин GitHub.",
+  waitingTextNoContact: "Если вас пригласили в команду, откройте ссылку из приглашения или попросите пригласившего добавить ваш логин GitHub.",
+  waitingWrite: "Написать нам",
+  mailSubject: "Команда в teamusage: одобрение для {login}",
+  mailBody: "Здравствуйте!\n\nМой логин на GitHub — {login} (id {id}).\nПрошу одобрить мой аккаунт, чтобы добавить команду.\n\nКто я:\nКоманда, которую хочу добавить:\n",
+  requestTeamLink: "Как добавить команду",
 };
 
 export const strings: Table<TeamsKey> = { en, ru };

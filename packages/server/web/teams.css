@@ -1,4 +1,4 @@
-/* `/teams`: the list of a person's teams and the "Name your team" form. Loads after site.css. */
+/* `/teams`: the list of a person's teams, the "Name your team" form and the waiting view. Loads after site.css. */
 
 .page.teams { max-width: 560px; }
 .page.teams .create { max-width: 480px; }
@@ -21,3 +21,8 @@
 /* The form: field errors sit under their field */
 .field-error { color: var(--danger); overflow-wrap: anywhere; }
 /* The choices (.options, .option) are in site.css: the team page's dialog draws them too. */
+
+/* The waiting view: the login in the small line is a long word that wraps, and the address is text a person can select whole. */
+.page.teams .small { overflow-wrap: anywhere; }
+.waiting-address { margin: 12px 0 0; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 14px; color: var(--muted);
+  overflow-wrap: anywhere; -webkit-user-select: all; user-select: all; }

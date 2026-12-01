@@ -1,11 +1,11 @@
 import type { Lang } from "../lang.js";
 import { pluralKey, type PluralKey } from "../site/plural-key.js";
-import type { MeAnswer } from "../site/session.js";
+import { mayCreate, type MeAnswer } from "../site/session.js";
 import { dashboardPath, teamPath } from "../site/team-param.js";
 
 /** What `/teams` decides: a view to draw, or a place to send the browser instead. */
 
-export type TeamsView = "signedOut" | "member" | "list" | "create" | "failed";
+export type TeamsView = "signedOut" | "member" | "list" | "create" | "waiting" | "failed";
 
 /** Most teams one account may own: the server's own limit (`MAX_TEAMS_PER_USER`, which a test compares). */
 export const MAX_OWNED = 5;
@@ -17,7 +17,7 @@ export function teamsView(session: MeAnswer, hash: string): { view: TeamsView } 
   if (session.me.kind === "member") return { view: "member" };
   const { teams } = session.me;
   const [only] = teams;
-  if (teams.length === 0 || hash === "#new") return { view: "create" };
+  if (teams.length === 0 || hash === "#new") return { view: mayCreate(session.me) ? "create" : "waiting" };
   if (teams.length === 1 && only !== undefined && hash !== "#all") {
     return { go: only.role === "viewer" ? dashboardPath(only.id) : teamPath(only.id) };
   }

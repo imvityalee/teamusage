@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, test, vi } from "vitest";
-import { me, signInDidNotFinish, signOut, SIGN_IN_PATH, type Me } from "./session.js";
+import { mayCreate, me, signInDidNotFinish, signOut, SIGN_IN_PATH, type Me } from "./session.js";
 
 const json = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status, headers: { "Content-Type": "application/json" } });
 
@@ -38,6 +38,36 @@ describe("me", () => {
     const [url, init] = fetch.mock.calls[0] as [string, RequestInit];
     expect(url).toBe("/api/me");
     expect(init.method).toBe("GET");
+  });
+
+  test("an answer without mayCreateTeam, which is what an older server sends, is read as may create", async () => {
+    answer(json(USER));
+    const got = await me();
+    expect(got.kind === "me" && got.me.kind === "user" && mayCreate(got.me)).toBe(true);
+  });
+
+  test.each([
+    ["may create", { mayCreateTeam: true }, true, null],
+    ["may not, with a contact", { mayCreateTeam: false, betaContact: "owner@example.com" }, false, "owner@example.com"],
+    ["may not, with no contact", { mayCreateTeam: false, betaContact: null }, false, null],
+  ])("a user who %s is that session", async (_, extra, may, contact) => {
+    answer(json({ ...USER, ...extra }));
+    const got = await me();
+    expect(got).toEqual({ kind: "me", me: { ...USER, ...extra } });
+    if (got.kind !== "me" || got.me.kind !== "user") throw new Error("not a user");
+    expect(mayCreate(got.me)).toBe(may);
+    expect(got.me.betaContact ?? null).toBe(contact);
+  });
+
+  test.each([
+    ["mayCreateTeam as a string", { mayCreateTeam: "no" }],
+    ["mayCreateTeam as a number", { mayCreateTeam: 0 }],
+    ["mayCreateTeam as null", { mayCreateTeam: null }],
+    ["betaContact as a number", { mayCreateTeam: false, betaContact: 5 }],
+    ["betaContact as a list", { mayCreateTeam: false, betaContact: ["owner@example.com"] }],
+  ])("%s is not a valid answer", async (_, extra) => {
+    answer(json({ ...USER, ...extra }));
+    expect(await me()).toEqual({ kind: "failed" });
   });
 
   test("a 401 is nobody", async () => {

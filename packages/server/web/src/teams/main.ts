@@ -4,12 +4,13 @@ import { request } from "../site/http.js";
 import { applyText, languageSwitch, translator } from "../site/i18n.js";
 import { reloadWhenRestored } from "../site/restored.js";
 import { sessionRefusedText } from "../site/session-refused.js";
-import { me, signInDidNotFinish, signOut, type MeAnswer } from "../site/session.js";
+import { mayCreate, me, signInDidNotFinish, signOut, type GithubUser, type MeAnswer } from "../site/session.js";
 import { showView } from "../site/views.js";
 import { formView } from "./form-view.js";
 import { drawTeams, paintOwned } from "./list-view.js";
 import { strings } from "./strings.js";
 import { teamsView, type TeamsView } from "./teams.js";
+import { waitingView } from "./waiting-view.js";
 
 /** `/teams`, where GitHub sign-in lands: asks who is signed in, then shows a sign-in panel, the team picker or the form to name a team. */
 
@@ -55,9 +56,11 @@ const form = formView({
   },
 });
 
-/** The teams of a GitHub user's session; none for anyone else. */
-function teamsOf(answer: MeAnswer | null) {
-  return answer?.kind === "me" && answer.me.kind === "user" ? answer.me.teams : [];
+const waiting = waitingView({ doc: document, t, lang: () => lang });
+
+/** The GitHub user of a session; null for anyone else. */
+function userOf(answer: MeAnswer | null): GithubUser | null {
+  return answer?.kind === "me" && answer.me.kind === "user" ? answer.me : null;
 }
 
 function paint(): void {
@@ -67,14 +70,16 @@ function paint(): void {
   ui.signInNotice.hidden = !(signInFailed && view === "signedOut");
   ui.memberText.textContent =
     session?.kind === "me" && session.me.kind === "member" ? t(lang, "memberText", { team: session.me.team.name }) : "";
-  const teams = teamsOf(session);
+  const user = userOf(session);
+  const teams = user?.teams ?? [];
   drawTeams(ui.teamList, teams, t, lang);
-  paintOwned(ui.ownedLine, ui.createLink, teams.filter((team) => team.role === "owner").length, t, lang);
+  paintOwned(ui.ownedLine, ui.createLink, teams.filter((team) => team.role === "owner").length, user === null || mayCreate(user), t, lang);
   ui.backToTeams.hidden = teams.length === 0;
-  paintAccount(document, session?.kind === "me" && session.me.kind === "user" ? session.me.login : null);
+  paintAccount(document, user?.login ?? null);
   ui.signOut.disabled = signingOut;
   ui.signOut.setAttribute("aria-busy", String(signingOut));
   ui.signOutError.hidden = !signOutFailed;
+  waiting.paint(user);
   form.paint();
 }
 

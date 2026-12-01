@@ -1,13 +1,22 @@
 import { request } from "./http.js";
 
-export type Me =
-  | {
-      kind: "user";
-      githubId: number;
-      login: string;
-      teams: UserTeam[];
-    }
-  | { kind: "member"; team: { id: string; name: string }; memberId: number };
+/**
+ * `mayCreateTeam` and `betaContact` are absent from an older server's answer, which is read as "may create" (see `mayCreate`).
+ * `betaContact` comes only with `mayCreateTeam: false`: where to write to ask for approval, or null when the server names no one.
+ */
+export type GithubUser = {
+  kind: "user";
+  githubId: number;
+  login: string;
+  teams: UserTeam[];
+  mayCreateTeam?: boolean;
+  betaContact?: string | null;
+};
+
+export type Me = GithubUser | { kind: "member"; team: { id: string; name: string }; memberId: number };
+
+/** Whether the account may create a team: only an answer that says `false` says no. */
+export const mayCreate = (user: GithubUser): boolean => user.mayCreateTeam !== false;
 
 /** `refused`: the server answered with a status the page has no meaning for (see `sessionRefusedText`); `failed`: it could not be reached or its answer could not be read. */
 export type MeAnswer = { kind: "me"; me: Me } | { kind: "none" } | { kind: "noAccounts" } | { kind: "refused"; status: number } | { kind: "failed" };
@@ -32,7 +41,14 @@ export const isTeam = (t: unknown): t is UserTeam =>
 function isMe(v: unknown): v is Me {
   if (!isRecord(v)) return false;
   if (v.kind === "user") {
-    return typeof v.githubId === "number" && typeof v.login === "string" && Array.isArray(v.teams) && v.teams.every(isTeam);
+    return (
+      typeof v.githubId === "number" &&
+      typeof v.login === "string" &&
+      Array.isArray(v.teams) &&
+      v.teams.every(isTeam) &&
+      (v.mayCreateTeam === undefined || typeof v.mayCreateTeam === "boolean") &&
+      (v.betaContact === undefined || v.betaContact === null || typeof v.betaContact === "string")
+    );
   }
   return v.kind === "member" && isRecord(v.team) && typeof v.team.id === "string" && typeof v.team.name === "string" && typeof v.memberId === "number";
 }
