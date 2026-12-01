@@ -26,3 +26,19 @@ test("the page has no inline script, style attribute or event attribute", () => 
 test("the list's link reads 'Create a team' in the HTML until the page draws it, and that is the key's English", () => {
   expect(/id="create-link"[^>]*>([^<]*)</.exec(html)?.[1]).toBe(strings.en.createTeamLink);
 });
+
+test("the waiting screen and the request mail say what the owner approved", () => {
+  const { en, ru } = strings;
+  expect(en.waitingText).toBe(
+    "Tell us who you are and which team you want to add, and we will answer by email. If someone wants you in their team, ask its owner for an invitation link and open it.",
+  );
+  expect(ru.waitingText).toBe(
+    "Напишите нам, кто вы и какую команду хотите добавить, — мы ответим по почте. Если вас зовут в команду, попросите у её владельца ссылку-приглашение и откройте её.",
+  );
+  expect(en.waitingTextNoContact).toBe("If someone wants you in their team, ask its owner for an invitation link and open it.");
+  expect(ru.waitingTextNoContact).toBe("Если вас зовут в команду, попросите у её владельца ссылку-приглашение и откройте её.");
+  expect(ru.waitingTitle).toBe("Пока идёт бета, новые команды создаются только с нашего одобрения");
+  expect(en.mailSubject).toBe("Request to add a team on teamusage: {login}");
+  expect(ru.mailSubject).toBe("Заявка на новую команду в teamusage: {login}");
+  expect(en.mailBody).toContain("(GitHub user ID {id})");
+});

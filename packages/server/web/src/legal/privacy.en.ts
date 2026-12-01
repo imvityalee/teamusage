@@ -22,7 +22,7 @@ export const PRIVACY_EN: LegalSection[] = [
   section(
     "Accounts",
     "Team members have no account: a machine joins with the team code, a name and an email, which the team keeps as its record of that member.",
-    "Owners, admins and viewers sign in with GitHub. Of your GitHub account the service keeps the numeric id and the login. It asks GitHub for no extra permissions, keeps no email and no access token, and has no access to your repositories.",
+    "Owners, admins and viewers sign in with GitHub, and so does anyone who signs in to ask for a team. Of your GitHub account the service keeps the numeric id and the login. It asks GitHub for no extra permissions, keeps no email and no access token, and has no access to your repositories.",
   ),
   section(
     "What a browser keeps",
@@ -57,7 +57,7 @@ export const PRIVACY_EN: LegalSection[] = [
   section(
     "Service providers and other recipients",
     "Besides the people of your team named above, the data reaches these providers. Fly.io, Inc. (United States) runs the server and its disk on our instructions and for no purpose of its own. Cloudflare, Inc. (United States) stores the backups on the same terms.",
-    "GitHub, Inc. (United States) confirms who you are when you sign in as an owner, admin or viewer. GitHub acts under its own privacy statement and learns that you signed in to teamusage. Team members who only join from their coding agent do not pass through GitHub.",
+    "GitHub, Inc. (United States) confirms who you are when you sign in. GitHub acts under its own privacy statement and learns that you signed in to teamusage. Team members who only join from their coding agent do not pass through GitHub.",
     "We give data to a state body only when the law of the Kyrgyz Republic obliges us to, and only as much as it requires.",
   ),
   section(
