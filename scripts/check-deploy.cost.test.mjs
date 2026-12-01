@@ -1,0 +1,47 @@
+// Tests for the rules of check-deploy.mjs that keep fly.toml from costing more than it should: one machine of one
+// size, one volume, and no table that would add a machine or an address. Run with: node --test scripts/check-deploy.cost.test.mjs
+import assert from "node:assert/strict";
+import { test } from "node:test";
+import { expectFailure, flyWith } from "./check-deploy.fixture.mjs";
+
+const VM = '[[vm]]\n  size = "shared-cpu-1x"\n  memory = "512mb"';
+const MOUNT = '[[mounts]]\n  source = "teamusage_data"\n  destination = "/data"';
+
+test("a machine of another size", () =>
+  expectFailure(flyWith('size = "shared-cpu-1x"', 'size = "shared-cpu-2x"'), /fly\.toml: size = "shared-cpu-2x" must be "shared-cpu-1x"/));
+
+test("a machine with another memory", () =>
+  expectFailure(flyWith('memory = "512mb"', 'memory = "1gb"'), /fly\.toml: memory = "1gb" must be "512mb"/));
+
+test("no [[vm]] table at all", () =>
+  expectFailure(flyWith(/\[\[vm\]\][^[]*/, ""), /fly\.toml: must hold exactly one \[\[vm\]\], found 0/));
+
+test("a second [[vm]] table", () =>
+  expectFailure(flyWith(VM, `${VM}\n\n${VM}`), /fly\.toml: must hold exactly one \[\[vm\]\], found 2/));
+
+test("a second [[mounts]] table", () =>
+  expectFailure(flyWith(MOUNT, `${MOUNT}\n\n${MOUNT}`), /fly\.toml: must hold exactly one \[\[mounts\]\], found 2/));
+
+test("no [[mounts]] table at all", () =>
+  expectFailure(flyWith(/\[\[mounts\]\][^[]*/, ""), /fly\.toml: must hold exactly one \[\[mounts\]\], found 0/));
+
+test("a [[services]] table, which can add a dedicated address", () =>
+  expectFailure(
+    flyWith(VM, `${VM}\n\n[[services]]\n  internal_port = 22`),
+    /fly\.toml: \[\[services\]\] is not a table this check allows; it may add a machine or an address/,
+  ));
+
+test("a [deploy] table, whose release command starts a machine on each deploy", () =>
+  expectFailure(
+    flyWith(VM, `${VM}\n\n[deploy]\n  release_command = "true"`),
+    /fly\.toml: \[deploy\] is not a table this check allows; it may add a machine or an address/,
+  ));
+
+test("a second process, which Fly runs on a machine of its own", () =>
+  expectFailure(
+    flyWith('app = "/app/packages/server/hosted/start.sh"', 'app = "/app/packages/server/hosted/start.sh"\n  worker = "/bin/true"'),
+    /fly\.toml: \[processes\] must hold exactly one process, found 2/,
+  ));
+
+test("a comment in fly.toml is not a table", () =>
+  assert.deepEqual(flyWith(VM, `${VM}\n\n# a comment is not a table`), []));

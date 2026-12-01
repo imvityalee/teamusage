@@ -12,8 +12,9 @@ export const HOSTED = "packages/shared/src/hosted.ts";
 export const PRIVACY_EN = "packages/server/web/src/legal/privacy.en.ts";
 export const PRIVACY_RU = "packages/server/web/src/legal/privacy.ru.ts";
 export const OPERATIONS = "OPERATIONS.md";
+export const DEPLOY_SCRIPT = "scripts/fly-deploy.sh";
 /** The files the check reads, relative to the repository root. */
-export const DEPLOY_FILES = [FLY, HOSTED, CONFIG, MAIN, DOCKERFILE, LITESTREAM, START, PRIVACY_EN, PRIVACY_RU, OPERATIONS];
+export const DEPLOY_FILES = [FLY, HOSTED, CONFIG, MAIN, DOCKERFILE, LITESTREAM, START, PRIVACY_EN, PRIVACY_RU, OPERATIONS, DEPLOY_SCRIPT];
 
 /** The file's text, or "" when it cannot be read; the setting it should hold is then reported as missing. */
 function read(root, file) {
@@ -25,7 +26,7 @@ function read(root, file) {
 }
 
 /** The `key = value` lines of a TOML text, each with its table (`http_service` for `[http_service]` and `[[http_service]]`). */
-function tomlEntries(text) {
+export function tomlEntries(text) {
   const entries = [];
   let table = "";
   for (const raw of text.split("\n")) {
@@ -38,6 +39,27 @@ function tomlEntries(text) {
   return entries;
 }
 
+/** The headers of a TOML text in order: `{ name: "vm", array: true }` for `[[vm]]`. */
+export function tomlTables(text) {
+  const headers = [];
+  for (const raw of text.split("\n")) {
+    const header = /^(\[\[?)([^\]]+)\]\]?$/.exec(raw.trim());
+    if (header) headers.push({ name: header[2].trim(), array: header[1] === "[[" });
+  }
+  return headers;
+}
+
+/** The string or number that `entries` (of tomlEntries) give `key` in `table`, or undefined when there is none or it is neither. */
+export function tomlValue(entries, table, key) {
+  const raw = entries.find((e) => e.table === table && e.key === key)?.value;
+  try {
+    const value = raw === undefined ? undefined : JSON.parse(raw);
+    return ["string", "number"].includes(typeof value) ? value : undefined;
+  } catch {
+    return undefined;
+  }
+}
+
 /** A TOML literal of `value` (`"hosted"` for hosted), or undefined when `value` is. */
 export const literal = (value) => (value === undefined ? undefined : JSON.stringify(value));
 
@@ -47,6 +69,7 @@ export function deployContext(root) {
   const fail = (message) => failures.push(message);
   const text = (file) => read(root, file);
   const entries = tomlEntries(text(FLY));
+  const tables = tomlTables(text(FLY));
 
   /** `value`, read from `file`; when it is undefined, a failure naming `what` and the file. */
   const required = (file, value, what) => {
@@ -68,5 +91,5 @@ export function deployContext(root) {
     if (entry && entry.value !== expected) fail(`${FLY}: ${entry.line} must be ${expected}`);
   };
 
-  return { root, failures, fail, text, entries, required, source, setting, expect };
+  return { root, failures, fail, text, entries, tables, required, source, setting, expect };
 }

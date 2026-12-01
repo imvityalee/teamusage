@@ -25,24 +25,36 @@ test("a region other than the city the privacy page names", () =>
 test("connections that are not forced to HTTPS", () =>
   expectFailure(flyWith("force_https = true", "force_https = false"), /fly\.toml: force_https = false must be true/));
 
-const VOLUME_COMMAND = "fly volumes create teamusage_data -a teamusage -r fra -s 3 --snapshot-retention 30 -y";
+const VOLUME_COMMAND = "fly volumes create teamusage_data -a teamusage -r fra -s 1 --snapshot-retention 30 -y";
 
 test("a volume command of the app without the retention flag", () =>
   expectFailure(
     checkWith(OPERATIONS, " --snapshot-retention 30", ""),
-    /OPERATIONS\.md: fly volumes create teamusage_data -a teamusage -r fra -s 3 -y must carry --snapshot-retention 30/,
+    /OPERATIONS\.md: fly volumes create teamusage_data -a teamusage -r fra -s 1 -y must carry --snapshot-retention 30/,
   ));
 
 test("the last volume command of the app with another retention", () =>
   expectFailure(
     checkWith(OPERATIONS, /--snapshot-retention 30(?![\s\S]*--snapshot-retention)/, "--snapshot-retention 7"),
-    /OPERATIONS\.md: fly volumes create teamusage_data -a teamusage -r fra -s 3 --snapshot-retention 7 -y must carry --snapshot-retention 30/,
+    /OPERATIONS\.md: fly volumes create teamusage_data -a teamusage -r fra -s 1 --snapshot-retention 7 -y must carry --snapshot-retention 30/,
+  ));
+
+test("a volume command of the app that is not 1 GB", () =>
+  expectFailure(
+    checkWith(OPERATIONS, "-r fra -s 1", "-r fra -s 3"),
+    /OPERATIONS\.md: fly volumes create teamusage_data -a teamusage -r fra -s 3 --snapshot-retention 30 -y must carry -s 1/,
+  ));
+
+test("a volume command of the app without a size", () =>
+  expectFailure(
+    checkWith(OPERATIONS, " -s 1", ""),
+    /OPERATIONS\.md: fly volumes create teamusage_data -a teamusage -r fra --snapshot-retention 30 -y must carry -s 1/,
   ));
 
 test("a volume command of the app in another region", () =>
   expectFailure(
     checkWith(OPERATIONS, "-a teamusage -r fra", "-a teamusage -r ams"),
-    /OPERATIONS\.md: fly volumes create teamusage_data -a teamusage -r ams -s 3 --snapshot-retention 30 -y must carry -r fra/,
+    /OPERATIONS\.md: fly volumes create teamusage_data -a teamusage -r ams -s 1 --snapshot-retention 30 -y must carry -r fra/,
   ));
 
 test("no volume command of the app", () =>

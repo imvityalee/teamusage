@@ -1,8 +1,9 @@
 // The rules of check-deploy.mjs that hold the configuration to the privacy page. The English text is the one source:
 // the city it names sets fly.toml's region, and "kept for N days" sets how long Fly's volume snapshots and Litestream's
-// snapshots are kept; the volume commands of OPERATIONS.md carry both. The Russian text must name the same city and
+// snapshots are kept; the volume commands of OPERATIONS.md carry both, and the volume's size. The Russian text must name the same city and
 // days. Connections must be forced to HTTPS, since the page says they are encrypted. The check reads the legal text and never changes it.
 import { FLY, LITESTREAM, literal, OPERATIONS, PRIVACY_EN, PRIVACY_RU } from "./check-deploy.context.mjs";
+import { VOLUME_GB } from "./fly-expected.mjs";
 
 /** The Fly regions the privacy page may name, by the city's name in each language. */
 const FLY_REGIONS = [{ code: "fra", en: "Frankfurt", ru: "Франкфурт" }];
@@ -49,8 +50,8 @@ function checkRetention(c, english) {
 }
 
 /**
- * Fails unless OPERATIONS.md holds a `fly volumes create` for fly.toml's app and each one carries the region's code and
- * the days: a volume made by hand takes its region and retention from these flags, not from fly.toml. A command for
+ * Fails unless OPERATIONS.md holds a `fly volumes create` for fly.toml's app and each one carries the region's code, the
+ * days and the volume's size: a volume made by hand takes these from its flags, not from fly.toml. A command for
  * another app is not held. An undefined `days` or `region` was reported.
  */
 function checkVolumeCommands({ text, source, fail }, days, region) {
@@ -59,7 +60,7 @@ function checkVolumeCommands({ text, source, fail }, days, region) {
   const ofApp = (line) => line.startsWith("fly volumes create ") && ` ${line} `.includes(` -a ${app} `);
   const commands = text(OPERATIONS).split("\n").filter(ofApp);
   if (commands.length === 0) return fail(`${OPERATIONS}: must hold a fly volumes create -a ${app} command`);
-  const flags = [days && `--snapshot-retention ${days}`, region && `-r ${region}`].filter(Boolean);
+  const flags = [days && `--snapshot-retention ${days}`, region && `-r ${region}`, `-s ${VOLUME_GB}`].filter(Boolean);
   for (const command of commands) {
     const missing = flags.filter((flag) => !` ${command} `.includes(` ${flag} `));
     for (const flag of missing) fail(`${OPERATIONS}: ${command} must carry ${flag}`);
