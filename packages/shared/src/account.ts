@@ -35,12 +35,16 @@ export function planShortName(plan: Plan | null | undefined): string {
   return plan ? (SHORT_NAMES[plan] ?? "") : "";
 }
 
+/** The agents whose records carry a login (account and plan); every other agent reports none. */
+export const LABELLED_AGENTS: readonly string[] = ["claude", "codex"];
+
 /**
- * Filter key. Claude: `team:<org>`, `enterprise:<org>`, `personal`, `api`, `unknown` for no label. Codex:
- * `chatgpt:<kind>`. `other` for an unlabelled agent, or a Codex record without a label.
+ * Filter key. Claude: `team:<org>`, `enterprise:<org>`, `personal`, `api`. Codex: `chatgpt:<kind>`. `unknown` for a
+ * Claude or Codex record without a label (its login can still be labelled); `other` for any other agent, which reports
+ * no login.
  */
 export function accountKey(a: AccountLabel | null | undefined, agent = "claude"): string {
-  if (!a) return agent === "claude" ? "unknown" : "other";
+  if (!a) return LABELLED_AGENTS.includes(agent) ? "unknown" : "other";
   if (agent === "codex") return `chatgpt:${a.kind}`;
   return WITH_ORG.includes(a.kind) ? `${a.kind}:${a.org ?? ""}` : a.kind;
 }
@@ -53,7 +57,7 @@ type ParsedAccountKey = {
 
 /** Inverse of accountKey, splitting on the first colon. `undefined` when malformed. */
 export function parseAccountKey(key: string): ParsedAccountKey | undefined {
-  if (key === "unknown") return { kind: "unknown", org: null, agent: "claude" };
+  if (key === "unknown") return { kind: "unknown", org: null, agent: null };
   if (key === "other") return { kind: "other", org: null, agent: null };
   if (key === "personal" || key === "api") return { kind: key, org: null, agent: "claude" };
   const i = key.indexOf(":");

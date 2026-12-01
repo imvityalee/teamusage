@@ -1,4 +1,7 @@
-import { parseAccountKey, parsePlanKey } from "@teamusage/shared";
+import { LABELLED_AGENTS, parseAccountKey, parsePlanKey } from "@teamusage/shared";
+
+/** `('claude', 'codex')`: fixed names from the shared list, never user input. */
+const LABELLED_SQL = `(${LABELLED_AGENTS.map((a) => `'${a}'`).join(", ")})`;
 
 /**
  * SQL condition on `usage` alias `u` for the agent, model, account and plan filters, with its bound values. Only the
@@ -6,7 +9,7 @@ import { parseAccountKey, parsePlanKey } from "@teamusage/shared";
  * Combination rule: a row is included when (no agent filter OR its agent is listed) AND
  * (no model filter OR its (agent, model) pair is listed) AND (no account filter OR its account key is listed) AND
  * (no plan filter OR its plan key is listed).
- * Account keys: `unknown` is an unlabelled Claude row, `other` an unlabelled row of any other agent,
+ * Account keys: `unknown` is an unlabelled Claude or Codex row, `other` any row of another agent,
  * `chatgpt:<kind>` a Codex label; `team:`/`enterprise:` treat a null org as the empty org. Plan keys: `none` is no
  * plan, else `<agent>:<plan>`. A malformed key matches nothing.
  */
@@ -33,8 +36,8 @@ export function usageFilter(
     const alts = accounts.map((key, i) => {
       const a = parseAccountKey(key);
       if (!a) return "0";
-      if (a.kind === "unknown") return "(u.account_kind is null and u.agent = 'claude')";
-      if (a.kind === "other") return "(u.account_kind is null and u.agent <> 'claude')";
+      if (a.kind === "unknown") return `(u.account_kind is null and u.agent in ${LABELLED_SQL})`;
+      if (a.kind === "other") return `u.agent not in ${LABELLED_SQL}`;
       params[`fk${i}`] = a.kind;
       if (a.agent === "codex") return `(u.agent = 'codex' and u.account_kind = @fk${i})`;
       if (a.org === null) return `(u.agent = 'claude' and u.account_kind = @fk${i})`;

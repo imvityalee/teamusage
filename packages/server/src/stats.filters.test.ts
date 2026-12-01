@@ -14,8 +14,8 @@ describe("agent and model filters", () => {
       { agent: "codex", model: "other", tokens: 2 },
     ],
     accounts: [
-      { key: "unknown", tokens: 130 },
-      { key: "other", tokens: 48 },
+      { key: "unknown", tokens: 173 },
+      { key: "other", tokens: 5 },
     ],
     plans: [{ key: "none", tokens: 178 }],
   };
@@ -112,8 +112,7 @@ describe("agent and model filters", () => {
         { agent: "claude", model: "opus", tokens: 10 },
       ],
       accounts: [
-        { key: "other", tokens: 40 },
-        { key: "unknown", tokens: 30 },
+        { key: "unknown", tokens: 70 },
       ],
       plans: [{ key: "none", tokens: 70 }],
     });
@@ -127,7 +126,7 @@ describe("agent and model filters", () => {
     expect(getStats(db, team, { from: "2026-11-04", to: "2026-11-04" }).available).toEqual({
       agents: ["codex"],
       models: [{ agent: "codex", model: "other", tokens: 2 }, { agent: "codex", model: "gpt", tokens: 1 }],
-      accounts: [{ key: "other", tokens: 3 }],
+      accounts: [{ key: "unknown", tokens: 3 }],
       plans: [{ key: "none", tokens: 3 }],
     });
     expect(getStats(db, team, { from: "2026-12-01", to: "2026-12-02", agents: ["claude"] }).available).toEqual({ agents: [], models: [], accounts: [], plans: [] });

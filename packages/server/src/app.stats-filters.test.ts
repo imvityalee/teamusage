@@ -139,10 +139,10 @@ describe("account filter", () => {
       { key: "team:D", tokens: 100 },
       { key: "personal", tokens: 40 },
       { key: "team:a:b", tokens: 13 },
-      { key: "other", tokens: 10 },
+      { key: "unknown", tokens: 10 },
     ]);
-    expect((await stats("&account=unknown", cookie)).body.totals.tokens).toBe(0);
-    expect((await stats("&account=other", cookie)).body.totals.tokens).toBe(10);
+    expect((await stats("&account=unknown", cookie)).body.totals.tokens).toBe(10);
+    expect((await stats("&account=other", cookie)).body.totals.tokens).toBe(0);
     expect((await stats("&account=personal&account=personal", cookie)).body.totals.tokens).toBe(40);
   });
 

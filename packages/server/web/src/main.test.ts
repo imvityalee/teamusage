@@ -845,7 +845,7 @@ describe("filters", () => {
     expect($("#accounts-btn").textContent?.trim()).toBe("All accounts");
 
     replies.push(json(statsFixture()));
-    tick(rowBoxes("accounts")[1]); // Unknown
+    tick(rowBoxes("accounts")[1]); // Not labelled
     await flush();
     replies.push(json(statsFixture()));
     $("#clear-filters").click();
@@ -953,7 +953,7 @@ describe("filters", () => {
     await boot(json(statsFixture()));
     replies.push(json(memberStatsFixture()));
     await goTo("#/member/1");
-    expect([...doc.querySelectorAll("#accounts .acct-name")].map((n) => n.textContent)).toEqual(["Team · Devcats · Premium", "Unknown", "Personal · Pro"]);
+    expect([...doc.querySelectorAll("#accounts .acct-name")].map((n) => n.textContent)).toEqual(["Team · Devcats · Premium", "Not labelled", "Personal · Pro"]);
   });
 
   test("past 50 accounts the page stops adding, says so and sends nothing", async () => {

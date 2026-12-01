@@ -170,6 +170,7 @@ td.accts-cell { white-space: normal; min-width: 8em; max-width: 16em; }
 .accounts { list-style: none; margin: 0; padding: 0; }
 .accounts li { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 12px; padding: 10px 0; border-bottom: 1px solid var(--line); }
 .accounts li:last-child { border-bottom: 0; }
+.accounts-note { margin-top: 8px; }
 /* The name wraps between words; when its longest word and the numbers do not fit one line, the numbers move under it.
    Whatever line the share lands on, margin-left: auto keeps it at the right, in the column of shares.
    max-width caps the name's smallest width, so a name of one long word still breaks rather than overflow. */

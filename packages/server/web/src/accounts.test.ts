@@ -9,7 +9,7 @@ describe("accountName", () => {
     expect(accountName("enterprise:", "en")).toBe("Enterprise");
     expect(accountName("personal", "en")).toBe("Personal");
     expect(accountName("api", "en")).toBe("API key");
-    expect(accountName("unknown", "en")).toBe("Unknown");
+    expect(accountName("unknown", "en")).toBe("Not labelled");
   });
 
   test("the agreed display names in Russian", () => {
@@ -19,14 +19,14 @@ describe("accountName", () => {
     expect(accountName("enterprise:", "ru")).toBe("Enterprise");
     expect(accountName("personal", "ru")).toBe("Личный");
     expect(accountName("api", "ru")).toBe("API-ключ");
-    expect(accountName("unknown", "ru")).toBe("Неизвестно");
+    expect(accountName("unknown", "ru")).toBe("Без отметки");
   });
 
   test("the org is kept whole after the first colon and never guessed into another kind", () => {
     expect(accountName("team:a:b", "en")).toBe("Team · a:b");
     expect(accountName("team:<img src=x onerror=alert(1)>", "en")).toBe("Team · <img src=x onerror=alert(1)>");
     // A malformed key is never shown as Personal or Team.
-    for (const key of ["boss", "Personal", "team", "personal:x", "__proto__", ""]) expect(accountName(key, "en")).toBe("Unknown");
+    for (const key of ["boss", "Personal", "team", "personal:x", "__proto__", ""]) expect(accountName(key, "en")).toBe("Other agents");
   });
 });
 
@@ -39,7 +39,7 @@ describe("Codex and Other agents names", () => {
     expect(accountName("chatgpt:enterprise", "en")).toBe("Enterprise · ChatGPT");
     expect(accountName("chatgpt:api", "en")).toBe("API key · ChatGPT");
     expect(accountName("chatgpt:api", "ru")).toBe("API-ключ · ChatGPT");
-    expect(accountName("chatgpt:unknown", "en")).toBe("Unknown");
+    expect(accountName("chatgpt:unknown", "en")).toBe("Other agents");
     expect(accountName("other", "en")).toBe("Other agents");
     expect(accountName("other", "ru")).toBe("Другие агенты");
   });
@@ -67,7 +67,7 @@ describe("planName, planShort, accountPlanName", () => {
     expect(accountPlanName("team:O!Bank Team", "claude:team_premium", "en")).toBe("Team · O!Bank Team · Premium");
     expect(accountPlanName("chatgpt:personal", "codex:plus", "en")).toBe("Personal · ChatGPT · Plus");
     expect(accountPlanName("enterprise:Acme", "claude:enterprise", "en")).toBe("Enterprise · Acme");
-    expect(accountPlanName("unknown", "none", "en")).toBe("Unknown");
+    expect(accountPlanName("unknown", "none", "en")).toBe("Not labelled");
     expect(accountPlanName("team:<img src=x onerror=alert(1)>", "claude:pro", "en")).toBe("Team · <img src=x onerror=alert(1)> · Pro");
   });
 });

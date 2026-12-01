@@ -11,8 +11,9 @@ describe("accountKey", () => {
     expect(accountKey(undefined)).toBe("unknown");
   });
   test("agent aware", () => {
-    expect(accountKey(null, "codex")).toBe("other");
+    expect(accountKey(null, "codex")).toBe("unknown");
     expect(accountKey(undefined, "gemini")).toBe("other");
+    expect(accountKey(null, "gemini")).toBe("other");
     expect(accountKey({ kind: "team" }, "codex")).toBe("chatgpt:team");
     expect(accountKey({ kind: "personal" }, "codex")).toBe("chatgpt:personal");
     expect(accountKey({ kind: "team", org: "O" }, "claude")).toBe("team:O");
@@ -22,7 +23,7 @@ describe("parseAccountKey", () => {
   test("valid", () => {
     expect(parseAccountKey("team:a:b")).toEqual({ kind: "team", org: "a:b", agent: "claude" });
     expect(parseAccountKey("enterprise:")).toEqual({ kind: "enterprise", org: "", agent: "claude" });
-    expect(parseAccountKey("unknown")).toEqual({ kind: "unknown", org: null, agent: "claude" });
+    expect(parseAccountKey("unknown")).toEqual({ kind: "unknown", org: null, agent: null });
     expect(parseAccountKey("personal")).toEqual({ kind: "personal", org: null, agent: "claude" });
     expect(parseAccountKey("api")).toEqual({ kind: "api", org: null, agent: "claude" });
     expect(parseAccountKey("other")).toEqual({ kind: "other", org: null, agent: null });

@@ -242,7 +242,7 @@ describe("member page", () => {
     expect(root.querySelector("#accounts-heading")?.textContent).toBe("By account");
     expect(byAccount(root)).toEqual([
       ["Team · Devcats · Premium", "31,000", "78%"],
-      ["Unknown", "5,000", "13%"],
+      ["Not labelled", "5,000", "13%"],
       ["Personal · Pro", "4,000", "10%"],
     ]);
     // After the models, before the machines.

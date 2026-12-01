@@ -157,7 +157,7 @@ describe("accounts popover", () => {
     const rows = rowsOf(root);
     expect(rows.map((r) => [text(r.querySelector(".pop-name")), text(r.querySelector(".pop-num")), (r.querySelector("input") as HTMLInputElement).checked])).toEqual([
       ["Team · Devcats", "51,000", false],
-      ["Unknown", "5,500", true],
+      ["Not labelled", "5,500", true],
       ["Personal", "4,000", false],
     ]);
     // No icon, no colour: accounts are text only.
@@ -165,7 +165,7 @@ describe("accounts popover", () => {
     expect(btn.nextElementSibling).toBe(pop);
     const ru = controls(model({ open: "accounts" }), "ru");
     expect(text(ru.querySelector(".popover .pop-title"))).toBe("Аккаунты за этот период");
-    expect(rowsOf(ru).map((r) => text(r.querySelector(".pop-name")))).toEqual(["Team · Devcats", "Неизвестно", "Личный"]);
+    expect(rowsOf(ru).map((r) => text(r.querySelector(".pop-name")))).toEqual(["Team · Devcats", "Без отметки", "Личный"]);
   });
 
   test("ticking a box and Show all report the account key as given", () => {

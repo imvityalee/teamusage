@@ -2,16 +2,12 @@
 
 exports[`seed: every filter case, team and member views 1`] = `
 {
-  "member 1 | account other": {
+  "member 1 | account unknown": {
     "available": {
       "accounts": [
         {
           "key": "unknown",
-          "tokens": 30,
-        },
-        {
-          "key": "other",
-          "tokens": 20,
+          "tokens": 50,
         },
       ],
       "agents": [
@@ -43,7 +39,9 @@ exports[`seed: every filter case, team and member views 1`] = `
         "date": "2026-11-01",
       },
       {
-        "byAgent": {},
+        "byAgent": {
+          "claude": 30,
+        },
         "date": "2026-11-02",
       },
       {
@@ -95,28 +93,40 @@ exports[`seed: every filter case, team and member views 1`] = `
     "members": [
       {
         "byAccount": {
-          "other": 20,
+          "unknown": 50,
         },
         "byAccountPlan": [
           {
-            "account": "other",
+            "account": "unknown",
             "plan": "none",
-            "tokens": 20,
+            "tokens": 50,
           },
         ],
         "byAgent": {
+          "claude": 30,
           "codex": 20,
         },
-        "costUsd": 0.2,
+        "costUsd": 0.5,
         "email": "ann@x.com",
         "id": 1,
         "lastSyncAt": "2026-11-20T12:00:00.000Z",
         "machines": 2,
         "name": "Ann",
-        "tokens": 20,
+        "tokens": 50,
       },
     ],
     "models": [
+      {
+        "agent": "claude",
+        "cacheCreate": 2,
+        "cacheRead": 2,
+        "costUsd": 0.3,
+        "input": 24,
+        "model": "m1",
+        "output": 2,
+        "total": 30,
+        "unpriced": false,
+      },
       {
         "agent": "codex",
         "cacheCreate": 1,
@@ -132,144 +142,9 @@ exports[`seed: every filter case, team and member views 1`] = `
     "to": "2026-11-10",
     "totals": {
       "activeMembers": 1,
-      "costUsd": 0.2,
+      "costUsd": 0.5,
       "memberCount": 1,
-      "tokens": 20,
-    },
-  },
-  "member 1 | account unknown": {
-    "available": {
-      "accounts": [
-        {
-          "key": "unknown",
-          "tokens": 30,
-        },
-        {
-          "key": "other",
-          "tokens": 20,
-        },
-      ],
-      "agents": [
-        "claude",
-        "codex",
-      ],
-      "models": [
-        {
-          "agent": "claude",
-          "model": "m1",
-          "tokens": 30,
-        },
-        {
-          "agent": "codex",
-          "model": "m2",
-          "tokens": 20,
-        },
-      ],
-      "plans": [
-        {
-          "key": "none",
-          "tokens": 50,
-        },
-      ],
-    },
-    "daily": [
-      {
-        "byAgent": {},
-        "date": "2026-11-01",
-      },
-      {
-        "byAgent": {
-          "claude": 30,
-        },
-        "date": "2026-11-02",
-      },
-      {
-        "byAgent": {},
-        "date": "2026-11-03",
-      },
-      {
-        "byAgent": {},
-        "date": "2026-11-04",
-      },
-      {
-        "byAgent": {},
-        "date": "2026-11-05",
-      },
-      {
-        "byAgent": {},
-        "date": "2026-11-06",
-      },
-      {
-        "byAgent": {},
-        "date": "2026-11-07",
-      },
-      {
-        "byAgent": {},
-        "date": "2026-11-08",
-      },
-      {
-        "byAgent": {},
-        "date": "2026-11-09",
-      },
-      {
-        "byAgent": {},
-        "date": "2026-11-10",
-      },
-    ],
-    "from": "2026-11-01",
-    "machines": [
-      {
-        "label": "desk",
-        "lastSyncAt": "2026-11-20T12:00:00.000Z",
-      },
-      {
-        "label": "mbp",
-        "lastSyncAt": "2026-11-20T12:00:00.000Z",
-      },
-    ],
-    "members": [
-      {
-        "byAccount": {
-          "unknown": 30,
-        },
-        "byAccountPlan": [
-          {
-            "account": "unknown",
-            "plan": "none",
-            "tokens": 30,
-          },
-        ],
-        "byAgent": {
-          "claude": 30,
-        },
-        "costUsd": 0.3,
-        "email": "ann@x.com",
-        "id": 1,
-        "lastSyncAt": "2026-11-20T12:00:00.000Z",
-        "machines": 2,
-        "name": "Ann",
-        "tokens": 30,
-      },
-    ],
-    "models": [
-      {
-        "agent": "claude",
-        "cacheCreate": 2,
-        "cacheRead": 2,
-        "costUsd": 0.3,
-        "input": 24,
-        "model": "m1",
-        "output": 2,
-        "total": 30,
-        "unpriced": false,
-      },
-    ],
-    "to": "2026-11-10",
-    "totals": {
-      "activeMembers": 1,
-      "costUsd": 0.3,
-      "memberCount": 1,
-      "tokens": 30,
+      "tokens": 50,
     },
   },
   "member 1 | agent claude": {
@@ -277,11 +152,7 @@ exports[`seed: every filter case, team and member views 1`] = `
       "accounts": [
         {
           "key": "unknown",
-          "tokens": 30,
-        },
-        {
-          "key": "other",
-          "tokens": 20,
+          "tokens": 50,
         },
       ],
       "agents": [
@@ -412,11 +283,7 @@ exports[`seed: every filter case, team and member views 1`] = `
       "accounts": [
         {
           "key": "unknown",
-          "tokens": 30,
-        },
-        {
-          "key": "other",
-          "tokens": 20,
+          "tokens": 50,
         },
       ],
       "agents": [
@@ -547,11 +414,7 @@ exports[`seed: every filter case, team and member views 1`] = `
       "accounts": [
         {
           "key": "unknown",
-          "tokens": 30,
-        },
-        {
-          "key": "other",
-          "tokens": 20,
+          "tokens": 50,
         },
       ],
       "agents": [
@@ -635,11 +498,11 @@ exports[`seed: every filter case, team and member views 1`] = `
     "members": [
       {
         "byAccount": {
-          "other": 20,
+          "unknown": 20,
         },
         "byAccountPlan": [
           {
-            "account": "other",
+            "account": "unknown",
             "plan": "none",
             "tokens": 20,
           },
@@ -682,11 +545,7 @@ exports[`seed: every filter case, team and member views 1`] = `
       "accounts": [
         {
           "key": "unknown",
-          "tokens": 30,
-        },
-        {
-          "key": "other",
-          "tokens": 20,
+          "tokens": 50,
         },
       ],
       "agents": [
@@ -817,11 +676,7 @@ exports[`seed: every filter case, team and member views 1`] = `
       "accounts": [
         {
           "key": "unknown",
-          "tokens": 30,
-        },
-        {
-          "key": "other",
-          "tokens": 20,
+          "tokens": 50,
         },
       ],
       "agents": [
@@ -905,11 +760,11 @@ exports[`seed: every filter case, team and member views 1`] = `
     "members": [
       {
         "byAccount": {
-          "other": 20,
+          "unknown": 20,
         },
         "byAccountPlan": [
           {
-            "account": "other",
+            "account": "unknown",
             "plan": "none",
             "tokens": 20,
           },
@@ -952,11 +807,7 @@ exports[`seed: every filter case, team and member views 1`] = `
       "accounts": [
         {
           "key": "unknown",
-          "tokens": 30,
-        },
-        {
-          "key": "other",
-          "tokens": 20,
+          "tokens": 50,
         },
       ],
       "agents": [
@@ -1042,19 +893,13 @@ exports[`seed: every filter case, team and member views 1`] = `
     "members": [
       {
         "byAccount": {
-          "other": 20,
-          "unknown": 30,
+          "unknown": 50,
         },
         "byAccountPlan": [
           {
             "account": "unknown",
             "plan": "none",
-            "tokens": 30,
-          },
-          {
-            "account": "other",
-            "plan": "none",
-            "tokens": 20,
+            "tokens": 50,
           },
         ],
         "byAgent": {
@@ -1107,11 +952,7 @@ exports[`seed: every filter case, team and member views 1`] = `
       "accounts": [
         {
           "key": "unknown",
-          "tokens": 30,
-        },
-        {
-          "key": "other",
-          "tokens": 20,
+          "tokens": 50,
         },
       ],
       "agents": [
@@ -1197,19 +1038,13 @@ exports[`seed: every filter case, team and member views 1`] = `
     "members": [
       {
         "byAccount": {
-          "other": 20,
-          "unknown": 30,
+          "unknown": 50,
         },
         "byAccountPlan": [
           {
             "account": "unknown",
             "plan": "none",
-            "tokens": 30,
-          },
-          {
-            "account": "other",
-            "plan": "none",
-            "tokens": 20,
+            "tokens": 50,
           },
         ],
         "byAgent": {
@@ -1255,103 +1090,6 @@ exports[`seed: every filter case, team and member views 1`] = `
       "costUsd": 0.5,
       "memberCount": 1,
       "tokens": 50,
-    },
-  },
-  "member 3 | account other": {
-    "available": {
-      "accounts": [
-        {
-          "key": "unknown",
-          "tokens": 105,
-        },
-      ],
-      "agents": [
-        "claude",
-      ],
-      "models": [
-        {
-          "agent": "claude",
-          "model": "m1",
-          "tokens": 105,
-        },
-      ],
-      "plans": [
-        {
-          "key": "none",
-          "tokens": 105,
-        },
-      ],
-    },
-    "daily": [
-      {
-        "byAgent": {},
-        "date": "2026-11-01",
-      },
-      {
-        "byAgent": {},
-        "date": "2026-11-02",
-      },
-      {
-        "byAgent": {},
-        "date": "2026-11-03",
-      },
-      {
-        "byAgent": {},
-        "date": "2026-11-04",
-      },
-      {
-        "byAgent": {},
-        "date": "2026-11-05",
-      },
-      {
-        "byAgent": {},
-        "date": "2026-11-06",
-      },
-      {
-        "byAgent": {},
-        "date": "2026-11-07",
-      },
-      {
-        "byAgent": {},
-        "date": "2026-11-08",
-      },
-      {
-        "byAgent": {},
-        "date": "2026-11-09",
-      },
-      {
-        "byAgent": {},
-        "date": "2026-11-10",
-      },
-    ],
-    "from": "2026-11-01",
-    "machines": [
-      {
-        "label": "box",
-        "lastSyncAt": "2026-11-20T12:00:00.000Z",
-      },
-    ],
-    "members": [
-      {
-        "byAccount": {},
-        "byAccountPlan": [],
-        "byAgent": {},
-        "costUsd": 0,
-        "email": "bob@x.com",
-        "id": 3,
-        "lastSyncAt": "2026-11-20T12:00:00.000Z",
-        "machines": 1,
-        "name": "Bob",
-        "tokens": 0,
-      },
-    ],
-    "models": [],
-    "to": "2026-11-10",
-    "totals": {
-      "activeMembers": 0,
-      "costUsd": 0,
-      "memberCount": 1,
-      "tokens": 0,
     },
   },
   "member 3 | account unknown": {
@@ -2286,153 +2024,12 @@ exports[`seed: every filter case, team and member views 1`] = `
       "tokens": 105,
     },
   },
-  "team | account other": {
-    "available": {
-      "accounts": [
-        {
-          "key": "unknown",
-          "tokens": 135,
-        },
-        {
-          "key": "other",
-          "tokens": 20,
-        },
-      ],
-      "agents": [
-        "claude",
-        "codex",
-      ],
-      "models": [
-        {
-          "agent": "claude",
-          "model": "m1",
-          "tokens": 135,
-        },
-        {
-          "agent": "codex",
-          "model": "m2",
-          "tokens": 20,
-        },
-      ],
-      "plans": [
-        {
-          "key": "none",
-          "tokens": 155,
-        },
-      ],
-    },
-    "daily": [
-      {
-        "byAgent": {},
-        "date": "2026-11-01",
-      },
-      {
-        "byAgent": {},
-        "date": "2026-11-02",
-      },
-      {
-        "byAgent": {
-          "codex": 20,
-        },
-        "date": "2026-11-03",
-      },
-      {
-        "byAgent": {},
-        "date": "2026-11-04",
-      },
-      {
-        "byAgent": {},
-        "date": "2026-11-05",
-      },
-      {
-        "byAgent": {},
-        "date": "2026-11-06",
-      },
-      {
-        "byAgent": {},
-        "date": "2026-11-07",
-      },
-      {
-        "byAgent": {},
-        "date": "2026-11-08",
-      },
-      {
-        "byAgent": {},
-        "date": "2026-11-09",
-      },
-      {
-        "byAgent": {},
-        "date": "2026-11-10",
-      },
-    ],
-    "from": "2026-11-01",
-    "members": [
-      {
-        "byAccount": {
-          "other": 20,
-        },
-        "byAccountPlan": [
-          {
-            "account": "other",
-            "plan": "none",
-            "tokens": 20,
-          },
-        ],
-        "byAgent": {
-          "codex": 20,
-        },
-        "costUsd": 0.2,
-        "email": "ann@x.com",
-        "id": 1,
-        "lastSyncAt": "2026-11-20T12:00:00.000Z",
-        "machines": 2,
-        "name": "Ann",
-        "tokens": 20,
-      },
-      {
-        "byAccount": {},
-        "byAccountPlan": [],
-        "byAgent": {},
-        "costUsd": 0,
-        "email": "bob@x.com",
-        "id": 3,
-        "lastSyncAt": "2026-11-20T12:00:00.000Z",
-        "machines": 1,
-        "name": "Bob",
-        "tokens": 0,
-      },
-    ],
-    "models": [
-      {
-        "agent": "codex",
-        "cacheCreate": 1,
-        "cacheRead": 1,
-        "costUsd": 0.2,
-        "input": 17,
-        "model": "m2",
-        "output": 1,
-        "total": 20,
-        "unpriced": true,
-      },
-    ],
-    "to": "2026-11-10",
-    "totals": {
-      "activeMembers": 1,
-      "costUsd": 0.2,
-      "memberCount": 2,
-      "tokens": 20,
-    },
-  },
   "team | account unknown": {
     "available": {
       "accounts": [
         {
           "key": "unknown",
-          "tokens": 135,
-        },
-        {
-          "key": "other",
-          "tokens": 20,
+          "tokens": 155,
         },
       ],
       "agents": [
@@ -2470,7 +2067,9 @@ exports[`seed: every filter case, team and member views 1`] = `
         "date": "2026-11-02",
       },
       {
-        "byAgent": {},
+        "byAgent": {
+          "codex": 20,
+        },
         "date": "2026-11-03",
       },
       {
@@ -2530,25 +2129,26 @@ exports[`seed: every filter case, team and member views 1`] = `
       },
       {
         "byAccount": {
-          "unknown": 30,
+          "unknown": 50,
         },
         "byAccountPlan": [
           {
             "account": "unknown",
             "plan": "none",
-            "tokens": 30,
+            "tokens": 50,
           },
         ],
         "byAgent": {
           "claude": 30,
+          "codex": 20,
         },
-        "costUsd": 0.3,
+        "costUsd": 0.5,
         "email": "ann@x.com",
         "id": 1,
         "lastSyncAt": "2026-11-20T12:00:00.000Z",
         "machines": 2,
         "name": "Ann",
-        "tokens": 30,
+        "tokens": 50,
       },
     ],
     "models": [
@@ -2563,13 +2163,24 @@ exports[`seed: every filter case, team and member views 1`] = `
         "total": 135,
         "unpriced": false,
       },
+      {
+        "agent": "codex",
+        "cacheCreate": 1,
+        "cacheRead": 1,
+        "costUsd": 0.2,
+        "input": 17,
+        "model": "m2",
+        "output": 1,
+        "total": 20,
+        "unpriced": true,
+      },
     ],
     "to": "2026-11-10",
     "totals": {
       "activeMembers": 2,
-      "costUsd": 1.35,
+      "costUsd": 1.55,
       "memberCount": 2,
-      "tokens": 135,
+      "tokens": 155,
     },
   },
   "team | agent claude": {
@@ -2577,11 +2188,7 @@ exports[`seed: every filter case, team and member views 1`] = `
       "accounts": [
         {
           "key": "unknown",
-          "tokens": 135,
-        },
-        {
-          "key": "other",
-          "tokens": 20,
+          "tokens": 155,
         },
       ],
       "agents": [
@@ -2726,11 +2333,7 @@ exports[`seed: every filter case, team and member views 1`] = `
       "accounts": [
         {
           "key": "unknown",
-          "tokens": 135,
-        },
-        {
-          "key": "other",
-          "tokens": 20,
+          "tokens": 155,
         },
       ],
       "agents": [
@@ -2875,11 +2478,7 @@ exports[`seed: every filter case, team and member views 1`] = `
       "accounts": [
         {
           "key": "unknown",
-          "tokens": 135,
-        },
-        {
-          "key": "other",
-          "tokens": 20,
+          "tokens": 155,
         },
       ],
       "agents": [
@@ -2953,11 +2552,11 @@ exports[`seed: every filter case, team and member views 1`] = `
     "members": [
       {
         "byAccount": {
-          "other": 20,
+          "unknown": 20,
         },
         "byAccountPlan": [
           {
-            "account": "other",
+            "account": "unknown",
             "plan": "none",
             "tokens": 20,
           },
@@ -3012,11 +2611,7 @@ exports[`seed: every filter case, team and member views 1`] = `
       "accounts": [
         {
           "key": "unknown",
-          "tokens": 135,
-        },
-        {
-          "key": "other",
-          "tokens": 20,
+          "tokens": 155,
         },
       ],
       "agents": [
@@ -3161,11 +2756,7 @@ exports[`seed: every filter case, team and member views 1`] = `
       "accounts": [
         {
           "key": "unknown",
-          "tokens": 135,
-        },
-        {
-          "key": "other",
-          "tokens": 20,
+          "tokens": 155,
         },
       ],
       "agents": [
@@ -3239,11 +2830,11 @@ exports[`seed: every filter case, team and member views 1`] = `
     "members": [
       {
         "byAccount": {
-          "other": 20,
+          "unknown": 20,
         },
         "byAccountPlan": [
           {
-            "account": "other",
+            "account": "unknown",
             "plan": "none",
             "tokens": 20,
           },
@@ -3298,11 +2889,7 @@ exports[`seed: every filter case, team and member views 1`] = `
       "accounts": [
         {
           "key": "unknown",
-          "tokens": 135,
-        },
-        {
-          "key": "other",
-          "tokens": 20,
+          "tokens": 155,
         },
       ],
       "agents": [
@@ -3402,19 +2989,13 @@ exports[`seed: every filter case, team and member views 1`] = `
       },
       {
         "byAccount": {
-          "other": 20,
-          "unknown": 30,
+          "unknown": 50,
         },
         "byAccountPlan": [
           {
             "account": "unknown",
             "plan": "none",
-            "tokens": 30,
-          },
-          {
-            "account": "other",
-            "plan": "none",
-            "tokens": 20,
+            "tokens": 50,
           },
         ],
         "byAgent": {
@@ -3467,11 +3048,7 @@ exports[`seed: every filter case, team and member views 1`] = `
       "accounts": [
         {
           "key": "unknown",
-          "tokens": 135,
-        },
-        {
-          "key": "other",
-          "tokens": 20,
+          "tokens": 155,
         },
       ],
       "agents": [
@@ -3571,19 +3148,13 @@ exports[`seed: every filter case, team and member views 1`] = `
       },
       {
         "byAccount": {
-          "other": 20,
-          "unknown": 30,
+          "unknown": 50,
         },
         "byAccountPlan": [
           {
             "account": "unknown",
             "plan": "none",
-            "tokens": 30,
-          },
-          {
-            "account": "other",
-            "plan": "none",
-            "tokens": 20,
+            "tokens": 50,
           },
         ],
         "byAgent": {
@@ -3636,146 +3207,6 @@ exports[`seed: every filter case, team and member views 1`] = `
 
 exports[`seedAccounts: every filter case, team and member views 1`] = `
 {
-  "member 1 | account other": {
-    "available": {
-      "accounts": [
-        {
-          "key": "team:D",
-          "tokens": 100,
-        },
-        {
-          "key": "personal",
-          "tokens": 40,
-        },
-        {
-          "key": "other",
-          "tokens": 10,
-        },
-      ],
-      "agents": [
-        "claude",
-        "codex",
-      ],
-      "models": [
-        {
-          "agent": "claude",
-          "model": "opus",
-          "tokens": 100,
-        },
-        {
-          "agent": "claude",
-          "model": "sonnet",
-          "tokens": 40,
-        },
-        {
-          "agent": "codex",
-          "model": "gpt",
-          "tokens": 10,
-        },
-      ],
-      "plans": [
-        {
-          "key": "none",
-          "tokens": 150,
-        },
-      ],
-    },
-    "daily": [
-      {
-        "byAgent": {},
-        "date": "2026-11-01",
-      },
-      {
-        "byAgent": {
-          "codex": 10,
-        },
-        "date": "2026-11-02",
-      },
-      {
-        "byAgent": {},
-        "date": "2026-11-03",
-      },
-      {
-        "byAgent": {},
-        "date": "2026-11-04",
-      },
-      {
-        "byAgent": {},
-        "date": "2026-11-05",
-      },
-      {
-        "byAgent": {},
-        "date": "2026-11-06",
-      },
-      {
-        "byAgent": {},
-        "date": "2026-11-07",
-      },
-      {
-        "byAgent": {},
-        "date": "2026-11-08",
-      },
-      {
-        "byAgent": {},
-        "date": "2026-11-09",
-      },
-      {
-        "byAgent": {},
-        "date": "2026-11-10",
-      },
-    ],
-    "from": "2026-11-01",
-    "machines": [
-      {
-        "label": "l",
-        "lastSyncAt": "2026-11-20T12:00:00.000Z",
-      },
-    ],
-    "members": [
-      {
-        "byAccount": {
-          "other": 10,
-        },
-        "byAccountPlan": [
-          {
-            "account": "other",
-            "plan": "none",
-            "tokens": 10,
-          },
-        ],
-        "byAgent": {
-          "codex": 10,
-        },
-        "costUsd": 0.1,
-        "email": "a@x.com",
-        "id": 1,
-        "lastSyncAt": "2026-11-20T12:00:00.000Z",
-        "machines": 1,
-        "name": "A",
-        "tokens": 10,
-      },
-    ],
-    "models": [
-      {
-        "agent": "codex",
-        "cacheCreate": 1,
-        "cacheRead": 1,
-        "costUsd": 0.1,
-        "input": 7,
-        "model": "gpt",
-        "output": 1,
-        "total": 10,
-        "unpriced": false,
-      },
-    ],
-    "to": "2026-11-10",
-    "totals": {
-      "activeMembers": 1,
-      "costUsd": 0.1,
-      "memberCount": 1,
-      "tokens": 10,
-    },
-  },
   "member 1 | account personal": {
     "available": {
       "accounts": [
@@ -3788,7 +3219,7 @@ exports[`seedAccounts: every filter case, team and member views 1`] = `
           "tokens": 40,
         },
         {
-          "key": "other",
+          "key": "unknown",
           "tokens": 10,
         },
       ],
@@ -3928,7 +3359,7 @@ exports[`seedAccounts: every filter case, team and member views 1`] = `
           "tokens": 40,
         },
         {
-          "key": "other",
+          "key": "unknown",
           "tokens": 10,
         },
       ],
@@ -4068,7 +3499,7 @@ exports[`seedAccounts: every filter case, team and member views 1`] = `
           "tokens": 40,
         },
         {
-          "key": "other",
+          "key": "unknown",
           "tokens": 10,
         },
       ],
@@ -4106,7 +3537,9 @@ exports[`seedAccounts: every filter case, team and member views 1`] = `
         "date": "2026-11-01",
       },
       {
-        "byAgent": {},
+        "byAgent": {
+          "codex": 10,
+        },
         "date": "2026-11-02",
       },
       {
@@ -4151,25 +3584,47 @@ exports[`seedAccounts: every filter case, team and member views 1`] = `
     ],
     "members": [
       {
-        "byAccount": {},
-        "byAccountPlan": [],
-        "byAgent": {},
-        "costUsd": 0,
+        "byAccount": {
+          "unknown": 10,
+        },
+        "byAccountPlan": [
+          {
+            "account": "unknown",
+            "plan": "none",
+            "tokens": 10,
+          },
+        ],
+        "byAgent": {
+          "codex": 10,
+        },
+        "costUsd": 0.1,
         "email": "a@x.com",
         "id": 1,
         "lastSyncAt": "2026-11-20T12:00:00.000Z",
         "machines": 1,
         "name": "A",
-        "tokens": 0,
+        "tokens": 10,
       },
     ],
-    "models": [],
+    "models": [
+      {
+        "agent": "codex",
+        "cacheCreate": 1,
+        "cacheRead": 1,
+        "costUsd": 0.1,
+        "input": 7,
+        "model": "gpt",
+        "output": 1,
+        "total": 10,
+        "unpriced": false,
+      },
+    ],
     "to": "2026-11-10",
     "totals": {
-      "activeMembers": 0,
-      "costUsd": 0,
+      "activeMembers": 1,
+      "costUsd": 0.1,
       "memberCount": 1,
-      "tokens": 0,
+      "tokens": 10,
     },
   },
   "member 1 | agent claude": {
@@ -4184,7 +3639,7 @@ exports[`seedAccounts: every filter case, team and member views 1`] = `
           "tokens": 40,
         },
         {
-          "key": "other",
+          "key": "unknown",
           "tokens": 10,
         },
       ],
@@ -4341,7 +3796,7 @@ exports[`seedAccounts: every filter case, team and member views 1`] = `
           "tokens": 40,
         },
         {
-          "key": "other",
+          "key": "unknown",
           "tokens": 10,
         },
       ],
@@ -4481,7 +3936,7 @@ exports[`seedAccounts: every filter case, team and member views 1`] = `
           "tokens": 40,
         },
         {
-          "key": "other",
+          "key": "unknown",
           "tokens": 10,
         },
       ],
@@ -4567,11 +4022,11 @@ exports[`seedAccounts: every filter case, team and member views 1`] = `
     "members": [
       {
         "byAccount": {
-          "other": 10,
+          "unknown": 10,
         },
         "byAccountPlan": [
           {
-            "account": "other",
+            "account": "unknown",
             "plan": "none",
             "tokens": 10,
           },
@@ -4621,7 +4076,7 @@ exports[`seedAccounts: every filter case, team and member views 1`] = `
           "tokens": 40,
         },
         {
-          "key": "other",
+          "key": "unknown",
           "tokens": 10,
         },
       ],
@@ -4761,7 +4216,7 @@ exports[`seedAccounts: every filter case, team and member views 1`] = `
           "tokens": 40,
         },
         {
-          "key": "other",
+          "key": "unknown",
           "tokens": 10,
         },
       ],
@@ -4901,7 +4356,7 @@ exports[`seedAccounts: every filter case, team and member views 1`] = `
           "tokens": 40,
         },
         {
-          "key": "other",
+          "key": "unknown",
           "tokens": 10,
         },
       ],
@@ -4987,11 +4442,11 @@ exports[`seedAccounts: every filter case, team and member views 1`] = `
     "members": [
       {
         "byAccount": {
-          "other": 10,
+          "unknown": 10,
         },
         "byAccountPlan": [
           {
-            "account": "other",
+            "account": "unknown",
             "plan": "none",
             "tokens": 10,
           },
@@ -5041,7 +4496,7 @@ exports[`seedAccounts: every filter case, team and member views 1`] = `
           "tokens": 40,
         },
         {
-          "key": "other",
+          "key": "unknown",
           "tokens": 10,
         },
       ],
@@ -5128,9 +4583,9 @@ exports[`seedAccounts: every filter case, team and member views 1`] = `
     "members": [
       {
         "byAccount": {
-          "other": 10,
           "personal": 40,
           "team:D": 100,
+          "unknown": 10,
         },
         "byAccountPlan": [
           {
@@ -5144,7 +4599,7 @@ exports[`seedAccounts: every filter case, team and member views 1`] = `
             "tokens": 40,
           },
           {
-            "account": "other",
+            "account": "unknown",
             "plan": "none",
             "tokens": 10,
           },
@@ -5217,7 +4672,7 @@ exports[`seedAccounts: every filter case, team and member views 1`] = `
           "tokens": 40,
         },
         {
-          "key": "other",
+          "key": "unknown",
           "tokens": 10,
         },
       ],
@@ -5304,9 +4759,9 @@ exports[`seedAccounts: every filter case, team and member views 1`] = `
     "members": [
       {
         "byAccount": {
-          "other": 10,
           "personal": 40,
           "team:D": 100,
+          "unknown": 10,
         },
         "byAccountPlan": [
           {
@@ -5320,7 +4775,7 @@ exports[`seedAccounts: every filter case, team and member views 1`] = `
             "tokens": 40,
           },
           {
-            "account": "other",
+            "account": "unknown",
             "plan": "none",
             "tokens": 10,
           },
@@ -5379,103 +4834,6 @@ exports[`seedAccounts: every filter case, team and member views 1`] = `
       "costUsd": 1.5,
       "memberCount": 1,
       "tokens": 150,
-    },
-  },
-  "member 2 | account other": {
-    "available": {
-      "accounts": [
-        {
-          "key": "unknown",
-          "tokens": 5,
-        },
-      ],
-      "agents": [
-        "claude",
-      ],
-      "models": [
-        {
-          "agent": "claude",
-          "model": "opus",
-          "tokens": 5,
-        },
-      ],
-      "plans": [
-        {
-          "key": "none",
-          "tokens": 5,
-        },
-      ],
-    },
-    "daily": [
-      {
-        "byAgent": {},
-        "date": "2026-11-01",
-      },
-      {
-        "byAgent": {},
-        "date": "2026-11-02",
-      },
-      {
-        "byAgent": {},
-        "date": "2026-11-03",
-      },
-      {
-        "byAgent": {},
-        "date": "2026-11-04",
-      },
-      {
-        "byAgent": {},
-        "date": "2026-11-05",
-      },
-      {
-        "byAgent": {},
-        "date": "2026-11-06",
-      },
-      {
-        "byAgent": {},
-        "date": "2026-11-07",
-      },
-      {
-        "byAgent": {},
-        "date": "2026-11-08",
-      },
-      {
-        "byAgent": {},
-        "date": "2026-11-09",
-      },
-      {
-        "byAgent": {},
-        "date": "2026-11-10",
-      },
-    ],
-    "from": "2026-11-01",
-    "machines": [
-      {
-        "label": "l",
-        "lastSyncAt": "2026-11-20T12:00:00.000Z",
-      },
-    ],
-    "members": [
-      {
-        "byAccount": {},
-        "byAccountPlan": [],
-        "byAgent": {},
-        "costUsd": 0,
-        "email": "b@x.com",
-        "id": 2,
-        "lastSyncAt": "2026-11-20T12:00:00.000Z",
-        "machines": 1,
-        "name": "B",
-        "tokens": 0,
-      },
-    ],
-    "models": [],
-    "to": "2026-11-10",
-    "totals": {
-      "activeMembers": 0,
-      "costUsd": 0,
-      "memberCount": 1,
-      "tokens": 0,
     },
   },
   "member 2 | account personal": {
@@ -6689,156 +6047,6 @@ exports[`seedAccounts: every filter case, team and member views 1`] = `
       "tokens": 5,
     },
   },
-  "team | account other": {
-    "available": {
-      "accounts": [
-        {
-          "key": "team:D",
-          "tokens": 100,
-        },
-        {
-          "key": "personal",
-          "tokens": 40,
-        },
-        {
-          "key": "other",
-          "tokens": 10,
-        },
-        {
-          "key": "unknown",
-          "tokens": 5,
-        },
-      ],
-      "agents": [
-        "claude",
-        "codex",
-      ],
-      "models": [
-        {
-          "agent": "claude",
-          "model": "opus",
-          "tokens": 105,
-        },
-        {
-          "agent": "claude",
-          "model": "sonnet",
-          "tokens": 40,
-        },
-        {
-          "agent": "codex",
-          "model": "gpt",
-          "tokens": 10,
-        },
-      ],
-      "plans": [
-        {
-          "key": "none",
-          "tokens": 155,
-        },
-      ],
-    },
-    "daily": [
-      {
-        "byAgent": {},
-        "date": "2026-11-01",
-      },
-      {
-        "byAgent": {
-          "codex": 10,
-        },
-        "date": "2026-11-02",
-      },
-      {
-        "byAgent": {},
-        "date": "2026-11-03",
-      },
-      {
-        "byAgent": {},
-        "date": "2026-11-04",
-      },
-      {
-        "byAgent": {},
-        "date": "2026-11-05",
-      },
-      {
-        "byAgent": {},
-        "date": "2026-11-06",
-      },
-      {
-        "byAgent": {},
-        "date": "2026-11-07",
-      },
-      {
-        "byAgent": {},
-        "date": "2026-11-08",
-      },
-      {
-        "byAgent": {},
-        "date": "2026-11-09",
-      },
-      {
-        "byAgent": {},
-        "date": "2026-11-10",
-      },
-    ],
-    "from": "2026-11-01",
-    "members": [
-      {
-        "byAccount": {
-          "other": 10,
-        },
-        "byAccountPlan": [
-          {
-            "account": "other",
-            "plan": "none",
-            "tokens": 10,
-          },
-        ],
-        "byAgent": {
-          "codex": 10,
-        },
-        "costUsd": 0.1,
-        "email": "a@x.com",
-        "id": 1,
-        "lastSyncAt": "2026-11-20T12:00:00.000Z",
-        "machines": 1,
-        "name": "A",
-        "tokens": 10,
-      },
-      {
-        "byAccount": {},
-        "byAccountPlan": [],
-        "byAgent": {},
-        "costUsd": 0,
-        "email": "b@x.com",
-        "id": 2,
-        "lastSyncAt": "2026-11-20T12:00:00.000Z",
-        "machines": 1,
-        "name": "B",
-        "tokens": 0,
-      },
-    ],
-    "models": [
-      {
-        "agent": "codex",
-        "cacheCreate": 1,
-        "cacheRead": 1,
-        "costUsd": 0.1,
-        "input": 7,
-        "model": "gpt",
-        "output": 1,
-        "total": 10,
-        "unpriced": false,
-      },
-    ],
-    "to": "2026-11-10",
-    "totals": {
-      "activeMembers": 1,
-      "costUsd": 0.1,
-      "memberCount": 2,
-      "tokens": 10,
-    },
-  },
   "team | account personal": {
     "available": {
       "accounts": [
@@ -6851,12 +6059,8 @@ exports[`seedAccounts: every filter case, team and member views 1`] = `
           "tokens": 40,
         },
         {
-          "key": "other",
-          "tokens": 10,
-        },
-        {
           "key": "unknown",
-          "tokens": 5,
+          "tokens": 15,
         },
       ],
       "agents": [
@@ -7001,12 +6205,8 @@ exports[`seedAccounts: every filter case, team and member views 1`] = `
           "tokens": 40,
         },
         {
-          "key": "other",
-          "tokens": 10,
-        },
-        {
           "key": "unknown",
-          "tokens": 5,
+          "tokens": 15,
         },
       ],
       "agents": [
@@ -7151,12 +6351,8 @@ exports[`seedAccounts: every filter case, team and member views 1`] = `
           "tokens": 40,
         },
         {
-          "key": "other",
-          "tokens": 10,
-        },
-        {
           "key": "unknown",
-          "tokens": 5,
+          "tokens": 15,
         },
       ],
       "agents": [
@@ -7195,6 +6391,7 @@ exports[`seedAccounts: every filter case, team and member views 1`] = `
       {
         "byAgent": {
           "claude": 5,
+          "codex": 10,
         },
         "date": "2026-11-02",
       },
@@ -7235,6 +6432,28 @@ exports[`seedAccounts: every filter case, team and member views 1`] = `
     "members": [
       {
         "byAccount": {
+          "unknown": 10,
+        },
+        "byAccountPlan": [
+          {
+            "account": "unknown",
+            "plan": "none",
+            "tokens": 10,
+          },
+        ],
+        "byAgent": {
+          "codex": 10,
+        },
+        "costUsd": 0.1,
+        "email": "a@x.com",
+        "id": 1,
+        "lastSyncAt": "2026-11-20T12:00:00.000Z",
+        "machines": 1,
+        "name": "A",
+        "tokens": 10,
+      },
+      {
+        "byAccount": {
           "unknown": 5,
         },
         "byAccountPlan": [
@@ -7255,20 +6474,19 @@ exports[`seedAccounts: every filter case, team and member views 1`] = `
         "name": "B",
         "tokens": 5,
       },
-      {
-        "byAccount": {},
-        "byAccountPlan": [],
-        "byAgent": {},
-        "costUsd": 0,
-        "email": "a@x.com",
-        "id": 1,
-        "lastSyncAt": "2026-11-20T12:00:00.000Z",
-        "machines": 1,
-        "name": "A",
-        "tokens": 0,
-      },
     ],
     "models": [
+      {
+        "agent": "codex",
+        "cacheCreate": 1,
+        "cacheRead": 1,
+        "costUsd": 0.1,
+        "input": 7,
+        "model": "gpt",
+        "output": 1,
+        "total": 10,
+        "unpriced": false,
+      },
       {
         "agent": "claude",
         "cacheCreate": 1,
@@ -7283,10 +6501,10 @@ exports[`seedAccounts: every filter case, team and member views 1`] = `
     ],
     "to": "2026-11-10",
     "totals": {
-      "activeMembers": 1,
-      "costUsd": 0.05,
+      "activeMembers": 2,
+      "costUsd": 0.15,
       "memberCount": 2,
-      "tokens": 5,
+      "tokens": 15,
     },
   },
   "team | agent claude": {
@@ -7301,12 +6519,8 @@ exports[`seedAccounts: every filter case, team and member views 1`] = `
           "tokens": 40,
         },
         {
-          "key": "other",
-          "tokens": 10,
-        },
-        {
           "key": "unknown",
-          "tokens": 5,
+          "tokens": 15,
         },
       ],
       "agents": [
@@ -7478,12 +6692,8 @@ exports[`seedAccounts: every filter case, team and member views 1`] = `
           "tokens": 40,
         },
         {
-          "key": "other",
-          "tokens": 10,
-        },
-        {
           "key": "unknown",
-          "tokens": 5,
+          "tokens": 15,
         },
       ],
       "agents": [
@@ -7638,12 +6848,8 @@ exports[`seedAccounts: every filter case, team and member views 1`] = `
           "tokens": 40,
         },
         {
-          "key": "other",
-          "tokens": 10,
-        },
-        {
           "key": "unknown",
-          "tokens": 5,
+          "tokens": 15,
         },
       ],
       "agents": [
@@ -7722,11 +6928,11 @@ exports[`seedAccounts: every filter case, team and member views 1`] = `
     "members": [
       {
         "byAccount": {
-          "other": 10,
+          "unknown": 10,
         },
         "byAccountPlan": [
           {
-            "account": "other",
+            "account": "unknown",
             "plan": "none",
             "tokens": 10,
           },
@@ -7788,12 +6994,8 @@ exports[`seedAccounts: every filter case, team and member views 1`] = `
           "tokens": 40,
         },
         {
-          "key": "other",
-          "tokens": 10,
-        },
-        {
           "key": "unknown",
-          "tokens": 5,
+          "tokens": 15,
         },
       ],
       "agents": [
@@ -7948,12 +7150,8 @@ exports[`seedAccounts: every filter case, team and member views 1`] = `
           "tokens": 40,
         },
         {
-          "key": "other",
-          "tokens": 10,
-        },
-        {
           "key": "unknown",
-          "tokens": 5,
+          "tokens": 15,
         },
       ],
       "agents": [
@@ -8098,12 +7296,8 @@ exports[`seedAccounts: every filter case, team and member views 1`] = `
           "tokens": 40,
         },
         {
-          "key": "other",
-          "tokens": 10,
-        },
-        {
           "key": "unknown",
-          "tokens": 5,
+          "tokens": 15,
         },
       ],
       "agents": [
@@ -8182,11 +7376,11 @@ exports[`seedAccounts: every filter case, team and member views 1`] = `
     "members": [
       {
         "byAccount": {
-          "other": 10,
+          "unknown": 10,
         },
         "byAccountPlan": [
           {
-            "account": "other",
+            "account": "unknown",
             "plan": "none",
             "tokens": 10,
           },
@@ -8248,12 +7442,8 @@ exports[`seedAccounts: every filter case, team and member views 1`] = `
           "tokens": 40,
         },
         {
-          "key": "other",
-          "tokens": 10,
-        },
-        {
           "key": "unknown",
-          "tokens": 5,
+          "tokens": 15,
         },
       ],
       "agents": [
@@ -8333,9 +7523,9 @@ exports[`seedAccounts: every filter case, team and member views 1`] = `
     "members": [
       {
         "byAccount": {
-          "other": 10,
           "personal": 40,
           "team:D": 100,
+          "unknown": 10,
         },
         "byAccountPlan": [
           {
@@ -8349,7 +7539,7 @@ exports[`seedAccounts: every filter case, team and member views 1`] = `
             "tokens": 40,
           },
           {
-            "account": "other",
+            "account": "unknown",
             "plan": "none",
             "tokens": 10,
           },
@@ -8444,12 +7634,8 @@ exports[`seedAccounts: every filter case, team and member views 1`] = `
           "tokens": 40,
         },
         {
-          "key": "other",
-          "tokens": 10,
-        },
-        {
           "key": "unknown",
-          "tokens": 5,
+          "tokens": 15,
         },
       ],
       "agents": [
@@ -8529,9 +7715,9 @@ exports[`seedAccounts: every filter case, team and member views 1`] = `
     "members": [
       {
         "byAccount": {
-          "other": 10,
           "personal": 40,
           "team:D": 100,
+          "unknown": 10,
         },
         "byAccountPlan": [
           {
@@ -8545,7 +7731,7 @@ exports[`seedAccounts: every filter case, team and member views 1`] = `
             "tokens": 40,
           },
           {
-            "account": "other",
+            "account": "unknown",
             "plan": "none",
             "tokens": 10,
           },
@@ -8637,12 +7823,8 @@ exports[`seedFilters: every filter case, team and member views 1`] = `
     "available": {
       "accounts": [
         {
-          "key": "other",
-          "tokens": 40,
-        },
-        {
           "key": "unknown",
-          "tokens": 30,
+          "tokens": 70,
         },
       ],
       "agents": [
@@ -8680,6 +7862,120 @@ exports[`seedFilters: every filter case, team and member views 1`] = `
       },
       {
         "byAgent": {},
+        "date": "2026-11-02",
+      },
+      {
+        "byAgent": {},
+        "date": "2026-11-03",
+      },
+      {
+        "byAgent": {},
+        "date": "2026-11-04",
+      },
+      {
+        "byAgent": {},
+        "date": "2026-11-05",
+      },
+      {
+        "byAgent": {},
+        "date": "2026-11-06",
+      },
+      {
+        "byAgent": {},
+        "date": "2026-11-07",
+      },
+      {
+        "byAgent": {},
+        "date": "2026-11-08",
+      },
+      {
+        "byAgent": {},
+        "date": "2026-11-09",
+      },
+      {
+        "byAgent": {},
+        "date": "2026-11-10",
+      },
+    ],
+    "from": "2026-11-01",
+    "machines": [
+      {
+        "label": "desk",
+        "lastSyncAt": "2026-11-06T00:00:00.000Z",
+      },
+      {
+        "label": "mbp",
+        "lastSyncAt": "2026-11-05T00:00:00.000Z",
+      },
+    ],
+    "members": [
+      {
+        "byAccount": {},
+        "byAccountPlan": [],
+        "byAgent": {},
+        "costUsd": 0,
+        "email": "ann@x.com",
+        "id": 1,
+        "lastSyncAt": "2026-11-06T00:00:00.000Z",
+        "machines": 2,
+        "name": "Ann",
+        "tokens": 0,
+      },
+    ],
+    "models": [],
+    "to": "2026-11-10",
+    "totals": {
+      "activeMembers": 0,
+      "costUsd": 0,
+      "memberCount": 1,
+      "tokens": 0,
+    },
+  },
+  "member 1 | account unknown": {
+    "available": {
+      "accounts": [
+        {
+          "key": "unknown",
+          "tokens": 70,
+        },
+      ],
+      "agents": [
+        "codex",
+        "claude",
+      ],
+      "models": [
+        {
+          "agent": "codex",
+          "model": "gpt",
+          "tokens": 40,
+        },
+        {
+          "agent": "claude",
+          "model": "sonnet",
+          "tokens": 20,
+        },
+        {
+          "agent": "claude",
+          "model": "opus",
+          "tokens": 10,
+        },
+      ],
+      "plans": [
+        {
+          "key": "none",
+          "tokens": 70,
+        },
+      ],
+    },
+    "daily": [
+      {
+        "byAgent": {},
+        "date": "2026-11-01",
+      },
+      {
+        "byAgent": {
+          "claude": 30,
+        },
         "date": "2026-11-02",
       },
       {
@@ -8731,25 +8027,26 @@ exports[`seedFilters: every filter case, team and member views 1`] = `
     "members": [
       {
         "byAccount": {
-          "other": 40,
+          "unknown": 70,
         },
         "byAccountPlan": [
           {
-            "account": "other",
+            "account": "unknown",
             "plan": "none",
-            "tokens": 40,
+            "tokens": 70,
           },
         ],
         "byAgent": {
+          "claude": 30,
           "codex": 40,
         },
-        "costUsd": 0.4,
+        "costUsd": 0.7,
         "email": "ann@x.com",
         "id": 1,
         "lastSyncAt": "2026-11-06T00:00:00.000Z",
         "machines": 2,
         "name": "Ann",
-        "tokens": 40,
+        "tokens": 70,
       },
     ],
     "models": [
@@ -8764,135 +8061,6 @@ exports[`seedFilters: every filter case, team and member views 1`] = `
         "total": 40,
         "unpriced": false,
       },
-    ],
-    "to": "2026-11-10",
-    "totals": {
-      "activeMembers": 1,
-      "costUsd": 0.4,
-      "memberCount": 1,
-      "tokens": 40,
-    },
-  },
-  "member 1 | account unknown": {
-    "available": {
-      "accounts": [
-        {
-          "key": "other",
-          "tokens": 40,
-        },
-        {
-          "key": "unknown",
-          "tokens": 30,
-        },
-      ],
-      "agents": [
-        "codex",
-        "claude",
-      ],
-      "models": [
-        {
-          "agent": "codex",
-          "model": "gpt",
-          "tokens": 40,
-        },
-        {
-          "agent": "claude",
-          "model": "sonnet",
-          "tokens": 20,
-        },
-        {
-          "agent": "claude",
-          "model": "opus",
-          "tokens": 10,
-        },
-      ],
-      "plans": [
-        {
-          "key": "none",
-          "tokens": 70,
-        },
-      ],
-    },
-    "daily": [
-      {
-        "byAgent": {},
-        "date": "2026-11-01",
-      },
-      {
-        "byAgent": {
-          "claude": 30,
-        },
-        "date": "2026-11-02",
-      },
-      {
-        "byAgent": {},
-        "date": "2026-11-03",
-      },
-      {
-        "byAgent": {},
-        "date": "2026-11-04",
-      },
-      {
-        "byAgent": {},
-        "date": "2026-11-05",
-      },
-      {
-        "byAgent": {},
-        "date": "2026-11-06",
-      },
-      {
-        "byAgent": {},
-        "date": "2026-11-07",
-      },
-      {
-        "byAgent": {},
-        "date": "2026-11-08",
-      },
-      {
-        "byAgent": {},
-        "date": "2026-11-09",
-      },
-      {
-        "byAgent": {},
-        "date": "2026-11-10",
-      },
-    ],
-    "from": "2026-11-01",
-    "machines": [
-      {
-        "label": "desk",
-        "lastSyncAt": "2026-11-06T00:00:00.000Z",
-      },
-      {
-        "label": "mbp",
-        "lastSyncAt": "2026-11-05T00:00:00.000Z",
-      },
-    ],
-    "members": [
-      {
-        "byAccount": {
-          "unknown": 30,
-        },
-        "byAccountPlan": [
-          {
-            "account": "unknown",
-            "plan": "none",
-            "tokens": 30,
-          },
-        ],
-        "byAgent": {
-          "claude": 30,
-        },
-        "costUsd": 0.3,
-        "email": "ann@x.com",
-        "id": 1,
-        "lastSyncAt": "2026-11-06T00:00:00.000Z",
-        "machines": 2,
-        "name": "Ann",
-        "tokens": 30,
-      },
-    ],
-    "models": [
       {
         "agent": "claude",
         "cacheCreate": 1,
@@ -8919,21 +8087,17 @@ exports[`seedFilters: every filter case, team and member views 1`] = `
     "to": "2026-11-10",
     "totals": {
       "activeMembers": 1,
-      "costUsd": 0.3,
+      "costUsd": 0.7,
       "memberCount": 1,
-      "tokens": 30,
+      "tokens": 70,
     },
   },
   "member 1 | agent claude": {
     "available": {
       "accounts": [
         {
-          "key": "other",
-          "tokens": 40,
-        },
-        {
           "key": "unknown",
-          "tokens": 30,
+          "tokens": 70,
         },
       ],
       "agents": [
@@ -9079,12 +8243,8 @@ exports[`seedFilters: every filter case, team and member views 1`] = `
     "available": {
       "accounts": [
         {
-          "key": "other",
-          "tokens": 40,
-        },
-        {
           "key": "unknown",
-          "tokens": 30,
+          "tokens": 70,
         },
       ],
       "agents": [
@@ -9219,12 +8379,8 @@ exports[`seedFilters: every filter case, team and member views 1`] = `
     "available": {
       "accounts": [
         {
-          "key": "other",
-          "tokens": 40,
-        },
-        {
           "key": "unknown",
-          "tokens": 30,
+          "tokens": 70,
         },
       ],
       "agents": [
@@ -9313,11 +8469,11 @@ exports[`seedFilters: every filter case, team and member views 1`] = `
     "members": [
       {
         "byAccount": {
-          "other": 40,
+          "unknown": 40,
         },
         "byAccountPlan": [
           {
-            "account": "other",
+            "account": "unknown",
             "plan": "none",
             "tokens": 40,
           },
@@ -9359,12 +8515,8 @@ exports[`seedFilters: every filter case, team and member views 1`] = `
     "available": {
       "accounts": [
         {
-          "key": "other",
-          "tokens": 40,
-        },
-        {
           "key": "unknown",
-          "tokens": 30,
+          "tokens": 70,
         },
       ],
       "agents": [
@@ -9475,12 +8627,8 @@ exports[`seedFilters: every filter case, team and member views 1`] = `
     "available": {
       "accounts": [
         {
-          "key": "other",
-          "tokens": 40,
-        },
-        {
           "key": "unknown",
-          "tokens": 30,
+          "tokens": 70,
         },
       ],
       "agents": [
@@ -9615,12 +8763,8 @@ exports[`seedFilters: every filter case, team and member views 1`] = `
     "available": {
       "accounts": [
         {
-          "key": "other",
-          "tokens": 40,
-        },
-        {
           "key": "unknown",
-          "tokens": 30,
+          "tokens": 70,
         },
       ],
       "agents": [
@@ -9755,12 +8899,8 @@ exports[`seedFilters: every filter case, team and member views 1`] = `
     "available": {
       "accounts": [
         {
-          "key": "other",
-          "tokens": 40,
-        },
-        {
           "key": "unknown",
-          "tokens": 30,
+          "tokens": 70,
         },
       ],
       "agents": [
@@ -9849,11 +8989,11 @@ exports[`seedFilters: every filter case, team and member views 1`] = `
     "members": [
       {
         "byAccount": {
-          "other": 40,
+          "unknown": 40,
         },
         "byAccountPlan": [
           {
-            "account": "other",
+            "account": "unknown",
             "plan": "none",
             "tokens": 40,
           },
@@ -9895,12 +9035,8 @@ exports[`seedFilters: every filter case, team and member views 1`] = `
     "available": {
       "accounts": [
         {
-          "key": "other",
-          "tokens": 40,
-        },
-        {
           "key": "unknown",
-          "tokens": 30,
+          "tokens": 70,
         },
       ],
       "agents": [
@@ -10011,12 +9147,8 @@ exports[`seedFilters: every filter case, team and member views 1`] = `
     "available": {
       "accounts": [
         {
-          "key": "other",
-          "tokens": 40,
-        },
-        {
           "key": "unknown",
-          "tokens": 30,
+          "tokens": 70,
         },
       ],
       "agents": [
@@ -10127,12 +9259,8 @@ exports[`seedFilters: every filter case, team and member views 1`] = `
     "available": {
       "accounts": [
         {
-          "key": "other",
-          "tokens": 40,
-        },
-        {
           "key": "unknown",
-          "tokens": 30,
+          "tokens": 70,
         },
       ],
       "agents": [
@@ -10223,19 +9351,13 @@ exports[`seedFilters: every filter case, team and member views 1`] = `
     "members": [
       {
         "byAccount": {
-          "other": 40,
-          "unknown": 30,
+          "unknown": 70,
         },
         "byAccountPlan": [
           {
-            "account": "other",
-            "plan": "none",
-            "tokens": 40,
-          },
-          {
             "account": "unknown",
             "plan": "none",
-            "tokens": 30,
+            "tokens": 70,
           },
         ],
         "byAgent": {
@@ -10298,12 +9420,8 @@ exports[`seedFilters: every filter case, team and member views 1`] = `
     "available": {
       "accounts": [
         {
-          "key": "other",
-          "tokens": 40,
-        },
-        {
           "key": "unknown",
-          "tokens": 30,
+          "tokens": 70,
         },
       ],
       "agents": [
@@ -10394,19 +9512,13 @@ exports[`seedFilters: every filter case, team and member views 1`] = `
     "members": [
       {
         "byAccount": {
-          "other": 40,
-          "unknown": 30,
+          "unknown": 70,
         },
         "byAccountPlan": [
           {
-            "account": "other",
-            "plan": "none",
-            "tokens": 40,
-          },
-          {
             "account": "unknown",
             "plan": "none",
-            "tokens": 30,
+            "tokens": 70,
           },
         ],
         "byAgent": {
@@ -10470,11 +9582,11 @@ exports[`seedFilters: every filter case, team and member views 1`] = `
       "accounts": [
         {
           "key": "unknown",
-          "tokens": 100,
+          "tokens": 103,
         },
         {
           "key": "other",
-          "tokens": 8,
+          "tokens": 5,
         },
       ],
       "agents": [
@@ -10527,6 +9639,148 @@ exports[`seedFilters: every filter case, team and member views 1`] = `
         "date": "2026-11-03",
       },
       {
+        "byAgent": {},
+        "date": "2026-11-04",
+      },
+      {
+        "byAgent": {},
+        "date": "2026-11-05",
+      },
+      {
+        "byAgent": {},
+        "date": "2026-11-06",
+      },
+      {
+        "byAgent": {},
+        "date": "2026-11-07",
+      },
+      {
+        "byAgent": {},
+        "date": "2026-11-08",
+      },
+      {
+        "byAgent": {},
+        "date": "2026-11-09",
+      },
+      {
+        "byAgent": {},
+        "date": "2026-11-10",
+      },
+    ],
+    "from": "2026-11-01",
+    "machines": [
+      {
+        "label": "box",
+        "lastSyncAt": "2026-11-20T12:00:00.000Z",
+      },
+    ],
+    "members": [
+      {
+        "byAccount": {
+          "other": 5,
+        },
+        "byAccountPlan": [
+          {
+            "account": "other",
+            "plan": "none",
+            "tokens": 5,
+          },
+        ],
+        "byAgent": {
+          "gemini": 5,
+        },
+        "costUsd": 0.05,
+        "email": "bob@x.com",
+        "id": 3,
+        "lastSyncAt": "2026-11-20T12:00:00.000Z",
+        "machines": 1,
+        "name": "Bob",
+        "tokens": 5,
+      },
+    ],
+    "models": [
+      {
+        "agent": "gemini",
+        "cacheCreate": 1,
+        "cacheRead": 1,
+        "costUsd": 0.05,
+        "input": 2,
+        "model": "g",
+        "output": 1,
+        "total": 5,
+        "unpriced": false,
+      },
+    ],
+    "to": "2026-11-10",
+    "totals": {
+      "activeMembers": 1,
+      "costUsd": 0.05,
+      "memberCount": 1,
+      "tokens": 5,
+    },
+  },
+  "member 3 | account unknown": {
+    "available": {
+      "accounts": [
+        {
+          "key": "unknown",
+          "tokens": 103,
+        },
+        {
+          "key": "other",
+          "tokens": 5,
+        },
+      ],
+      "agents": [
+        "claude",
+        "gemini",
+        "codex",
+      ],
+      "models": [
+        {
+          "agent": "claude",
+          "model": "opus",
+          "tokens": 100,
+        },
+        {
+          "agent": "gemini",
+          "model": "g",
+          "tokens": 5,
+        },
+        {
+          "agent": "codex",
+          "model": "other",
+          "tokens": 2,
+        },
+        {
+          "agent": "codex",
+          "model": "gpt",
+          "tokens": 1,
+        },
+      ],
+      "plans": [
+        {
+          "key": "none",
+          "tokens": 108,
+        },
+      ],
+    },
+    "daily": [
+      {
+        "byAgent": {},
+        "date": "2026-11-01",
+      },
+      {
+        "byAgent": {
+          "claude": 100,
+        },
+        "date": "2026-11-02",
+      },
+      {
+        "byAgent": {},
+        "date": "2026-11-03",
+      },
+      {
         "byAgent": {
           "codex": 3,
         },
@@ -10567,38 +9821,38 @@ exports[`seedFilters: every filter case, team and member views 1`] = `
     "members": [
       {
         "byAccount": {
-          "other": 8,
+          "unknown": 103,
         },
         "byAccountPlan": [
           {
-            "account": "other",
+            "account": "unknown",
             "plan": "none",
-            "tokens": 8,
+            "tokens": 103,
           },
         ],
         "byAgent": {
+          "claude": 100,
           "codex": 3,
-          "gemini": 5,
         },
-        "costUsd": 0.08,
+        "costUsd": 1.03,
         "email": "bob@x.com",
         "id": 3,
         "lastSyncAt": "2026-11-20T12:00:00.000Z",
         "machines": 1,
         "name": "Bob",
-        "tokens": 8,
+        "tokens": 103,
       },
     ],
     "models": [
       {
-        "agent": "gemini",
+        "agent": "claude",
         "cacheCreate": 1,
         "cacheRead": 1,
-        "costUsd": 0.05,
-        "input": 2,
-        "model": "g",
+        "costUsd": 1,
+        "input": 97,
+        "model": "opus",
         "output": 1,
-        "total": 5,
+        "total": 100,
         "unpriced": false,
       },
       {
@@ -10627,151 +9881,9 @@ exports[`seedFilters: every filter case, team and member views 1`] = `
     "to": "2026-11-10",
     "totals": {
       "activeMembers": 1,
-      "costUsd": 0.08,
+      "costUsd": 1.03,
       "memberCount": 1,
-      "tokens": 8,
-    },
-  },
-  "member 3 | account unknown": {
-    "available": {
-      "accounts": [
-        {
-          "key": "unknown",
-          "tokens": 100,
-        },
-        {
-          "key": "other",
-          "tokens": 8,
-        },
-      ],
-      "agents": [
-        "claude",
-        "gemini",
-        "codex",
-      ],
-      "models": [
-        {
-          "agent": "claude",
-          "model": "opus",
-          "tokens": 100,
-        },
-        {
-          "agent": "gemini",
-          "model": "g",
-          "tokens": 5,
-        },
-        {
-          "agent": "codex",
-          "model": "other",
-          "tokens": 2,
-        },
-        {
-          "agent": "codex",
-          "model": "gpt",
-          "tokens": 1,
-        },
-      ],
-      "plans": [
-        {
-          "key": "none",
-          "tokens": 108,
-        },
-      ],
-    },
-    "daily": [
-      {
-        "byAgent": {},
-        "date": "2026-11-01",
-      },
-      {
-        "byAgent": {
-          "claude": 100,
-        },
-        "date": "2026-11-02",
-      },
-      {
-        "byAgent": {},
-        "date": "2026-11-03",
-      },
-      {
-        "byAgent": {},
-        "date": "2026-11-04",
-      },
-      {
-        "byAgent": {},
-        "date": "2026-11-05",
-      },
-      {
-        "byAgent": {},
-        "date": "2026-11-06",
-      },
-      {
-        "byAgent": {},
-        "date": "2026-11-07",
-      },
-      {
-        "byAgent": {},
-        "date": "2026-11-08",
-      },
-      {
-        "byAgent": {},
-        "date": "2026-11-09",
-      },
-      {
-        "byAgent": {},
-        "date": "2026-11-10",
-      },
-    ],
-    "from": "2026-11-01",
-    "machines": [
-      {
-        "label": "box",
-        "lastSyncAt": "2026-11-20T12:00:00.000Z",
-      },
-    ],
-    "members": [
-      {
-        "byAccount": {
-          "unknown": 100,
-        },
-        "byAccountPlan": [
-          {
-            "account": "unknown",
-            "plan": "none",
-            "tokens": 100,
-          },
-        ],
-        "byAgent": {
-          "claude": 100,
-        },
-        "costUsd": 1,
-        "email": "bob@x.com",
-        "id": 3,
-        "lastSyncAt": "2026-11-20T12:00:00.000Z",
-        "machines": 1,
-        "name": "Bob",
-        "tokens": 100,
-      },
-    ],
-    "models": [
-      {
-        "agent": "claude",
-        "cacheCreate": 1,
-        "cacheRead": 1,
-        "costUsd": 1,
-        "input": 97,
-        "model": "opus",
-        "output": 1,
-        "total": 100,
-        "unpriced": false,
-      },
-    ],
-    "to": "2026-11-10",
-    "totals": {
-      "activeMembers": 1,
-      "costUsd": 1,
-      "memberCount": 1,
-      "tokens": 100,
+      "tokens": 103,
     },
   },
   "member 3 | agent claude": {
@@ -10779,11 +9891,11 @@ exports[`seedFilters: every filter case, team and member views 1`] = `
       "accounts": [
         {
           "key": "unknown",
-          "tokens": 100,
+          "tokens": 103,
         },
         {
           "key": "other",
-          "tokens": 8,
+          "tokens": 5,
         },
       ],
       "agents": [
@@ -10921,11 +10033,11 @@ exports[`seedFilters: every filter case, team and member views 1`] = `
       "accounts": [
         {
           "key": "unknown",
-          "tokens": 100,
+          "tokens": 103,
         },
         {
           "key": "other",
-          "tokens": 8,
+          "tokens": 5,
         },
       ],
       "agents": [
@@ -11063,11 +10175,11 @@ exports[`seedFilters: every filter case, team and member views 1`] = `
       "accounts": [
         {
           "key": "unknown",
-          "tokens": 100,
+          "tokens": 103,
         },
         {
           "key": "other",
-          "tokens": 8,
+          "tokens": 5,
         },
       ],
       "agents": [
@@ -11158,11 +10270,11 @@ exports[`seedFilters: every filter case, team and member views 1`] = `
     "members": [
       {
         "byAccount": {
-          "other": 3,
+          "unknown": 3,
         },
         "byAccountPlan": [
           {
-            "account": "other",
+            "account": "unknown",
             "plan": "none",
             "tokens": 3,
           },
@@ -11216,11 +10328,11 @@ exports[`seedFilters: every filter case, team and member views 1`] = `
       "accounts": [
         {
           "key": "unknown",
-          "tokens": 100,
+          "tokens": 103,
         },
         {
           "key": "other",
-          "tokens": 8,
+          "tokens": 5,
         },
       ],
       "agents": [
@@ -11358,11 +10470,11 @@ exports[`seedFilters: every filter case, team and member views 1`] = `
       "accounts": [
         {
           "key": "unknown",
-          "tokens": 100,
+          "tokens": 103,
         },
         {
           "key": "other",
-          "tokens": 8,
+          "tokens": 5,
         },
       ],
       "agents": [
@@ -11500,11 +10612,11 @@ exports[`seedFilters: every filter case, team and member views 1`] = `
       "accounts": [
         {
           "key": "unknown",
-          "tokens": 100,
+          "tokens": 103,
         },
         {
           "key": "other",
-          "tokens": 8,
+          "tokens": 5,
         },
       ],
       "agents": [
@@ -11618,11 +10730,11 @@ exports[`seedFilters: every filter case, team and member views 1`] = `
       "accounts": [
         {
           "key": "unknown",
-          "tokens": 100,
+          "tokens": 103,
         },
         {
           "key": "other",
-          "tokens": 8,
+          "tokens": 5,
         },
       ],
       "agents": [
@@ -11713,11 +10825,11 @@ exports[`seedFilters: every filter case, team and member views 1`] = `
     "members": [
       {
         "byAccount": {
-          "other": 1,
+          "unknown": 1,
         },
         "byAccountPlan": [
           {
-            "account": "other",
+            "account": "unknown",
             "plan": "none",
             "tokens": 1,
           },
@@ -11760,11 +10872,11 @@ exports[`seedFilters: every filter case, team and member views 1`] = `
       "accounts": [
         {
           "key": "unknown",
-          "tokens": 100,
+          "tokens": 103,
         },
         {
           "key": "other",
-          "tokens": 8,
+          "tokens": 5,
         },
       ],
       "agents": [
@@ -11855,11 +10967,11 @@ exports[`seedFilters: every filter case, team and member views 1`] = `
     "members": [
       {
         "byAccount": {
-          "other": 2,
+          "unknown": 2,
         },
         "byAccountPlan": [
           {
-            "account": "other",
+            "account": "unknown",
             "plan": "none",
             "tokens": 2,
           },
@@ -11902,11 +11014,11 @@ exports[`seedFilters: every filter case, team and member views 1`] = `
       "accounts": [
         {
           "key": "unknown",
-          "tokens": 100,
+          "tokens": 103,
         },
         {
           "key": "other",
-          "tokens": 8,
+          "tokens": 5,
         },
       ],
       "agents": [
@@ -12044,11 +11156,11 @@ exports[`seedFilters: every filter case, team and member views 1`] = `
       "accounts": [
         {
           "key": "unknown",
-          "tokens": 100,
+          "tokens": 103,
         },
         {
           "key": "other",
-          "tokens": 8,
+          "tokens": 5,
         },
       ],
       "agents": [
@@ -12143,19 +11255,19 @@ exports[`seedFilters: every filter case, team and member views 1`] = `
     "members": [
       {
         "byAccount": {
-          "other": 8,
-          "unknown": 100,
+          "other": 5,
+          "unknown": 103,
         },
         "byAccountPlan": [
           {
             "account": "unknown",
             "plan": "none",
-            "tokens": 100,
+            "tokens": 103,
           },
           {
             "account": "other",
             "plan": "none",
-            "tokens": 8,
+            "tokens": 5,
           },
         ],
         "byAgent": {
@@ -12231,11 +11343,11 @@ exports[`seedFilters: every filter case, team and member views 1`] = `
       "accounts": [
         {
           "key": "unknown",
-          "tokens": 100,
+          "tokens": 103,
         },
         {
           "key": "other",
-          "tokens": 8,
+          "tokens": 5,
         },
       ],
       "agents": [
@@ -12330,19 +11442,19 @@ exports[`seedFilters: every filter case, team and member views 1`] = `
     "members": [
       {
         "byAccount": {
-          "other": 8,
-          "unknown": 100,
+          "other": 5,
+          "unknown": 103,
         },
         "byAccountPlan": [
           {
             "account": "unknown",
             "plan": "none",
-            "tokens": 100,
+            "tokens": 103,
           },
           {
             "account": "other",
             "plan": "none",
-            "tokens": 8,
+            "tokens": 5,
           },
         ],
         "byAgent": {
@@ -12418,11 +11530,11 @@ exports[`seedFilters: every filter case, team and member views 1`] = `
       "accounts": [
         {
           "key": "unknown",
-          "tokens": 130,
+          "tokens": 173,
         },
         {
           "key": "other",
-          "tokens": 48,
+          "tokens": 5,
         },
       ],
       "agents": [
@@ -12475,15 +11587,12 @@ exports[`seedFilters: every filter case, team and member views 1`] = `
       },
       {
         "byAgent": {
-          "codex": 40,
           "gemini": 5,
         },
         "date": "2026-11-03",
       },
       {
-        "byAgent": {
-          "codex": 3,
-        },
+        "byAgent": {},
         "date": "2026-11-04",
       },
       {
@@ -12515,62 +11624,40 @@ exports[`seedFilters: every filter case, team and member views 1`] = `
     "members": [
       {
         "byAccount": {
-          "other": 40,
+          "other": 5,
         },
         "byAccountPlan": [
           {
             "account": "other",
             "plan": "none",
-            "tokens": 40,
+            "tokens": 5,
           },
         ],
         "byAgent": {
-          "codex": 40,
-        },
-        "costUsd": 0.4,
-        "email": "ann@x.com",
-        "id": 1,
-        "lastSyncAt": "2026-11-06T00:00:00.000Z",
-        "machines": 2,
-        "name": "Ann",
-        "tokens": 40,
-      },
-      {
-        "byAccount": {
-          "other": 8,
-        },
-        "byAccountPlan": [
-          {
-            "account": "other",
-            "plan": "none",
-            "tokens": 8,
-          },
-        ],
-        "byAgent": {
-          "codex": 3,
           "gemini": 5,
         },
-        "costUsd": 0.08,
+        "costUsd": 0.05,
         "email": "bob@x.com",
         "id": 3,
         "lastSyncAt": "2026-11-20T12:00:00.000Z",
         "machines": 1,
         "name": "Bob",
-        "tokens": 8,
+        "tokens": 5,
+      },
+      {
+        "byAccount": {},
+        "byAccountPlan": [],
+        "byAgent": {},
+        "costUsd": 0,
+        "email": "ann@x.com",
+        "id": 1,
+        "lastSyncAt": "2026-11-06T00:00:00.000Z",
+        "machines": 2,
+        "name": "Ann",
+        "tokens": 0,
       },
     ],
     "models": [
-      {
-        "agent": "codex",
-        "cacheCreate": 2,
-        "cacheRead": 2,
-        "costUsd": 0.41,
-        "input": 35,
-        "model": "gpt",
-        "output": 2,
-        "total": 41,
-        "unpriced": false,
-      },
       {
         "agent": "gemini",
         "cacheCreate": 1,
@@ -12582,24 +11669,13 @@ exports[`seedFilters: every filter case, team and member views 1`] = `
         "total": 5,
         "unpriced": false,
       },
-      {
-        "agent": "codex",
-        "cacheCreate": 1,
-        "cacheRead": 1,
-        "costUsd": 0.02,
-        "input": -1,
-        "model": "other",
-        "output": 1,
-        "total": 2,
-        "unpriced": false,
-      },
     ],
     "to": "2026-11-10",
     "totals": {
-      "activeMembers": 2,
-      "costUsd": 0.48,
+      "activeMembers": 1,
+      "costUsd": 0.05,
       "memberCount": 2,
-      "tokens": 48,
+      "tokens": 5,
     },
   },
   "team | account unknown": {
@@ -12607,11 +11683,11 @@ exports[`seedFilters: every filter case, team and member views 1`] = `
       "accounts": [
         {
           "key": "unknown",
-          "tokens": 130,
+          "tokens": 173,
         },
         {
           "key": "other",
-          "tokens": 48,
+          "tokens": 5,
         },
       ],
       "agents": [
@@ -12665,11 +11741,15 @@ exports[`seedFilters: every filter case, team and member views 1`] = `
         "date": "2026-11-02",
       },
       {
-        "byAgent": {},
+        "byAgent": {
+          "codex": 40,
+        },
         "date": "2026-11-03",
       },
       {
-        "byAgent": {},
+        "byAgent": {
+          "codex": 3,
+        },
         "date": "2026-11-04",
       },
       {
@@ -12701,47 +11781,49 @@ exports[`seedFilters: every filter case, team and member views 1`] = `
     "members": [
       {
         "byAccount": {
-          "unknown": 100,
+          "unknown": 103,
         },
         "byAccountPlan": [
           {
             "account": "unknown",
             "plan": "none",
-            "tokens": 100,
+            "tokens": 103,
           },
         ],
         "byAgent": {
           "claude": 100,
+          "codex": 3,
         },
-        "costUsd": 1,
+        "costUsd": 1.03,
         "email": "bob@x.com",
         "id": 3,
         "lastSyncAt": "2026-11-20T12:00:00.000Z",
         "machines": 1,
         "name": "Bob",
-        "tokens": 100,
+        "tokens": 103,
       },
       {
         "byAccount": {
-          "unknown": 30,
+          "unknown": 70,
         },
         "byAccountPlan": [
           {
             "account": "unknown",
             "plan": "none",
-            "tokens": 30,
+            "tokens": 70,
           },
         ],
         "byAgent": {
           "claude": 30,
+          "codex": 40,
         },
-        "costUsd": 0.3,
+        "costUsd": 0.7,
         "email": "ann@x.com",
         "id": 1,
         "lastSyncAt": "2026-11-06T00:00:00.000Z",
         "machines": 2,
         "name": "Ann",
-        "tokens": 30,
+        "tokens": 70,
       },
     ],
     "models": [
@@ -12757,6 +11839,17 @@ exports[`seedFilters: every filter case, team and member views 1`] = `
         "unpriced": false,
       },
       {
+        "agent": "codex",
+        "cacheCreate": 2,
+        "cacheRead": 2,
+        "costUsd": 0.41,
+        "input": 35,
+        "model": "gpt",
+        "output": 2,
+        "total": 41,
+        "unpriced": false,
+      },
+      {
         "agent": "claude",
         "cacheCreate": 1,
         "cacheRead": 1,
@@ -12767,13 +11860,24 @@ exports[`seedFilters: every filter case, team and member views 1`] = `
         "total": 20,
         "unpriced": false,
       },
+      {
+        "agent": "codex",
+        "cacheCreate": 1,
+        "cacheRead": 1,
+        "costUsd": 0.02,
+        "input": -1,
+        "model": "other",
+        "output": 1,
+        "total": 2,
+        "unpriced": false,
+      },
     ],
     "to": "2026-11-10",
     "totals": {
       "activeMembers": 2,
-      "costUsd": 1.3,
+      "costUsd": 1.73,
       "memberCount": 2,
-      "tokens": 130,
+      "tokens": 173,
     },
   },
   "team | agent claude": {
@@ -12781,11 +11885,11 @@ exports[`seedFilters: every filter case, team and member views 1`] = `
       "accounts": [
         {
           "key": "unknown",
-          "tokens": 130,
+          "tokens": 173,
         },
         {
           "key": "other",
-          "tokens": 48,
+          "tokens": 5,
         },
       ],
       "agents": [
@@ -12955,11 +12059,11 @@ exports[`seedFilters: every filter case, team and member views 1`] = `
       "accounts": [
         {
           "key": "unknown",
-          "tokens": 130,
+          "tokens": 173,
         },
         {
           "key": "other",
-          "tokens": 48,
+          "tokens": 5,
         },
       ],
       "agents": [
@@ -13118,11 +12222,11 @@ exports[`seedFilters: every filter case, team and member views 1`] = `
       "accounts": [
         {
           "key": "unknown",
-          "tokens": 130,
+          "tokens": 173,
         },
         {
           "key": "other",
-          "tokens": 48,
+          "tokens": 5,
         },
       ],
       "agents": [
@@ -13214,11 +12318,11 @@ exports[`seedFilters: every filter case, team and member views 1`] = `
     "members": [
       {
         "byAccount": {
-          "other": 40,
+          "unknown": 40,
         },
         "byAccountPlan": [
           {
-            "account": "other",
+            "account": "unknown",
             "plan": "none",
             "tokens": 40,
           },
@@ -13236,11 +12340,11 @@ exports[`seedFilters: every filter case, team and member views 1`] = `
       },
       {
         "byAccount": {
-          "other": 3,
+          "unknown": 3,
         },
         "byAccountPlan": [
           {
-            "account": "other",
+            "account": "unknown",
             "plan": "none",
             "tokens": 3,
           },
@@ -13294,11 +12398,11 @@ exports[`seedFilters: every filter case, team and member views 1`] = `
       "accounts": [
         {
           "key": "unknown",
-          "tokens": 130,
+          "tokens": 173,
         },
         {
           "key": "other",
-          "tokens": 48,
+          "tokens": 5,
         },
       ],
       "agents": [
@@ -13447,11 +12551,11 @@ exports[`seedFilters: every filter case, team and member views 1`] = `
       "accounts": [
         {
           "key": "unknown",
-          "tokens": 130,
+          "tokens": 173,
         },
         {
           "key": "other",
-          "tokens": 48,
+          "tokens": 5,
         },
       ],
       "agents": [
@@ -13610,11 +12714,11 @@ exports[`seedFilters: every filter case, team and member views 1`] = `
       "accounts": [
         {
           "key": "unknown",
-          "tokens": 130,
+          "tokens": 173,
         },
         {
           "key": "other",
-          "tokens": 48,
+          "tokens": 5,
         },
       ],
       "agents": [
@@ -13763,11 +12867,11 @@ exports[`seedFilters: every filter case, team and member views 1`] = `
       "accounts": [
         {
           "key": "unknown",
-          "tokens": 130,
+          "tokens": 173,
         },
         {
           "key": "other",
-          "tokens": 48,
+          "tokens": 5,
         },
       ],
       "agents": [
@@ -13859,11 +12963,11 @@ exports[`seedFilters: every filter case, team and member views 1`] = `
     "members": [
       {
         "byAccount": {
-          "other": 40,
+          "unknown": 40,
         },
         "byAccountPlan": [
           {
-            "account": "other",
+            "account": "unknown",
             "plan": "none",
             "tokens": 40,
           },
@@ -13881,11 +12985,11 @@ exports[`seedFilters: every filter case, team and member views 1`] = `
       },
       {
         "byAccount": {
-          "other": 1,
+          "unknown": 1,
         },
         "byAccountPlan": [
           {
-            "account": "other",
+            "account": "unknown",
             "plan": "none",
             "tokens": 1,
           },
@@ -13928,11 +13032,11 @@ exports[`seedFilters: every filter case, team and member views 1`] = `
       "accounts": [
         {
           "key": "unknown",
-          "tokens": 130,
+          "tokens": 173,
         },
         {
           "key": "other",
-          "tokens": 48,
+          "tokens": 5,
         },
       ],
       "agents": [
@@ -14022,11 +13126,11 @@ exports[`seedFilters: every filter case, team and member views 1`] = `
     "members": [
       {
         "byAccount": {
-          "other": 2,
+          "unknown": 2,
         },
         "byAccountPlan": [
           {
-            "account": "other",
+            "account": "unknown",
             "plan": "none",
             "tokens": 2,
           },
@@ -14081,11 +13185,11 @@ exports[`seedFilters: every filter case, team and member views 1`] = `
       "accounts": [
         {
           "key": "unknown",
-          "tokens": 130,
+          "tokens": 173,
         },
         {
           "key": "other",
-          "tokens": 48,
+          "tokens": 5,
         },
       ],
       "agents": [
@@ -14234,11 +13338,11 @@ exports[`seedFilters: every filter case, team and member views 1`] = `
       "accounts": [
         {
           "key": "unknown",
-          "tokens": 130,
+          "tokens": 173,
         },
         {
           "key": "other",
-          "tokens": 48,
+          "tokens": 5,
         },
       ],
       "agents": [
@@ -14333,19 +13437,19 @@ exports[`seedFilters: every filter case, team and member views 1`] = `
     "members": [
       {
         "byAccount": {
-          "other": 8,
-          "unknown": 100,
+          "other": 5,
+          "unknown": 103,
         },
         "byAccountPlan": [
           {
             "account": "unknown",
             "plan": "none",
-            "tokens": 100,
+            "tokens": 103,
           },
           {
             "account": "other",
             "plan": "none",
-            "tokens": 8,
+            "tokens": 5,
           },
         ],
         "byAgent": {
@@ -14363,19 +13467,13 @@ exports[`seedFilters: every filter case, team and member views 1`] = `
       },
       {
         "byAccount": {
-          "other": 40,
-          "unknown": 30,
+          "unknown": 70,
         },
         "byAccountPlan": [
           {
-            "account": "other",
-            "plan": "none",
-            "tokens": 40,
-          },
-          {
             "account": "unknown",
             "plan": "none",
-            "tokens": 30,
+            "tokens": 70,
           },
         ],
         "byAgent": {
@@ -14461,11 +13559,11 @@ exports[`seedFilters: every filter case, team and member views 1`] = `
       "accounts": [
         {
           "key": "unknown",
-          "tokens": 130,
+          "tokens": 173,
         },
         {
           "key": "other",
-          "tokens": 48,
+          "tokens": 5,
         },
       ],
       "agents": [
@@ -14560,19 +13658,19 @@ exports[`seedFilters: every filter case, team and member views 1`] = `
     "members": [
       {
         "byAccount": {
-          "other": 8,
-          "unknown": 100,
+          "other": 5,
+          "unknown": 103,
         },
         "byAccountPlan": [
           {
             "account": "unknown",
             "plan": "none",
-            "tokens": 100,
+            "tokens": 103,
           },
           {
             "account": "other",
             "plan": "none",
-            "tokens": 8,
+            "tokens": 5,
           },
         ],
         "byAgent": {
@@ -14590,19 +13688,13 @@ exports[`seedFilters: every filter case, team and member views 1`] = `
       },
       {
         "byAccount": {
-          "other": 40,
-          "unknown": 30,
+          "unknown": 70,
         },
         "byAccountPlan": [
           {
-            "account": "other",
-            "plan": "none",
-            "tokens": 40,
-          },
-          {
             "account": "unknown",
             "plan": "none",
-            "tokens": 30,
+            "tokens": 70,
           },
         ],
         "byAgent": {
@@ -14692,12 +13784,8 @@ exports[`seedMix: every filter case, team and member views 1`] = `
     "available": {
       "accounts": [
         {
-          "key": "other",
-          "tokens": 40,
-        },
-        {
           "key": "unknown",
-          "tokens": 30,
+          "tokens": 70,
         },
       ],
       "agents": [
@@ -14738,9 +13826,7 @@ exports[`seedMix: every filter case, team and member views 1`] = `
         "date": "2026-11-02",
       },
       {
-        "byAgent": {
-          "codex": 40,
-        },
+        "byAgent": {},
         "date": "2026-11-03",
       },
       {
@@ -14785,59 +13871,33 @@ exports[`seedMix: every filter case, team and member views 1`] = `
     ],
     "members": [
       {
-        "byAccount": {
-          "other": 40,
-        },
-        "byAccountPlan": [
-          {
-            "account": "other",
-            "plan": "none",
-            "tokens": 40,
-          },
-        ],
-        "byAgent": {
-          "codex": 40,
-        },
-        "costUsd": 0.4,
+        "byAccount": {},
+        "byAccountPlan": [],
+        "byAgent": {},
+        "costUsd": 0,
         "email": "ann@x.com",
         "id": 1,
         "lastSyncAt": "2026-11-20T12:00:00.000Z",
         "machines": 2,
         "name": "Ann",
-        "tokens": 40,
+        "tokens": 0,
       },
     ],
-    "models": [
-      {
-        "agent": "codex",
-        "cacheCreate": 1,
-        "cacheRead": 1,
-        "costUsd": 0.4,
-        "input": 37,
-        "model": "gpt",
-        "output": 1,
-        "total": 40,
-        "unpriced": false,
-      },
-    ],
+    "models": [],
     "to": "2026-11-10",
     "totals": {
-      "activeMembers": 1,
-      "costUsd": 0.4,
+      "activeMembers": 0,
+      "costUsd": 0,
       "memberCount": 1,
-      "tokens": 40,
+      "tokens": 0,
     },
   },
   "member 1 | account unknown": {
     "available": {
       "accounts": [
         {
-          "key": "other",
-          "tokens": 40,
-        },
-        {
           "key": "unknown",
-          "tokens": 30,
+          "tokens": 70,
         },
       ],
       "agents": [
@@ -14880,7 +13940,9 @@ exports[`seedMix: every filter case, team and member views 1`] = `
         "date": "2026-11-02",
       },
       {
-        "byAgent": {},
+        "byAgent": {
+          "codex": 40,
+        },
         "date": "2026-11-03",
       },
       {
@@ -14928,28 +13990,40 @@ exports[`seedMix: every filter case, team and member views 1`] = `
     "members": [
       {
         "byAccount": {
-          "unknown": 30,
+          "unknown": 70,
         },
         "byAccountPlan": [
           {
             "account": "unknown",
             "plan": "none",
-            "tokens": 30,
+            "tokens": 70,
           },
         ],
         "byAgent": {
           "claude": 30,
+          "codex": 40,
         },
-        "costUsd": 0.3,
+        "costUsd": 0.7,
         "email": "ann@x.com",
         "id": 1,
         "lastSyncAt": "2026-11-20T12:00:00.000Z",
         "machines": 2,
         "name": "Ann",
-        "tokens": 30,
+        "tokens": 70,
       },
     ],
     "models": [
+      {
+        "agent": "codex",
+        "cacheCreate": 1,
+        "cacheRead": 1,
+        "costUsd": 0.4,
+        "input": 37,
+        "model": "gpt",
+        "output": 1,
+        "total": 40,
+        "unpriced": false,
+      },
       {
         "agent": "claude",
         "cacheCreate": 1,
@@ -14976,21 +14050,17 @@ exports[`seedMix: every filter case, team and member views 1`] = `
     "to": "2026-11-10",
     "totals": {
       "activeMembers": 1,
-      "costUsd": 0.3,
+      "costUsd": 0.7,
       "memberCount": 1,
-      "tokens": 30,
+      "tokens": 70,
     },
   },
   "member 1 | agent claude": {
     "available": {
       "accounts": [
         {
-          "key": "other",
-          "tokens": 40,
-        },
-        {
           "key": "unknown",
-          "tokens": 30,
+          "tokens": 70,
         },
       ],
       "agents": [
@@ -15138,12 +14208,8 @@ exports[`seedMix: every filter case, team and member views 1`] = `
     "available": {
       "accounts": [
         {
-          "key": "other",
-          "tokens": 40,
-        },
-        {
           "key": "unknown",
-          "tokens": 30,
+          "tokens": 70,
         },
       ],
       "agents": [
@@ -15280,12 +14346,8 @@ exports[`seedMix: every filter case, team and member views 1`] = `
     "available": {
       "accounts": [
         {
-          "key": "other",
-          "tokens": 40,
-        },
-        {
           "key": "unknown",
-          "tokens": 30,
+          "tokens": 70,
         },
       ],
       "agents": [
@@ -15374,11 +14436,11 @@ exports[`seedMix: every filter case, team and member views 1`] = `
     "members": [
       {
         "byAccount": {
-          "other": 40,
+          "unknown": 40,
         },
         "byAccountPlan": [
           {
-            "account": "other",
+            "account": "unknown",
             "plan": "none",
             "tokens": 40,
           },
@@ -15420,12 +14482,8 @@ exports[`seedMix: every filter case, team and member views 1`] = `
     "available": {
       "accounts": [
         {
-          "key": "other",
-          "tokens": 40,
-        },
-        {
           "key": "unknown",
-          "tokens": 30,
+          "tokens": 70,
         },
       ],
       "agents": [
@@ -15536,12 +14594,8 @@ exports[`seedMix: every filter case, team and member views 1`] = `
     "available": {
       "accounts": [
         {
-          "key": "other",
-          "tokens": 40,
-        },
-        {
           "key": "unknown",
-          "tokens": 30,
+          "tokens": 70,
         },
       ],
       "agents": [
@@ -15678,12 +14732,8 @@ exports[`seedMix: every filter case, team and member views 1`] = `
     "available": {
       "accounts": [
         {
-          "key": "other",
-          "tokens": 40,
-        },
-        {
           "key": "unknown",
-          "tokens": 30,
+          "tokens": 70,
         },
       ],
       "agents": [
@@ -15818,12 +14868,8 @@ exports[`seedMix: every filter case, team and member views 1`] = `
     "available": {
       "accounts": [
         {
-          "key": "other",
-          "tokens": 40,
-        },
-        {
           "key": "unknown",
-          "tokens": 30,
+          "tokens": 70,
         },
       ],
       "agents": [
@@ -15912,11 +14958,11 @@ exports[`seedMix: every filter case, team and member views 1`] = `
     "members": [
       {
         "byAccount": {
-          "other": 40,
+          "unknown": 40,
         },
         "byAccountPlan": [
           {
-            "account": "other",
+            "account": "unknown",
             "plan": "none",
             "tokens": 40,
           },
@@ -15958,12 +15004,8 @@ exports[`seedMix: every filter case, team and member views 1`] = `
     "available": {
       "accounts": [
         {
-          "key": "other",
-          "tokens": 40,
-        },
-        {
           "key": "unknown",
-          "tokens": 30,
+          "tokens": 70,
         },
       ],
       "agents": [
@@ -16074,12 +15116,8 @@ exports[`seedMix: every filter case, team and member views 1`] = `
     "available": {
       "accounts": [
         {
-          "key": "other",
-          "tokens": 40,
-        },
-        {
           "key": "unknown",
-          "tokens": 30,
+          "tokens": 70,
         },
       ],
       "agents": [
@@ -16190,12 +15228,8 @@ exports[`seedMix: every filter case, team and member views 1`] = `
     "available": {
       "accounts": [
         {
-          "key": "other",
-          "tokens": 40,
-        },
-        {
           "key": "unknown",
-          "tokens": 30,
+          "tokens": 70,
         },
       ],
       "agents": [
@@ -16288,19 +15322,13 @@ exports[`seedMix: every filter case, team and member views 1`] = `
     "members": [
       {
         "byAccount": {
-          "other": 40,
-          "unknown": 30,
+          "unknown": 70,
         },
         "byAccountPlan": [
           {
-            "account": "other",
-            "plan": "none",
-            "tokens": 40,
-          },
-          {
             "account": "unknown",
             "plan": "none",
-            "tokens": 30,
+            "tokens": 70,
           },
         ],
         "byAgent": {
@@ -16363,12 +15391,8 @@ exports[`seedMix: every filter case, team and member views 1`] = `
     "available": {
       "accounts": [
         {
-          "key": "other",
-          "tokens": 40,
-        },
-        {
           "key": "unknown",
-          "tokens": 30,
+          "tokens": 70,
         },
       ],
       "agents": [
@@ -16461,19 +15485,13 @@ exports[`seedMix: every filter case, team and member views 1`] = `
     "members": [
       {
         "byAccount": {
-          "other": 40,
-          "unknown": 30,
+          "unknown": 70,
         },
         "byAccountPlan": [
           {
-            "account": "other",
-            "plan": "none",
-            "tokens": 40,
-          },
-          {
             "account": "unknown",
             "plan": "none",
-            "tokens": 30,
+            "tokens": 70,
           },
         ],
         "byAgent": {
@@ -16537,11 +15555,11 @@ exports[`seedMix: every filter case, team and member views 1`] = `
       "accounts": [
         {
           "key": "unknown",
-          "tokens": 100,
+          "tokens": 103,
         },
         {
           "key": "other",
-          "tokens": 8,
+          "tokens": 5,
         },
       ],
       "agents": [
@@ -16594,6 +15612,148 @@ exports[`seedMix: every filter case, team and member views 1`] = `
         "date": "2026-11-03",
       },
       {
+        "byAgent": {},
+        "date": "2026-11-04",
+      },
+      {
+        "byAgent": {},
+        "date": "2026-11-05",
+      },
+      {
+        "byAgent": {},
+        "date": "2026-11-06",
+      },
+      {
+        "byAgent": {},
+        "date": "2026-11-07",
+      },
+      {
+        "byAgent": {},
+        "date": "2026-11-08",
+      },
+      {
+        "byAgent": {},
+        "date": "2026-11-09",
+      },
+      {
+        "byAgent": {},
+        "date": "2026-11-10",
+      },
+    ],
+    "from": "2026-11-01",
+    "machines": [
+      {
+        "label": "box",
+        "lastSyncAt": "2026-11-20T12:00:00.000Z",
+      },
+    ],
+    "members": [
+      {
+        "byAccount": {
+          "other": 5,
+        },
+        "byAccountPlan": [
+          {
+            "account": "other",
+            "plan": "none",
+            "tokens": 5,
+          },
+        ],
+        "byAgent": {
+          "gemini": 5,
+        },
+        "costUsd": 0.05,
+        "email": "bob@x.com",
+        "id": 3,
+        "lastSyncAt": "2026-11-20T12:00:00.000Z",
+        "machines": 1,
+        "name": "Bob",
+        "tokens": 5,
+      },
+    ],
+    "models": [
+      {
+        "agent": "gemini",
+        "cacheCreate": 1,
+        "cacheRead": 1,
+        "costUsd": 0.05,
+        "input": 2,
+        "model": "g",
+        "output": 1,
+        "total": 5,
+        "unpriced": false,
+      },
+    ],
+    "to": "2026-11-10",
+    "totals": {
+      "activeMembers": 1,
+      "costUsd": 0.05,
+      "memberCount": 1,
+      "tokens": 5,
+    },
+  },
+  "member 3 | account unknown": {
+    "available": {
+      "accounts": [
+        {
+          "key": "unknown",
+          "tokens": 103,
+        },
+        {
+          "key": "other",
+          "tokens": 5,
+        },
+      ],
+      "agents": [
+        "claude",
+        "gemini",
+        "codex",
+      ],
+      "models": [
+        {
+          "agent": "claude",
+          "model": "opus",
+          "tokens": 100,
+        },
+        {
+          "agent": "gemini",
+          "model": "g",
+          "tokens": 5,
+        },
+        {
+          "agent": "codex",
+          "model": "other",
+          "tokens": 2,
+        },
+        {
+          "agent": "codex",
+          "model": "gpt",
+          "tokens": 1,
+        },
+      ],
+      "plans": [
+        {
+          "key": "none",
+          "tokens": 108,
+        },
+      ],
+    },
+    "daily": [
+      {
+        "byAgent": {},
+        "date": "2026-11-01",
+      },
+      {
+        "byAgent": {
+          "claude": 100,
+        },
+        "date": "2026-11-02",
+      },
+      {
+        "byAgent": {},
+        "date": "2026-11-03",
+      },
+      {
         "byAgent": {
           "codex": 3,
         },
@@ -16634,38 +15794,38 @@ exports[`seedMix: every filter case, team and member views 1`] = `
     "members": [
       {
         "byAccount": {
-          "other": 8,
+          "unknown": 103,
         },
         "byAccountPlan": [
           {
-            "account": "other",
+            "account": "unknown",
             "plan": "none",
-            "tokens": 8,
+            "tokens": 103,
           },
         ],
         "byAgent": {
+          "claude": 100,
           "codex": 3,
-          "gemini": 5,
         },
-        "costUsd": 0.08,
+        "costUsd": 1.03,
         "email": "bob@x.com",
         "id": 3,
         "lastSyncAt": "2026-11-20T12:00:00.000Z",
         "machines": 1,
         "name": "Bob",
-        "tokens": 8,
+        "tokens": 103,
       },
     ],
     "models": [
       {
-        "agent": "gemini",
+        "agent": "claude",
         "cacheCreate": 1,
         "cacheRead": 1,
-        "costUsd": 0.05,
-        "input": 2,
-        "model": "g",
+        "costUsd": 1,
+        "input": 97,
+        "model": "opus",
         "output": 1,
-        "total": 5,
+        "total": 100,
         "unpriced": false,
       },
       {
@@ -16694,151 +15854,9 @@ exports[`seedMix: every filter case, team and member views 1`] = `
     "to": "2026-11-10",
     "totals": {
       "activeMembers": 1,
-      "costUsd": 0.08,
+      "costUsd": 1.03,
       "memberCount": 1,
-      "tokens": 8,
-    },
-  },
-  "member 3 | account unknown": {
-    "available": {
-      "accounts": [
-        {
-          "key": "unknown",
-          "tokens": 100,
-        },
-        {
-          "key": "other",
-          "tokens": 8,
-        },
-      ],
-      "agents": [
-        "claude",
-        "gemini",
-        "codex",
-      ],
-      "models": [
-        {
-          "agent": "claude",
-          "model": "opus",
-          "tokens": 100,
-        },
-        {
-          "agent": "gemini",
-          "model": "g",
-          "tokens": 5,
-        },
-        {
-          "agent": "codex",
-          "model": "other",
-          "tokens": 2,
-        },
-        {
-          "agent": "codex",
-          "model": "gpt",
-          "tokens": 1,
-        },
-      ],
-      "plans": [
-        {
-          "key": "none",
-          "tokens": 108,
-        },
-      ],
-    },
-    "daily": [
-      {
-        "byAgent": {},
-        "date": "2026-11-01",
-      },
-      {
-        "byAgent": {
-          "claude": 100,
-        },
-        "date": "2026-11-02",
-      },
-      {
-        "byAgent": {},
-        "date": "2026-11-03",
-      },
-      {
-        "byAgent": {},
-        "date": "2026-11-04",
-      },
-      {
-        "byAgent": {},
-        "date": "2026-11-05",
-      },
-      {
-        "byAgent": {},
-        "date": "2026-11-06",
-      },
-      {
-        "byAgent": {},
-        "date": "2026-11-07",
-      },
-      {
-        "byAgent": {},
-        "date": "2026-11-08",
-      },
-      {
-        "byAgent": {},
-        "date": "2026-11-09",
-      },
-      {
-        "byAgent": {},
-        "date": "2026-11-10",
-      },
-    ],
-    "from": "2026-11-01",
-    "machines": [
-      {
-        "label": "box",
-        "lastSyncAt": "2026-11-20T12:00:00.000Z",
-      },
-    ],
-    "members": [
-      {
-        "byAccount": {
-          "unknown": 100,
-        },
-        "byAccountPlan": [
-          {
-            "account": "unknown",
-            "plan": "none",
-            "tokens": 100,
-          },
-        ],
-        "byAgent": {
-          "claude": 100,
-        },
-        "costUsd": 1,
-        "email": "bob@x.com",
-        "id": 3,
-        "lastSyncAt": "2026-11-20T12:00:00.000Z",
-        "machines": 1,
-        "name": "Bob",
-        "tokens": 100,
-      },
-    ],
-    "models": [
-      {
-        "agent": "claude",
-        "cacheCreate": 1,
-        "cacheRead": 1,
-        "costUsd": 1,
-        "input": 97,
-        "model": "opus",
-        "output": 1,
-        "total": 100,
-        "unpriced": false,
-      },
-    ],
-    "to": "2026-11-10",
-    "totals": {
-      "activeMembers": 1,
-      "costUsd": 1,
-      "memberCount": 1,
-      "tokens": 100,
+      "tokens": 103,
     },
   },
   "member 3 | agent claude": {
@@ -16846,11 +15864,11 @@ exports[`seedMix: every filter case, team and member views 1`] = `
       "accounts": [
         {
           "key": "unknown",
-          "tokens": 100,
+          "tokens": 103,
         },
         {
           "key": "other",
-          "tokens": 8,
+          "tokens": 5,
         },
       ],
       "agents": [
@@ -16988,11 +16006,11 @@ exports[`seedMix: every filter case, team and member views 1`] = `
       "accounts": [
         {
           "key": "unknown",
-          "tokens": 100,
+          "tokens": 103,
         },
         {
           "key": "other",
-          "tokens": 8,
+          "tokens": 5,
         },
       ],
       "agents": [
@@ -17130,11 +16148,11 @@ exports[`seedMix: every filter case, team and member views 1`] = `
       "accounts": [
         {
           "key": "unknown",
-          "tokens": 100,
+          "tokens": 103,
         },
         {
           "key": "other",
-          "tokens": 8,
+          "tokens": 5,
         },
       ],
       "agents": [
@@ -17225,11 +16243,11 @@ exports[`seedMix: every filter case, team and member views 1`] = `
     "members": [
       {
         "byAccount": {
-          "other": 3,
+          "unknown": 3,
         },
         "byAccountPlan": [
           {
-            "account": "other",
+            "account": "unknown",
             "plan": "none",
             "tokens": 3,
           },
@@ -17283,11 +16301,11 @@ exports[`seedMix: every filter case, team and member views 1`] = `
       "accounts": [
         {
           "key": "unknown",
-          "tokens": 100,
+          "tokens": 103,
         },
         {
           "key": "other",
-          "tokens": 8,
+          "tokens": 5,
         },
       ],
       "agents": [
@@ -17425,11 +16443,11 @@ exports[`seedMix: every filter case, team and member views 1`] = `
       "accounts": [
         {
           "key": "unknown",
-          "tokens": 100,
+          "tokens": 103,
         },
         {
           "key": "other",
-          "tokens": 8,
+          "tokens": 5,
         },
       ],
       "agents": [
@@ -17567,11 +16585,11 @@ exports[`seedMix: every filter case, team and member views 1`] = `
       "accounts": [
         {
           "key": "unknown",
-          "tokens": 100,
+          "tokens": 103,
         },
         {
           "key": "other",
-          "tokens": 8,
+          "tokens": 5,
         },
       ],
       "agents": [
@@ -17685,11 +16703,11 @@ exports[`seedMix: every filter case, team and member views 1`] = `
       "accounts": [
         {
           "key": "unknown",
-          "tokens": 100,
+          "tokens": 103,
         },
         {
           "key": "other",
-          "tokens": 8,
+          "tokens": 5,
         },
       ],
       "agents": [
@@ -17780,11 +16798,11 @@ exports[`seedMix: every filter case, team and member views 1`] = `
     "members": [
       {
         "byAccount": {
-          "other": 1,
+          "unknown": 1,
         },
         "byAccountPlan": [
           {
-            "account": "other",
+            "account": "unknown",
             "plan": "none",
             "tokens": 1,
           },
@@ -17827,11 +16845,11 @@ exports[`seedMix: every filter case, team and member views 1`] = `
       "accounts": [
         {
           "key": "unknown",
-          "tokens": 100,
+          "tokens": 103,
         },
         {
           "key": "other",
-          "tokens": 8,
+          "tokens": 5,
         },
       ],
       "agents": [
@@ -17922,11 +16940,11 @@ exports[`seedMix: every filter case, team and member views 1`] = `
     "members": [
       {
         "byAccount": {
-          "other": 2,
+          "unknown": 2,
         },
         "byAccountPlan": [
           {
-            "account": "other",
+            "account": "unknown",
             "plan": "none",
             "tokens": 2,
           },
@@ -17969,11 +16987,11 @@ exports[`seedMix: every filter case, team and member views 1`] = `
       "accounts": [
         {
           "key": "unknown",
-          "tokens": 100,
+          "tokens": 103,
         },
         {
           "key": "other",
-          "tokens": 8,
+          "tokens": 5,
         },
       ],
       "agents": [
@@ -18111,11 +17129,11 @@ exports[`seedMix: every filter case, team and member views 1`] = `
       "accounts": [
         {
           "key": "unknown",
-          "tokens": 100,
+          "tokens": 103,
         },
         {
           "key": "other",
-          "tokens": 8,
+          "tokens": 5,
         },
       ],
       "agents": [
@@ -18210,19 +17228,19 @@ exports[`seedMix: every filter case, team and member views 1`] = `
     "members": [
       {
         "byAccount": {
-          "other": 8,
-          "unknown": 100,
+          "other": 5,
+          "unknown": 103,
         },
         "byAccountPlan": [
           {
             "account": "unknown",
             "plan": "none",
-            "tokens": 100,
+            "tokens": 103,
           },
           {
             "account": "other",
             "plan": "none",
-            "tokens": 8,
+            "tokens": 5,
           },
         ],
         "byAgent": {
@@ -18298,11 +17316,11 @@ exports[`seedMix: every filter case, team and member views 1`] = `
       "accounts": [
         {
           "key": "unknown",
-          "tokens": 100,
+          "tokens": 103,
         },
         {
           "key": "other",
-          "tokens": 8,
+          "tokens": 5,
         },
       ],
       "agents": [
@@ -18397,19 +17415,19 @@ exports[`seedMix: every filter case, team and member views 1`] = `
     "members": [
       {
         "byAccount": {
-          "other": 8,
-          "unknown": 100,
+          "other": 5,
+          "unknown": 103,
         },
         "byAccountPlan": [
           {
             "account": "unknown",
             "plan": "none",
-            "tokens": 100,
+            "tokens": 103,
           },
           {
             "account": "other",
             "plan": "none",
-            "tokens": 8,
+            "tokens": 5,
           },
         ],
         "byAgent": {
@@ -19512,11 +18530,11 @@ exports[`seedMix: every filter case, team and member views 1`] = `
       "accounts": [
         {
           "key": "unknown",
-          "tokens": 130,
+          "tokens": 173,
         },
         {
           "key": "other",
-          "tokens": 48,
+          "tokens": 5,
         },
       ],
       "agents": [
@@ -19569,15 +18587,12 @@ exports[`seedMix: every filter case, team and member views 1`] = `
       },
       {
         "byAgent": {
-          "codex": 40,
           "gemini": 5,
         },
         "date": "2026-11-03",
       },
       {
-        "byAgent": {
-          "codex": 3,
-        },
+        "byAgent": {},
         "date": "2026-11-04",
       },
       {
@@ -19609,48 +18624,37 @@ exports[`seedMix: every filter case, team and member views 1`] = `
     "members": [
       {
         "byAccount": {
-          "other": 40,
+          "other": 5,
         },
         "byAccountPlan": [
           {
             "account": "other",
             "plan": "none",
-            "tokens": 40,
+            "tokens": 5,
           },
         ],
         "byAgent": {
-          "codex": 40,
-        },
-        "costUsd": 0.4,
-        "email": "ann@x.com",
-        "id": 1,
-        "lastSyncAt": "2026-11-20T12:00:00.000Z",
-        "machines": 2,
-        "name": "Ann",
-        "tokens": 40,
-      },
-      {
-        "byAccount": {
-          "other": 8,
-        },
-        "byAccountPlan": [
-          {
-            "account": "other",
-            "plan": "none",
-            "tokens": 8,
-          },
-        ],
-        "byAgent": {
-          "codex": 3,
           "gemini": 5,
         },
-        "costUsd": 0.08,
+        "costUsd": 0.05,
         "email": "bob@x.com",
         "id": 3,
         "lastSyncAt": "2026-11-20T12:00:00.000Z",
         "machines": 1,
         "name": "Bob",
-        "tokens": 8,
+        "tokens": 5,
+      },
+      {
+        "byAccount": {},
+        "byAccountPlan": [],
+        "byAgent": {},
+        "costUsd": 0,
+        "email": "ann@x.com",
+        "id": 1,
+        "lastSyncAt": "2026-11-20T12:00:00.000Z",
+        "machines": 2,
+        "name": "Ann",
+        "tokens": 0,
       },
       {
         "byAccount": {},
@@ -19667,17 +18671,6 @@ exports[`seedMix: every filter case, team and member views 1`] = `
     ],
     "models": [
       {
-        "agent": "codex",
-        "cacheCreate": 2,
-        "cacheRead": 2,
-        "costUsd": 0.41,
-        "input": 35,
-        "model": "gpt",
-        "output": 2,
-        "total": 41,
-        "unpriced": false,
-      },
-      {
         "agent": "gemini",
         "cacheCreate": 1,
         "cacheRead": 1,
@@ -19688,24 +18681,13 @@ exports[`seedMix: every filter case, team and member views 1`] = `
         "total": 5,
         "unpriced": false,
       },
-      {
-        "agent": "codex",
-        "cacheCreate": 1,
-        "cacheRead": 1,
-        "costUsd": 0.02,
-        "input": -1,
-        "model": "other",
-        "output": 1,
-        "total": 2,
-        "unpriced": false,
-      },
     ],
     "to": "2026-11-10",
     "totals": {
-      "activeMembers": 2,
-      "costUsd": 0.48,
+      "activeMembers": 1,
+      "costUsd": 0.05,
       "memberCount": 3,
-      "tokens": 48,
+      "tokens": 5,
     },
   },
   "team | account unknown": {
@@ -19713,11 +18695,11 @@ exports[`seedMix: every filter case, team and member views 1`] = `
       "accounts": [
         {
           "key": "unknown",
-          "tokens": 130,
+          "tokens": 173,
         },
         {
           "key": "other",
-          "tokens": 48,
+          "tokens": 5,
         },
       ],
       "agents": [
@@ -19771,11 +18753,15 @@ exports[`seedMix: every filter case, team and member views 1`] = `
         "date": "2026-11-02",
       },
       {
-        "byAgent": {},
+        "byAgent": {
+          "codex": 40,
+        },
         "date": "2026-11-03",
       },
       {
-        "byAgent": {},
+        "byAgent": {
+          "codex": 3,
+        },
         "date": "2026-11-04",
       },
       {
@@ -19809,47 +18795,49 @@ exports[`seedMix: every filter case, team and member views 1`] = `
     "members": [
       {
         "byAccount": {
-          "unknown": 100,
+          "unknown": 103,
         },
         "byAccountPlan": [
           {
             "account": "unknown",
             "plan": "none",
-            "tokens": 100,
+            "tokens": 103,
           },
         ],
         "byAgent": {
           "claude": 100,
+          "codex": 3,
         },
-        "costUsd": 1,
+        "costUsd": 1.03,
         "email": "bob@x.com",
         "id": 3,
         "lastSyncAt": "2026-11-20T12:00:00.000Z",
         "machines": 1,
         "name": "Bob",
-        "tokens": 100,
+        "tokens": 103,
       },
       {
         "byAccount": {
-          "unknown": 30,
+          "unknown": 70,
         },
         "byAccountPlan": [
           {
             "account": "unknown",
             "plan": "none",
-            "tokens": 30,
+            "tokens": 70,
           },
         ],
         "byAgent": {
           "claude": 30,
+          "codex": 40,
         },
-        "costUsd": 0.3,
+        "costUsd": 0.7,
         "email": "ann@x.com",
         "id": 1,
         "lastSyncAt": "2026-11-20T12:00:00.000Z",
         "machines": 2,
         "name": "Ann",
-        "tokens": 30,
+        "tokens": 70,
       },
       {
         "byAccount": {},
@@ -19877,6 +18865,17 @@ exports[`seedMix: every filter case, team and member views 1`] = `
         "unpriced": false,
       },
       {
+        "agent": "codex",
+        "cacheCreate": 2,
+        "cacheRead": 2,
+        "costUsd": 0.41,
+        "input": 35,
+        "model": "gpt",
+        "output": 2,
+        "total": 41,
+        "unpriced": false,
+      },
+      {
         "agent": "claude",
         "cacheCreate": 1,
         "cacheRead": 1,
@@ -19887,13 +18886,24 @@ exports[`seedMix: every filter case, team and member views 1`] = `
         "total": 20,
         "unpriced": false,
       },
+      {
+        "agent": "codex",
+        "cacheCreate": 1,
+        "cacheRead": 1,
+        "costUsd": 0.02,
+        "input": -1,
+        "model": "other",
+        "output": 1,
+        "total": 2,
+        "unpriced": false,
+      },
     ],
     "to": "2026-11-10",
     "totals": {
       "activeMembers": 2,
-      "costUsd": 1.3,
+      "costUsd": 1.73,
       "memberCount": 3,
-      "tokens": 130,
+      "tokens": 173,
     },
   },
   "team | agent claude": {
@@ -19901,11 +18911,11 @@ exports[`seedMix: every filter case, team and member views 1`] = `
       "accounts": [
         {
           "key": "unknown",
-          "tokens": 130,
+          "tokens": 173,
         },
         {
           "key": "other",
-          "tokens": 48,
+          "tokens": 5,
         },
       ],
       "agents": [
@@ -20089,11 +19099,11 @@ exports[`seedMix: every filter case, team and member views 1`] = `
       "accounts": [
         {
           "key": "unknown",
-          "tokens": 130,
+          "tokens": 173,
         },
         {
           "key": "other",
-          "tokens": 48,
+          "tokens": 5,
         },
       ],
       "agents": [
@@ -20266,11 +19276,11 @@ exports[`seedMix: every filter case, team and member views 1`] = `
       "accounts": [
         {
           "key": "unknown",
-          "tokens": 130,
+          "tokens": 173,
         },
         {
           "key": "other",
-          "tokens": 48,
+          "tokens": 5,
         },
       ],
       "agents": [
@@ -20362,11 +19372,11 @@ exports[`seedMix: every filter case, team and member views 1`] = `
     "members": [
       {
         "byAccount": {
-          "other": 40,
+          "unknown": 40,
         },
         "byAccountPlan": [
           {
-            "account": "other",
+            "account": "unknown",
             "plan": "none",
             "tokens": 40,
           },
@@ -20384,11 +19394,11 @@ exports[`seedMix: every filter case, team and member views 1`] = `
       },
       {
         "byAccount": {
-          "other": 3,
+          "unknown": 3,
         },
         "byAccountPlan": [
           {
-            "account": "other",
+            "account": "unknown",
             "plan": "none",
             "tokens": 3,
           },
@@ -20454,11 +19464,11 @@ exports[`seedMix: every filter case, team and member views 1`] = `
       "accounts": [
         {
           "key": "unknown",
-          "tokens": 130,
+          "tokens": 173,
         },
         {
           "key": "other",
-          "tokens": 48,
+          "tokens": 5,
         },
       ],
       "agents": [
@@ -20619,11 +19629,11 @@ exports[`seedMix: every filter case, team and member views 1`] = `
       "accounts": [
         {
           "key": "unknown",
-          "tokens": 130,
+          "tokens": 173,
         },
         {
           "key": "other",
-          "tokens": 48,
+          "tokens": 5,
         },
       ],
       "agents": [
@@ -20796,11 +19806,11 @@ exports[`seedMix: every filter case, team and member views 1`] = `
       "accounts": [
         {
           "key": "unknown",
-          "tokens": 130,
+          "tokens": 173,
         },
         {
           "key": "other",
-          "tokens": 48,
+          "tokens": 5,
         },
       ],
       "agents": [
@@ -20961,11 +19971,11 @@ exports[`seedMix: every filter case, team and member views 1`] = `
       "accounts": [
         {
           "key": "unknown",
-          "tokens": 130,
+          "tokens": 173,
         },
         {
           "key": "other",
-          "tokens": 48,
+          "tokens": 5,
         },
       ],
       "agents": [
@@ -21057,11 +20067,11 @@ exports[`seedMix: every filter case, team and member views 1`] = `
     "members": [
       {
         "byAccount": {
-          "other": 40,
+          "unknown": 40,
         },
         "byAccountPlan": [
           {
-            "account": "other",
+            "account": "unknown",
             "plan": "none",
             "tokens": 40,
           },
@@ -21079,11 +20089,11 @@ exports[`seedMix: every filter case, team and member views 1`] = `
       },
       {
         "byAccount": {
-          "other": 1,
+          "unknown": 1,
         },
         "byAccountPlan": [
           {
-            "account": "other",
+            "account": "unknown",
             "plan": "none",
             "tokens": 1,
           },
@@ -21138,11 +20148,11 @@ exports[`seedMix: every filter case, team and member views 1`] = `
       "accounts": [
         {
           "key": "unknown",
-          "tokens": 130,
+          "tokens": 173,
         },
         {
           "key": "other",
-          "tokens": 48,
+          "tokens": 5,
         },
       ],
       "agents": [
@@ -21232,11 +20242,11 @@ exports[`seedMix: every filter case, team and member views 1`] = `
     "members": [
       {
         "byAccount": {
-          "other": 2,
+          "unknown": 2,
         },
         "byAccountPlan": [
           {
-            "account": "other",
+            "account": "unknown",
             "plan": "none",
             "tokens": 2,
           },
@@ -21303,11 +20313,11 @@ exports[`seedMix: every filter case, team and member views 1`] = `
       "accounts": [
         {
           "key": "unknown",
-          "tokens": 130,
+          "tokens": 173,
         },
         {
           "key": "other",
-          "tokens": 48,
+          "tokens": 5,
         },
       ],
       "agents": [
@@ -21468,11 +20478,11 @@ exports[`seedMix: every filter case, team and member views 1`] = `
       "accounts": [
         {
           "key": "unknown",
-          "tokens": 130,
+          "tokens": 173,
         },
         {
           "key": "other",
-          "tokens": 48,
+          "tokens": 5,
         },
       ],
       "agents": [
@@ -21569,19 +20579,19 @@ exports[`seedMix: every filter case, team and member views 1`] = `
     "members": [
       {
         "byAccount": {
-          "other": 8,
-          "unknown": 100,
+          "other": 5,
+          "unknown": 103,
         },
         "byAccountPlan": [
           {
             "account": "unknown",
             "plan": "none",
-            "tokens": 100,
+            "tokens": 103,
           },
           {
             "account": "other",
             "plan": "none",
-            "tokens": 8,
+            "tokens": 5,
           },
         ],
         "byAgent": {
@@ -21599,19 +20609,13 @@ exports[`seedMix: every filter case, team and member views 1`] = `
       },
       {
         "byAccount": {
-          "other": 40,
-          "unknown": 30,
+          "unknown": 70,
         },
         "byAccountPlan": [
           {
-            "account": "other",
-            "plan": "none",
-            "tokens": 40,
-          },
-          {
             "account": "unknown",
             "plan": "none",
-            "tokens": 30,
+            "tokens": 70,
           },
         ],
         "byAgent": {
@@ -21709,11 +20713,11 @@ exports[`seedMix: every filter case, team and member views 1`] = `
       "accounts": [
         {
           "key": "unknown",
-          "tokens": 130,
+          "tokens": 173,
         },
         {
           "key": "other",
-          "tokens": 48,
+          "tokens": 5,
         },
       ],
       "agents": [
@@ -21810,19 +20814,19 @@ exports[`seedMix: every filter case, team and member views 1`] = `
     "members": [
       {
         "byAccount": {
-          "other": 8,
-          "unknown": 100,
+          "other": 5,
+          "unknown": 103,
         },
         "byAccountPlan": [
           {
             "account": "unknown",
             "plan": "none",
-            "tokens": 100,
+            "tokens": 103,
           },
           {
             "account": "other",
             "plan": "none",
-            "tokens": 8,
+            "tokens": 5,
           },
         ],
         "byAgent": {
@@ -21840,19 +20844,13 @@ exports[`seedMix: every filter case, team and member views 1`] = `
       },
       {
         "byAccount": {
-          "other": 40,
-          "unknown": 30,
+          "unknown": 70,
         },
         "byAccountPlan": [
           {
-            "account": "other",
-            "plan": "none",
-            "tokens": 40,
-          },
-          {
             "account": "unknown",
             "plan": "none",
-            "tokens": 30,
+            "tokens": 70,
           },
         ],
         "byAgent": {
@@ -21955,15 +20953,11 @@ exports[`seedPlans: every filter case, team and member views 1`] = `
       "accounts": [
         {
           "key": "unknown",
-          "tokens": 100,
+          "tokens": 120,
         },
         {
           "key": "team:A",
           "tokens": 50,
-        },
-        {
-          "key": "other",
-          "tokens": 20,
         },
         {
           "key": "chatgpt:personal",
@@ -22107,177 +21101,16 @@ exports[`seedPlans: every filter case, team and member views 1`] = `
       "tokens": 7,
     },
   },
-  "member 1 | account other": {
-    "available": {
-      "accounts": [
-        {
-          "key": "unknown",
-          "tokens": 100,
-        },
-        {
-          "key": "team:A",
-          "tokens": 50,
-        },
-        {
-          "key": "other",
-          "tokens": 20,
-        },
-        {
-          "key": "chatgpt:personal",
-          "tokens": 7,
-        },
-      ],
-      "agents": [
-        "claude",
-        "codex",
-      ],
-      "models": [
-        {
-          "agent": "claude",
-          "model": "opus",
-          "tokens": 100,
-        },
-        {
-          "agent": "claude",
-          "model": "sonnet",
-          "tokens": 50,
-        },
-        {
-          "agent": "codex",
-          "model": "gpt",
-          "tokens": 20,
-        },
-        {
-          "agent": "codex",
-          "model": "gpt5",
-          "tokens": 7,
-        },
-      ],
-      "plans": [
-        {
-          "key": "none",
-          "tokens": 120,
-        },
-        {
-          "key": "claude:team_premium",
-          "tokens": 50,
-        },
-        {
-          "key": "codex:plus",
-          "tokens": 7,
-        },
-      ],
-    },
-    "daily": [
-      {
-        "byAgent": {},
-        "date": "2026-11-01",
-      },
-      {
-        "byAgent": {
-          "codex": 20,
-        },
-        "date": "2026-11-02",
-      },
-      {
-        "byAgent": {},
-        "date": "2026-11-03",
-      },
-      {
-        "byAgent": {},
-        "date": "2026-11-04",
-      },
-      {
-        "byAgent": {},
-        "date": "2026-11-05",
-      },
-      {
-        "byAgent": {},
-        "date": "2026-11-06",
-      },
-      {
-        "byAgent": {},
-        "date": "2026-11-07",
-      },
-      {
-        "byAgent": {},
-        "date": "2026-11-08",
-      },
-      {
-        "byAgent": {},
-        "date": "2026-11-09",
-      },
-      {
-        "byAgent": {},
-        "date": "2026-11-10",
-      },
-    ],
-    "from": "2026-11-01",
-    "machines": [
-      {
-        "label": "l",
-        "lastSyncAt": "2026-11-20T12:00:00.000Z",
-      },
-    ],
-    "members": [
-      {
-        "byAccount": {
-          "other": 20,
-        },
-        "byAccountPlan": [
-          {
-            "account": "other",
-            "plan": "none",
-            "tokens": 20,
-          },
-        ],
-        "byAgent": {
-          "codex": 20,
-        },
-        "costUsd": 0.2,
-        "email": "p@x.com",
-        "id": 1,
-        "lastSyncAt": "2026-11-20T12:00:00.000Z",
-        "machines": 1,
-        "name": "P",
-        "tokens": 20,
-      },
-    ],
-    "models": [
-      {
-        "agent": "codex",
-        "cacheCreate": 1,
-        "cacheRead": 1,
-        "costUsd": 0.2,
-        "input": 17,
-        "model": "gpt",
-        "output": 1,
-        "total": 20,
-        "unpriced": false,
-      },
-    ],
-    "to": "2026-11-10",
-    "totals": {
-      "activeMembers": 1,
-      "costUsd": 0.2,
-      "memberCount": 1,
-      "tokens": 20,
-    },
-  },
   "member 1 | account team:A": {
     "available": {
       "accounts": [
         {
           "key": "unknown",
-          "tokens": 100,
+          "tokens": 120,
         },
         {
           "key": "team:A",
           "tokens": 50,
-        },
-        {
-          "key": "other",
-          "tokens": 20,
         },
         {
           "key": "chatgpt:personal",
@@ -22426,15 +21259,11 @@ exports[`seedPlans: every filter case, team and member views 1`] = `
       "accounts": [
         {
           "key": "unknown",
-          "tokens": 100,
+          "tokens": 120,
         },
         {
           "key": "team:A",
           "tokens": 50,
-        },
-        {
-          "key": "other",
-          "tokens": 20,
         },
         {
           "key": "chatgpt:personal",
@@ -22490,6 +21319,7 @@ exports[`seedPlans: every filter case, team and member views 1`] = `
       {
         "byAgent": {
           "claude": 100,
+          "codex": 20,
         },
         "date": "2026-11-02",
       },
@@ -22536,25 +21366,26 @@ exports[`seedPlans: every filter case, team and member views 1`] = `
     "members": [
       {
         "byAccount": {
-          "unknown": 100,
+          "unknown": 120,
         },
         "byAccountPlan": [
           {
             "account": "unknown",
             "plan": "none",
-            "tokens": 100,
+            "tokens": 120,
           },
         ],
         "byAgent": {
           "claude": 100,
+          "codex": 20,
         },
-        "costUsd": 1,
+        "costUsd": 1.2,
         "email": "p@x.com",
         "id": 1,
         "lastSyncAt": "2026-11-20T12:00:00.000Z",
         "machines": 1,
         "name": "P",
-        "tokens": 100,
+        "tokens": 120,
       },
     ],
     "models": [
@@ -22569,13 +21400,24 @@ exports[`seedPlans: every filter case, team and member views 1`] = `
         "total": 100,
         "unpriced": false,
       },
+      {
+        "agent": "codex",
+        "cacheCreate": 1,
+        "cacheRead": 1,
+        "costUsd": 0.2,
+        "input": 17,
+        "model": "gpt",
+        "output": 1,
+        "total": 20,
+        "unpriced": false,
+      },
     ],
     "to": "2026-11-10",
     "totals": {
       "activeMembers": 1,
-      "costUsd": 1,
+      "costUsd": 1.2,
       "memberCount": 1,
-      "tokens": 100,
+      "tokens": 120,
     },
   },
   "member 1 | agent claude": {
@@ -22583,15 +21425,11 @@ exports[`seedPlans: every filter case, team and member views 1`] = `
       "accounts": [
         {
           "key": "unknown",
-          "tokens": 100,
+          "tokens": 120,
         },
         {
           "key": "team:A",
           "tokens": 50,
-        },
-        {
-          "key": "other",
-          "tokens": 20,
         },
         {
           "key": "chatgpt:personal",
@@ -22757,15 +21595,11 @@ exports[`seedPlans: every filter case, team and member views 1`] = `
       "accounts": [
         {
           "key": "unknown",
-          "tokens": 100,
+          "tokens": 120,
         },
         {
           "key": "team:A",
           "tokens": 50,
-        },
-        {
-          "key": "other",
-          "tokens": 20,
         },
         {
           "key": "chatgpt:personal",
@@ -22914,15 +21748,11 @@ exports[`seedPlans: every filter case, team and member views 1`] = `
       "accounts": [
         {
           "key": "unknown",
-          "tokens": 100,
+          "tokens": 120,
         },
         {
           "key": "team:A",
           "tokens": 50,
-        },
-        {
-          "key": "other",
-          "tokens": 20,
         },
         {
           "key": "chatgpt:personal",
@@ -23025,11 +21855,11 @@ exports[`seedPlans: every filter case, team and member views 1`] = `
       {
         "byAccount": {
           "chatgpt:personal": 7,
-          "other": 20,
+          "unknown": 20,
         },
         "byAccountPlan": [
           {
-            "account": "other",
+            "account": "unknown",
             "plan": "none",
             "tokens": 20,
           },
@@ -23088,15 +21918,11 @@ exports[`seedPlans: every filter case, team and member views 1`] = `
       "accounts": [
         {
           "key": "unknown",
-          "tokens": 100,
+          "tokens": 120,
         },
         {
           "key": "team:A",
           "tokens": 50,
-        },
-        {
-          "key": "other",
-          "tokens": 20,
         },
         {
           "key": "chatgpt:personal",
@@ -23245,15 +22071,11 @@ exports[`seedPlans: every filter case, team and member views 1`] = `
       "accounts": [
         {
           "key": "unknown",
-          "tokens": 100,
+          "tokens": 120,
         },
         {
           "key": "team:A",
           "tokens": 50,
-        },
-        {
-          "key": "other",
-          "tokens": 20,
         },
         {
           "key": "chatgpt:personal",
@@ -23402,15 +22224,11 @@ exports[`seedPlans: every filter case, team and member views 1`] = `
       "accounts": [
         {
           "key": "unknown",
-          "tokens": 100,
+          "tokens": 120,
         },
         {
           "key": "team:A",
           "tokens": 50,
-        },
-        {
-          "key": "other",
-          "tokens": 20,
         },
         {
           "key": "chatgpt:personal",
@@ -23512,11 +22330,11 @@ exports[`seedPlans: every filter case, team and member views 1`] = `
     "members": [
       {
         "byAccount": {
-          "other": 20,
+          "unknown": 20,
         },
         "byAccountPlan": [
           {
-            "account": "other",
+            "account": "unknown",
             "plan": "none",
             "tokens": 20,
           },
@@ -23559,15 +22377,11 @@ exports[`seedPlans: every filter case, team and member views 1`] = `
       "accounts": [
         {
           "key": "unknown",
-          "tokens": 100,
+          "tokens": 120,
         },
         {
           "key": "team:A",
           "tokens": 50,
-        },
-        {
-          "key": "other",
-          "tokens": 20,
         },
         {
           "key": "chatgpt:personal",
@@ -23716,15 +22530,11 @@ exports[`seedPlans: every filter case, team and member views 1`] = `
       "accounts": [
         {
           "key": "unknown",
-          "tokens": 100,
+          "tokens": 120,
         },
         {
           "key": "team:A",
           "tokens": 50,
-        },
-        {
-          "key": "other",
-          "tokens": 20,
         },
         {
           "key": "chatgpt:personal",
@@ -23828,25 +22638,19 @@ exports[`seedPlans: every filter case, team and member views 1`] = `
       {
         "byAccount": {
           "chatgpt:personal": 7,
-          "other": 20,
           "team:A": 50,
-          "unknown": 100,
+          "unknown": 120,
         },
         "byAccountPlan": [
           {
             "account": "unknown",
             "plan": "none",
-            "tokens": 100,
+            "tokens": 120,
           },
           {
             "account": "team:A",
             "plan": "claude:team_premium",
             "tokens": 50,
-          },
-          {
-            "account": "other",
-            "plan": "none",
-            "tokens": 20,
           },
           {
             "account": "chatgpt:personal",
@@ -23926,15 +22730,11 @@ exports[`seedPlans: every filter case, team and member views 1`] = `
       "accounts": [
         {
           "key": "unknown",
-          "tokens": 100,
+          "tokens": 120,
         },
         {
           "key": "team:A",
           "tokens": 50,
-        },
-        {
-          "key": "other",
-          "tokens": 20,
         },
         {
           "key": "chatgpt:personal",
@@ -24083,15 +22883,11 @@ exports[`seedPlans: every filter case, team and member views 1`] = `
       "accounts": [
         {
           "key": "unknown",
-          "tokens": 100,
+          "tokens": 120,
         },
         {
           "key": "team:A",
           "tokens": 50,
-        },
-        {
-          "key": "other",
-          "tokens": 20,
         },
         {
           "key": "chatgpt:personal",
@@ -24240,15 +23036,11 @@ exports[`seedPlans: every filter case, team and member views 1`] = `
       "accounts": [
         {
           "key": "unknown",
-          "tokens": 100,
+          "tokens": 120,
         },
         {
           "key": "team:A",
           "tokens": 50,
-        },
-        {
-          "key": "other",
-          "tokens": 20,
         },
         {
           "key": "chatgpt:personal",
@@ -24351,19 +23143,13 @@ exports[`seedPlans: every filter case, team and member views 1`] = `
     "members": [
       {
         "byAccount": {
-          "other": 20,
-          "unknown": 100,
+          "unknown": 120,
         },
         "byAccountPlan": [
           {
             "account": "unknown",
             "plan": "none",
-            "tokens": 100,
-          },
-          {
-            "account": "other",
-            "plan": "none",
-            "tokens": 20,
+            "tokens": 120,
           },
         ],
         "byAgent": {
@@ -24416,15 +23202,11 @@ exports[`seedPlans: every filter case, team and member views 1`] = `
       "accounts": [
         {
           "key": "unknown",
-          "tokens": 100,
+          "tokens": 120,
         },
         {
           "key": "team:A",
           "tokens": 50,
-        },
-        {
-          "key": "other",
-          "tokens": 20,
         },
         {
           "key": "chatgpt:personal",
@@ -24562,171 +23344,16 @@ exports[`seedPlans: every filter case, team and member views 1`] = `
       "tokens": 7,
     },
   },
-  "team | account other": {
-    "available": {
-      "accounts": [
-        {
-          "key": "unknown",
-          "tokens": 100,
-        },
-        {
-          "key": "team:A",
-          "tokens": 50,
-        },
-        {
-          "key": "other",
-          "tokens": 20,
-        },
-        {
-          "key": "chatgpt:personal",
-          "tokens": 7,
-        },
-      ],
-      "agents": [
-        "claude",
-        "codex",
-      ],
-      "models": [
-        {
-          "agent": "claude",
-          "model": "opus",
-          "tokens": 100,
-        },
-        {
-          "agent": "claude",
-          "model": "sonnet",
-          "tokens": 50,
-        },
-        {
-          "agent": "codex",
-          "model": "gpt",
-          "tokens": 20,
-        },
-        {
-          "agent": "codex",
-          "model": "gpt5",
-          "tokens": 7,
-        },
-      ],
-      "plans": [
-        {
-          "key": "none",
-          "tokens": 120,
-        },
-        {
-          "key": "claude:team_premium",
-          "tokens": 50,
-        },
-        {
-          "key": "codex:plus",
-          "tokens": 7,
-        },
-      ],
-    },
-    "daily": [
-      {
-        "byAgent": {},
-        "date": "2026-11-01",
-      },
-      {
-        "byAgent": {
-          "codex": 20,
-        },
-        "date": "2026-11-02",
-      },
-      {
-        "byAgent": {},
-        "date": "2026-11-03",
-      },
-      {
-        "byAgent": {},
-        "date": "2026-11-04",
-      },
-      {
-        "byAgent": {},
-        "date": "2026-11-05",
-      },
-      {
-        "byAgent": {},
-        "date": "2026-11-06",
-      },
-      {
-        "byAgent": {},
-        "date": "2026-11-07",
-      },
-      {
-        "byAgent": {},
-        "date": "2026-11-08",
-      },
-      {
-        "byAgent": {},
-        "date": "2026-11-09",
-      },
-      {
-        "byAgent": {},
-        "date": "2026-11-10",
-      },
-    ],
-    "from": "2026-11-01",
-    "members": [
-      {
-        "byAccount": {
-          "other": 20,
-        },
-        "byAccountPlan": [
-          {
-            "account": "other",
-            "plan": "none",
-            "tokens": 20,
-          },
-        ],
-        "byAgent": {
-          "codex": 20,
-        },
-        "costUsd": 0.2,
-        "email": "p@x.com",
-        "id": 1,
-        "lastSyncAt": "2026-11-20T12:00:00.000Z",
-        "machines": 1,
-        "name": "P",
-        "tokens": 20,
-      },
-    ],
-    "models": [
-      {
-        "agent": "codex",
-        "cacheCreate": 1,
-        "cacheRead": 1,
-        "costUsd": 0.2,
-        "input": 17,
-        "model": "gpt",
-        "output": 1,
-        "total": 20,
-        "unpriced": false,
-      },
-    ],
-    "to": "2026-11-10",
-    "totals": {
-      "activeMembers": 1,
-      "costUsd": 0.2,
-      "memberCount": 1,
-      "tokens": 20,
-    },
-  },
   "team | account team:A": {
     "available": {
       "accounts": [
         {
           "key": "unknown",
-          "tokens": 100,
+          "tokens": 120,
         },
         {
           "key": "team:A",
           "tokens": 50,
-        },
-        {
-          "key": "other",
-          "tokens": 20,
         },
         {
           "key": "chatgpt:personal",
@@ -24869,15 +23496,11 @@ exports[`seedPlans: every filter case, team and member views 1`] = `
       "accounts": [
         {
           "key": "unknown",
-          "tokens": 100,
+          "tokens": 120,
         },
         {
           "key": "team:A",
           "tokens": 50,
-        },
-        {
-          "key": "other",
-          "tokens": 20,
         },
         {
           "key": "chatgpt:personal",
@@ -24933,6 +23556,7 @@ exports[`seedPlans: every filter case, team and member views 1`] = `
       {
         "byAgent": {
           "claude": 100,
+          "codex": 20,
         },
         "date": "2026-11-02",
       },
@@ -24973,25 +23597,26 @@ exports[`seedPlans: every filter case, team and member views 1`] = `
     "members": [
       {
         "byAccount": {
-          "unknown": 100,
+          "unknown": 120,
         },
         "byAccountPlan": [
           {
             "account": "unknown",
             "plan": "none",
-            "tokens": 100,
+            "tokens": 120,
           },
         ],
         "byAgent": {
           "claude": 100,
+          "codex": 20,
         },
-        "costUsd": 1,
+        "costUsd": 1.2,
         "email": "p@x.com",
         "id": 1,
         "lastSyncAt": "2026-11-20T12:00:00.000Z",
         "machines": 1,
         "name": "P",
-        "tokens": 100,
+        "tokens": 120,
       },
     ],
     "models": [
@@ -25006,13 +23631,24 @@ exports[`seedPlans: every filter case, team and member views 1`] = `
         "total": 100,
         "unpriced": false,
       },
+      {
+        "agent": "codex",
+        "cacheCreate": 1,
+        "cacheRead": 1,
+        "costUsd": 0.2,
+        "input": 17,
+        "model": "gpt",
+        "output": 1,
+        "total": 20,
+        "unpriced": false,
+      },
     ],
     "to": "2026-11-10",
     "totals": {
       "activeMembers": 1,
-      "costUsd": 1,
+      "costUsd": 1.2,
       "memberCount": 1,
-      "tokens": 100,
+      "tokens": 120,
     },
   },
   "team | agent claude": {
@@ -25020,15 +23656,11 @@ exports[`seedPlans: every filter case, team and member views 1`] = `
       "accounts": [
         {
           "key": "unknown",
-          "tokens": 100,
+          "tokens": 120,
         },
         {
           "key": "team:A",
           "tokens": 50,
-        },
-        {
-          "key": "other",
-          "tokens": 20,
         },
         {
           "key": "chatgpt:personal",
@@ -25188,15 +23820,11 @@ exports[`seedPlans: every filter case, team and member views 1`] = `
       "accounts": [
         {
           "key": "unknown",
-          "tokens": 100,
+          "tokens": 120,
         },
         {
           "key": "team:A",
           "tokens": 50,
-        },
-        {
-          "key": "other",
-          "tokens": 20,
         },
         {
           "key": "chatgpt:personal",
@@ -25339,15 +23967,11 @@ exports[`seedPlans: every filter case, team and member views 1`] = `
       "accounts": [
         {
           "key": "unknown",
-          "tokens": 100,
+          "tokens": 120,
         },
         {
           "key": "team:A",
           "tokens": 50,
-        },
-        {
-          "key": "other",
-          "tokens": 20,
         },
         {
           "key": "chatgpt:personal",
@@ -25444,11 +24068,11 @@ exports[`seedPlans: every filter case, team and member views 1`] = `
       {
         "byAccount": {
           "chatgpt:personal": 7,
-          "other": 20,
+          "unknown": 20,
         },
         "byAccountPlan": [
           {
-            "account": "other",
+            "account": "unknown",
             "plan": "none",
             "tokens": 20,
           },
@@ -25507,15 +24131,11 @@ exports[`seedPlans: every filter case, team and member views 1`] = `
       "accounts": [
         {
           "key": "unknown",
-          "tokens": 100,
+          "tokens": 120,
         },
         {
           "key": "team:A",
           "tokens": 50,
-        },
-        {
-          "key": "other",
-          "tokens": 20,
         },
         {
           "key": "chatgpt:personal",
@@ -25658,15 +24278,11 @@ exports[`seedPlans: every filter case, team and member views 1`] = `
       "accounts": [
         {
           "key": "unknown",
-          "tokens": 100,
+          "tokens": 120,
         },
         {
           "key": "team:A",
           "tokens": 50,
-        },
-        {
-          "key": "other",
-          "tokens": 20,
         },
         {
           "key": "chatgpt:personal",
@@ -25809,15 +24425,11 @@ exports[`seedPlans: every filter case, team and member views 1`] = `
       "accounts": [
         {
           "key": "unknown",
-          "tokens": 100,
+          "tokens": 120,
         },
         {
           "key": "team:A",
           "tokens": 50,
-        },
-        {
-          "key": "other",
-          "tokens": 20,
         },
         {
           "key": "chatgpt:personal",
@@ -25913,11 +24525,11 @@ exports[`seedPlans: every filter case, team and member views 1`] = `
     "members": [
       {
         "byAccount": {
-          "other": 20,
+          "unknown": 20,
         },
         "byAccountPlan": [
           {
-            "account": "other",
+            "account": "unknown",
             "plan": "none",
             "tokens": 20,
           },
@@ -25960,15 +24572,11 @@ exports[`seedPlans: every filter case, team and member views 1`] = `
       "accounts": [
         {
           "key": "unknown",
-          "tokens": 100,
+          "tokens": 120,
         },
         {
           "key": "team:A",
           "tokens": 50,
-        },
-        {
-          "key": "other",
-          "tokens": 20,
         },
         {
           "key": "chatgpt:personal",
@@ -26111,15 +24719,11 @@ exports[`seedPlans: every filter case, team and member views 1`] = `
       "accounts": [
         {
           "key": "unknown",
-          "tokens": 100,
+          "tokens": 120,
         },
         {
           "key": "team:A",
           "tokens": 50,
-        },
-        {
-          "key": "other",
-          "tokens": 20,
         },
         {
           "key": "chatgpt:personal",
@@ -26217,25 +24821,19 @@ exports[`seedPlans: every filter case, team and member views 1`] = `
       {
         "byAccount": {
           "chatgpt:personal": 7,
-          "other": 20,
           "team:A": 50,
-          "unknown": 100,
+          "unknown": 120,
         },
         "byAccountPlan": [
           {
             "account": "unknown",
             "plan": "none",
-            "tokens": 100,
+            "tokens": 120,
           },
           {
             "account": "team:A",
             "plan": "claude:team_premium",
             "tokens": 50,
-          },
-          {
-            "account": "other",
-            "plan": "none",
-            "tokens": 20,
           },
           {
             "account": "chatgpt:personal",
@@ -26315,15 +24913,11 @@ exports[`seedPlans: every filter case, team and member views 1`] = `
       "accounts": [
         {
           "key": "unknown",
-          "tokens": 100,
+          "tokens": 120,
         },
         {
           "key": "team:A",
           "tokens": 50,
-        },
-        {
-          "key": "other",
-          "tokens": 20,
         },
         {
           "key": "chatgpt:personal",
@@ -26466,15 +25060,11 @@ exports[`seedPlans: every filter case, team and member views 1`] = `
       "accounts": [
         {
           "key": "unknown",
-          "tokens": 100,
+          "tokens": 120,
         },
         {
           "key": "team:A",
           "tokens": 50,
-        },
-        {
-          "key": "other",
-          "tokens": 20,
         },
         {
           "key": "chatgpt:personal",
@@ -26617,15 +25207,11 @@ exports[`seedPlans: every filter case, team and member views 1`] = `
       "accounts": [
         {
           "key": "unknown",
-          "tokens": 100,
+          "tokens": 120,
         },
         {
           "key": "team:A",
           "tokens": 50,
-        },
-        {
-          "key": "other",
-          "tokens": 20,
         },
         {
           "key": "chatgpt:personal",
@@ -26722,19 +25308,13 @@ exports[`seedPlans: every filter case, team and member views 1`] = `
     "members": [
       {
         "byAccount": {
-          "other": 20,
-          "unknown": 100,
+          "unknown": 120,
         },
         "byAccountPlan": [
           {
             "account": "unknown",
             "plan": "none",
-            "tokens": 100,
-          },
-          {
-            "account": "other",
-            "plan": "none",
-            "tokens": 20,
+            "tokens": 120,
           },
         ],
         "byAgent": {

@@ -17,12 +17,13 @@ const KIND_NAMES = {
 } as const satisfies Record<string, MessageKey>;
 
 /**
- * "Team · Devcats", "Enterprise", "Personal", "API key" or "Unknown" (and the Russian equivalents). A malformed key
- * is "Unknown", never guessed into another kind.
+ * "Team · Devcats", "Enterprise", "Personal", "API key", "Not labelled" or "Other agents" (and the Russian
+ * equivalents). A malformed key is "Other agents", never guessed into another kind and never "Not labelled", which
+ * promises that labelling the history fixes it.
  */
 export function accountName(key: string, lang: Lang): string {
   const parsed = parseAccountKey(String(key));
-  if (parsed === undefined) return t(lang, KIND_NAMES.unknown);
+  if (parsed === undefined) return t(lang, KIND_NAMES.other);
   const name = t(lang, KIND_NAMES[parsed.kind]);
   if (parsed.agent === "codex") return `${name} · ${t(lang, "acctChatgpt")}`;
   return parsed.org ? `${name} · ${parsed.org}` : name;

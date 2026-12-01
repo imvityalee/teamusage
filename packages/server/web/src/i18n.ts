@@ -116,7 +116,10 @@ const en = {
   acctEnterprise: "Enterprise",
   acctPersonal: "Personal",
   acctApi: "API key",
-  acctUnknown: "Unknown",
+  acctUnknown: "Not labelled",
+  acctUnknownNote:
+    "Usage marked “Not labelled” is from before the first sync. If the same account was used all along, say “label my history” to Claude Code or Codex on that machine.",
+  acctOtherNote: "Other agents don't report which account they use.",
   emptyFiltered: "Nothing matches these filters in this period",
   tileTokensFiltered: "Total tokens · filtered",
   tileCostFiltered: "Estimated cost · filtered",
@@ -267,7 +270,10 @@ const ru: Record<MessageKey, string> = {
   acctEnterprise: "Enterprise",
   acctPersonal: "Личный",
   acctApi: "API-ключ",
-  acctUnknown: "Неизвестно",
+  acctUnknown: "Без отметки",
+  acctUnknownNote:
+    "Расход без отметки — это дни до первой отправки. Если всё это время был один и тот же аккаунт, напишите в Claude Code или Codex на том устройстве: «отметь мою историю».",
+  acctOtherNote: "Другие агенты не сообщают, под каким аккаунтом работают.",
   emptyFiltered: "За этот период под фильтры ничего не подходит",
   tileTokensFiltered: "Всего токенов · с фильтром",
   tileCostFiltered: "Оценка стоимости · с фильтром",

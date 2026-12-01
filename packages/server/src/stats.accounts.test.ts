@@ -7,8 +7,7 @@ describe("account filter, available accounts and members byAccount", () => {
   const allAccounts = [
     { key: "team:D", tokens: 100 },
     { key: "personal", tokens: 40 },
-    { key: "other", tokens: 10 },
-    { key: "unknown", tokens: 5 },
+    { key: "unknown", tokens: 15 },
   ];
   const byAccount = (s: ReturnType<typeof getStats>) => s.members.map((m) => [m.name, m.byAccount]);
 
@@ -16,7 +15,7 @@ describe("account filter, available accounts and members byAccount", () => {
     const { db, team } = seedAccounts();
     const s = getStats(db, team, Q);
     expect(byAccount(s)).toEqual([
-      ["A", { "team:D": 100, personal: 40, other: 10 }],
+      ["A", { "team:D": 100, personal: 40, unknown: 10 }],
       ["B", { unknown: 5 }],
     ]);
     expect(s.available.accounts).toEqual(allAccounts);
@@ -43,10 +42,11 @@ describe("account filter, available accounts and members byAccount", () => {
 
   test("unknown is the null label and combines with the agent filter", () => {
     const { db, team } = seedAccounts();
-    expect(getStats(db, team, { ...Q, accounts: ["unknown"] }).totals.tokens).toBe(5);
+    expect(getStats(db, team, { ...Q, accounts: ["unknown"] }).totals.tokens).toBe(15);
     expect(getStats(db, team, { ...Q, accounts: ["unknown"], agents: ["claude"] }).totals.tokens).toBe(5);
-    expect(getStats(db, team, { ...Q, accounts: ["unknown"], agents: ["codex"] }).totals.tokens).toBe(0);
-    expect(getStats(db, team, { ...Q, accounts: ["other"] }).totals.tokens).toBe(10);
+    // an unlabelled Codex row is unknown too: its login can still be labelled
+    expect(getStats(db, team, { ...Q, accounts: ["unknown"], agents: ["codex"] }).totals.tokens).toBe(10);
+    expect(getStats(db, team, { ...Q, accounts: ["other"] }).totals.tokens).toBe(0);
   });
 
   test("available accounts respect the member and ignore agent and model filters", () => {
@@ -56,7 +56,7 @@ describe("account filter, available accounts and members byAccount", () => {
     expect(s.available.accounts).toEqual([
       { key: "team:D", tokens: 100 },
       { key: "personal", tokens: 40 },
-      { key: "other", tokens: 10 },
+      { key: "unknown", tokens: 10 },
     ]);
   });
 
@@ -100,20 +100,61 @@ describe("account filter, available accounts and members byAccount", () => {
   });
 });
 
+describe("the unknown and other account filters", () => {
+  /** One member: claude unlabelled 1, codex unlabelled 2, gemini 4, gemini with a label 16, claude personal 8. */
+  function seed() {
+    const { db, team, data } = newTeam();
+    const r = data.registerMachine({ name: "Cy", email: "cy@x.com", machineId: M1, machineLabel: "l" });
+    data.upsertUsage({ memberId: r.memberId, machineId: M1 }, [
+      rec("2026-11-02", "claude", "opus", 1),
+      rec("2026-11-02", "codex", "gpt", 2),
+      rec("2026-11-02", "gemini", "g", 4),
+      rec("2026-11-02", "gemini", "g2", 16, { account: { kind: "team", org: "G" } }),
+      rec("2026-11-02", "claude", "sonnet", 8, { account: { kind: "personal" } }),
+    ]);
+    return { db, team };
+  }
+
+  test("unknown includes an unlabelled Codex row and excludes other agents", () => {
+    const { db, team } = seed();
+    const s = getStats(db, team, { ...Q, accounts: ["unknown"] });
+    expect(s.totals.tokens).toBe(3);
+    expect(s.models.map((m) => [m.agent, m.model]).sort()).toEqual([["claude", "opus"], ["codex", "gpt"]]);
+    expect(getStats(db, team, { ...Q, accounts: ["unknown"], agents: ["codex"] }).totals.tokens).toBe(2);
+  });
+
+  test("other includes every row of an agent that is not claude or codex, labelled or not, and no unlabelled Codex row", () => {
+    const { db, team } = seed();
+    const s = getStats(db, team, { ...Q, accounts: ["other"] });
+    expect(s.totals.tokens).toBe(20);
+    expect(s.models.map((m) => [m.agent, m.model]).sort()).toEqual([["gemini", "g"], ["gemini", "g2"]]);
+    expect(getStats(db, team, { ...Q, accounts: ["other"], agents: ["codex"] }).totals.tokens).toBe(0);
+  });
+
+  test("the keys partition the rows: unknown, other and the labelled accounts add up to everything", () => {
+    const { db, team } = seed();
+    expect(getStats(db, team, Q).available.accounts).toEqual([
+      { key: "other", tokens: 20 },
+      { key: "personal", tokens: 8 },
+      { key: "unknown", tokens: 3 },
+    ]);
+    expect(getStats(db, team, { ...Q, accounts: ["unknown", "other", "personal"] }).totals.tokens).toBe(31);
+  });
+});
+
 describe("Other agents, Codex accounts and plans", () => {
   test("keeps unknown, other and chatgpt apart", () => {
     const { db, team } = seedPlans();
     expect(getStats(db, team, Q).available.accounts).toEqual([
       { key: "team:A", tokens: 50 },
-      { key: "unknown", tokens: 100 },
-      { key: "other", tokens: 20 },
+      { key: "unknown", tokens: 120 },
       { key: "chatgpt:personal", tokens: 7 },
     ].sort((a, b) => b.tokens - a.tokens));
-    expect(getStats(db, team, { ...Q, accounts: ["unknown"] }).totals.tokens).toBe(100);
-    expect(getStats(db, team, { ...Q, accounts: ["other"] }).totals.tokens).toBe(20);
+    expect(getStats(db, team, { ...Q, accounts: ["unknown"] }).totals.tokens).toBe(120);
+    expect(getStats(db, team, { ...Q, accounts: ["other"] }).totals.tokens).toBe(0);
     expect(getStats(db, team, { ...Q, accounts: ["chatgpt:personal"] }).totals.tokens).toBe(7);
     expect(getStats(db, team, { ...Q, accounts: ["team:A"] }).totals.tokens).toBe(50);
-    expect(getStats(db, team, Q).members[0]?.byAccount).toEqual({ unknown: 100, "team:A": 50, other: 20, "chatgpt:personal": 7 });
+    expect(getStats(db, team, Q).members[0]?.byAccount).toEqual({ unknown: 120, "team:A": 50, "chatgpt:personal": 7 });
   });
 
   test("filters by plan", () => {
@@ -141,9 +182,8 @@ describe("Other agents, Codex accounts and plans", () => {
   test("byAccountPlan lists account and plan", () => {
     const { db, team } = seedPlans();
     expect(getStats(db, team, Q).members[0]?.byAccountPlan).toEqual([
-      { account: "unknown", plan: "none", tokens: 100 },
+      { account: "unknown", plan: "none", tokens: 120 },
       { account: "team:A", plan: "claude:team_premium", tokens: 50 },
-      { account: "other", plan: "none", tokens: 20 },
       { account: "chatgpt:personal", plan: "codex:plus", tokens: 7 },
     ]);
     expect(getStats(db, team, { ...Q, plans: ["codex:plus"] }).members[0]?.byAccountPlan).toEqual([

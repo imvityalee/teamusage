@@ -1,4 +1,4 @@
-import { accountKey, datesBetween, planKey, type AccountKind, type Stats } from "@teamusage/shared";
+import { accountKey, datesBetween, LABELLED_AGENTS, planKey, type AccountKind, type Stats } from "@teamusage/shared";
 import type { Db } from "./db.js";
 import { checkNames, readWithin, STATS_BOUNDS, type StatsBounds } from "./stats-bounds.js";
 import { usageFilter } from "./stats-filter.js";
@@ -10,7 +10,7 @@ const round6 = (n: number): number => finite(Math.round(finite(n) * 1e6) / 1e6);
 
 /** The filter key of a stored label. Validation guarantees a non-null kind is an AccountKind. */
 function labelKey(agent: string, kind: AccountKind | null, org: string | null): string {
-  if (kind === null || (agent !== "claude" && agent !== "codex")) return accountKey(null, agent);
+  if (kind === null || !LABELLED_AGENTS.includes(agent)) return accountKey(null, agent);
   return accountKey({ kind, ...(org === null ? {} : { org }) }, agent);
 }
 

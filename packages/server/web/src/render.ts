@@ -205,7 +205,16 @@ function accountsPanel(doc: Document, stats: Stats, id: number, lang: Lang): HTM
       h(doc, "span", { class: "acct-share" }, pctText(n, total)),
     ),
   );
-  return panel(doc, [t(lang, "byAccount")], "accounts-heading", h(doc, "ul", { id: "accounts", class: "accounts" }, ...items));
+  const notes = accountNotes(parts.map(([key]) => key), lang).map((text) => h(doc, "p", { class: "note accounts-note" }, text));
+  return panel(doc, [t(lang, "byAccount")], "accounts-heading", h(doc, "ul", { id: "accounts", class: "accounts" }, ...items), ...notes);
+}
+
+/** What "Not labelled" and "Other agents" mean, each only when the list shows it. */
+function accountNotes(keys: string[], lang: Lang): string[] {
+  const notes: string[] = [];
+  if (keys.includes("unknown")) notes.push(t(lang, "acctUnknownNote"));
+  if (keys.includes("other")) notes.push(t(lang, "acctOtherNote"));
+  return notes;
 }
 
 /** One member's page below the filter bar: tiles, the chart, their agents and models, accounts, and their machines. */

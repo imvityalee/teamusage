@@ -14,7 +14,7 @@ describe("members table", () => {
       ["BN", "Bao Nguyen", "bao@example.com"],
       ["CM", "Carla Mendes", "carla@example.com"],
     ]);
-    expect(cells(r[0] as Element).slice(1)).toEqual(["40,000", "$9.00", "", "Team · Devcats · Premium 78%Unknown 13%+1", "today", ""]);
+    expect(cells(r[0] as Element).slice(1)).toEqual(["40,000", "$9.00", "", "Team · Devcats · Premium 78%Not labelled 13%+1", "today", ""]);
     expect(cells(r[1] as Element)[5]).toBe("8 days ago");
     expect(cells(r[2] as Element)[5]).toBe("Not syncing");
     expect(r.map((row) => row.querySelector(".avatar")?.getAttribute("aria-hidden"))).toEqual(["true", "true", "true"]);
@@ -103,9 +103,9 @@ describe("members table: accounts", () => {
       "Accounts",
       "Last sync",
     ]);
-    expect(accountLines(root)).toEqual([["Team · Devcats · Premium 78%", "Unknown 13%", "+1"], ["Team · Devcats · Premium 98%", "Unknown 2%"], "—"]);
+    expect(accountLines(root)).toEqual([["Team · Devcats · Premium 78%", "Not labelled 13%", "+1"], ["Team · Devcats · Premium 98%", "Not labelled 2%"], "—"]);
     expect(render(statsFixture(), "ru").querySelectorAll("#members thead th")[4]?.textContent).toBe("Аккаунты");
-    expect(accountLines(render(statsFixture(), "ru"))[0]).toEqual(["Team · Devcats · Premium 78%", "Неизвестно 13%", "+1"]);
+    expect(accountLines(render(statsFixture(), "ru"))[0]).toEqual(["Team · Devcats · Premium 78%", "Без отметки 13%", "+1"]);
   });
 
   test("many accounts: two lines and the count of the rest; ties keep a fixed order", () => {
@@ -119,7 +119,7 @@ describe("members table: accounts", () => {
     (stats.members[0] as Stats["members"][number]).byAccountPlan = [{ account: "boss", plan: "none", tokens: 999 }, { account: "team:A", plan: "none", tokens: 3 }, { account: "personal", plan: "none", tokens: Number.NaN }, { account: "api", plan: "none", tokens: -1 }, { account: "unknown", plan: "none", tokens: 1 }, { account: "unknown", plan: "claude:gold", tokens: 50 }, { account: "unknown", plan: 7, tokens: 50 }, null, "x"] as unknown as Stats["members"][number]["byAccountPlan"];
     delete (stats.members[1] as { byAccountPlan?: unknown }).byAccountPlan;
     const root = render(stats);
-    expect(accountLines(root)).toEqual([["Team · A 75%", "Unknown 25%"], "—", "—"]);
+    expect(accountLines(root)).toEqual([["Team · A 75%", "Not labelled 25%"], "—", "—"]);
     for (const el of root.querySelectorAll("td.accts-cell, td.accts-cell *")) {
       expect(el.getAttribute("style")).toBeNull();
       expect(el.getAttribute("class") ?? "").not.toMatch(/ag-/);
