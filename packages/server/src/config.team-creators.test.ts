@@ -105,18 +105,23 @@ describe("TEAMUSAGE_BETA_CONTACT", () => {
     ["a space around", " owner@example.com"],
     ["a tab", "owner@example.com\t"],
     ["a line break", "owner@example.com\nbcc@example.com"],
-    ["a question mark", "owner@example.com?subject=x"],
-    ["an ampersand", "own&er@example.com"],
-    ["a hash", "owner@example.com#x"],
-    ["a percent sign", "own%er@example.com"],
-    ["a less-than sign", "<owner@example.com"],
-    ["a greater-than sign", "owner@example.com>"],
-    ["a double quote", 'ow"ner@example.com'],
-    ["a single quote", "ow'ner@example.com"],
   ])("%s stops the start with the fixed message, which never holds the value", (_label, value) => {
     const message = refusal(() => contactOf(value));
     expect(message).toBe(CONTACT_MESSAGE);
     expect(message).not.toContain(value);
+  });
+
+  test("shapes with + . _ - in the part before the @ and . - in the part after are accepted", () => {
+    for (const address of ["a.b_c+tag-d@example.com", "o@a-b.example.co", "9@9.9"]) expect(contactOf(address)).toBe(address);
+  });
+
+  // Anything outside the allowed letters, digits and . _ + - (before) or . - (after) is refused, on either side.
+  const FORBIDDEN = [..."?&#%<>\"',;:/\\ \t\n\u00a0\u200b\u202e\u0085\u0080", "é", "я", "\u{1f600}"];
+  const label = (c: string) => `U+${c.codePointAt(0)!.toString(16).padStart(4, "0")}`;
+  test.each(FORBIDDEN.map((c) => [label(c), c]))("%s is refused before the @ and after it", (_label, c) => {
+    for (const address of [`own${c}er@example.com`, `owner@exa${c}mple.com`]) {
+      expect(refusal(() => contactOf(address)), address).toBe(CONTACT_MESSAGE);
+    }
   });
 
   test("a self-hosted configuration does not read it, even when malformed", () => {

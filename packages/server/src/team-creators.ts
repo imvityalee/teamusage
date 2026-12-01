@@ -13,6 +13,7 @@ export function parseTeamCreators(value: string | undefined): TeamCreators {
   return new Set(parseGithubIds(value, MAX_LISTED, CREATORS_MESSAGE));
 }
 
+/** True for every account when all are allowed, for an operator, and for a listed id. */
 export function mayCreateTeam(creators: TeamCreators, operators: ReadonlySet<number>, githubId: number): boolean {
   return creators === "anyone" || operators.has(githubId) || creators.has(githubId);
 }
@@ -21,5 +22,5 @@ export function mayCreateTeam(creators: TeamCreators, operators: ReadonlySet<num
 export function creatorsLine(creators: TeamCreators): string {
   if (creators === "anyone") return "team creation: every GitHub account";
   if (creators.size === 0) return "team creation: operators only";
-  return `team creation: ${creators.size} listed GitHub ids and the operators`;
+  return `team creation: ${creators.size} listed GitHub ${creators.size === 1 ? "id" : "ids"} and the operators`;
 }

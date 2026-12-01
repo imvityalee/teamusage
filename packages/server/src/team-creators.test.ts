@@ -28,6 +28,7 @@ test("with every account allowed, any account may", () => {
 
 test("the start line has three forms and never holds an id", () => {
   expect(creatorsLine(new Set())).toBe("team creation: operators only");
+  expect(creatorsLine(new Set([LISTED]))).toBe("team creation: 1 listed GitHub id and the operators");
   expect(creatorsLine(new Set([LISTED, OTHER]))).toBe("team creation: 2 listed GitHub ids and the operators");
   expect(creatorsLine("anyone")).toBe("team creation: every GitHub account");
   expect(creatorsLine(new Set([LISTED]))).not.toContain(String(LISTED));

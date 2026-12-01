@@ -46,8 +46,8 @@ const OPERATOR_IDS_MESSAGE = "TEAMUSAGE_OPERATOR_GITHUB_IDS must be GitHub user 
 const BETA_CONTACT_MESSAGE = "TEAMUSAGE_BETA_CONTACT must be one e-mail address";
 const MAX_OPERATORS = 20;
 const MAX_CONTACT_LENGTH = 254;
-/** Exactly one @ with something on both sides; no space, control or link-building character. */
-const CONTACT = /^[^@\s\x00-\x1f\x7f?&#%<>"']+@[^@\s\x00-\x1f\x7f?&#%<>"']+$/;
+/** ASCII only: letters, digits and . _ + - before the one @, and letters, digits and . - after it; anything else is refused. */
+const CONTACT = /^[A-Za-z0-9._+-]+@[A-Za-z0-9.-]+$/;
 
 function integer(v: string | undefined, def: number, min: number, max: number, message: string): number {
   if (v === undefined || v === "") return def;

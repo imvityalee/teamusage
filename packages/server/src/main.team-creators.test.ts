@@ -53,7 +53,7 @@ describe("a hosted start", () => {
       expect(await createAs(s, "code-lena")).toBe(201);
       expect(await createAs(s, "code-opal")).toBe(201);
       expect(await createAs(s, "code-otto")).toBe(403);
-      expect(lines).toContain("team creation: 1 listed GitHub ids and the operators");
+      expect(lines).toContain("team creation: 1 listed GitHub id and the operators");
       expect(lines.join("\n")).not.toContain(String(LISTED.id));
     });
   });
@@ -75,7 +75,7 @@ describe("a hosted start", () => {
   });
 });
 
-test("a malformed setting stops the start, in hosted mode only", () => {
+test("a malformed setting stops the start", () => {
   expect(() => parseServerConfig(hostedEnv({ TEAMUSAGE_TEAM_CREATOR_GITHUB_IDS: "1,x" }), [])).toThrow("TEAMUSAGE_TEAM_CREATOR_GITHUB_IDS");
   expect(() => parseServerConfig(hostedEnv({ TEAMUSAGE_BETA_CONTACT: "nobody" }), [])).toThrow("TEAMUSAGE_BETA_CONTACT");
 });
