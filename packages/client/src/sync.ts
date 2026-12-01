@@ -299,6 +299,7 @@ async function collectAndUpload(deps: Deps, cfg: Config, opts: SyncOptions): Pro
     lastSyncAgents: result.agents,
     tokenServerUrl: cfg.serverUrl,
     tokenEmail: normalEmail(cfg.email),
+    ...(opts.history ? { historyLabelled: true } : {}),
   });
   clearCodexNotice();
   if (!opts.quiet) {

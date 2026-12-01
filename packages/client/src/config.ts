@@ -18,6 +18,10 @@ export interface Config {
   lastSyncAgents?: string[]; // sorted agent ids seen by the last successful sync
   fallbackMachineId?: string;
   allowInsecureHttp?: boolean;
+  /** Set once a sync has labelled all of this machine's history with the current logins. */
+  historyLabelled?: boolean;
+  /** Set once the MCP server has asked, through its instructions, whether to label the history. */
+  historyAsked?: boolean;
   /**
    * Where `loadConfig` found the server URL and invite code: the config file or the environment (including the
    * plugin's settings); the server URL is the hosted service's when neither gave one. Set by `loadConfig` only and
@@ -31,7 +35,14 @@ export type ConfigSource = "file" | "env";
 /** Fields this tool writes back after a sync; everything else in the file is left as it is. */
 export type ConfigUpdate = Pick<
   Config,
-  "token" | "tokenServerUrl" | "tokenEmail" | "lastSuccessfulSync" | "lastSyncAgents" | "fallbackMachineId"
+  | "token"
+  | "tokenServerUrl"
+  | "tokenEmail"
+  | "lastSuccessfulSync"
+  | "lastSyncAgents"
+  | "fallbackMachineId"
+  | "historyLabelled"
+  | "historyAsked"
 >;
 
 export class ConfigError extends UserError {}
@@ -47,7 +58,8 @@ const STRING_KEYS = [
   "lastSuccessfulSync",
   "fallbackMachineId",
 ] as const;
-const KEYS = [...STRING_KEYS, "lastSyncAgents", "allowInsecureHttp"] as const;
+const BOOLEAN_KEYS = ["allowInsecureHttp", "historyLabelled", "historyAsked"] as const;
+const KEYS = [...STRING_KEYS, "lastSyncAgents", ...BOOLEAN_KEYS] as const;
 const ENV_KEYS = { serverUrl: "SERVER_URL", inviteCode: "INVITE_CODE", name: "NAME", email: "EMAIL" } as const;
 const PLUGIN_PREFIX = "CLAUDE_PLUGIN_OPTION_";
 
@@ -139,9 +151,11 @@ export function readConfigFile(): Partial<Config> | null {
     if (typeof v !== "string") throw new ConfigError(`the config file is malformed (${k})`);
     out[k] = v;
   }
-  if (obj.allowInsecureHttp !== undefined) {
-    if (typeof obj.allowInsecureHttp !== "boolean") throw new ConfigError("the config file is malformed (allowInsecureHttp)");
-    out.allowInsecureHttp = obj.allowInsecureHttp;
+  for (const k of BOOLEAN_KEYS) {
+    const v = obj[k];
+    if (v === undefined) continue;
+    if (typeof v !== "boolean") throw new ConfigError(`the config file is malformed (${k})`);
+    out[k] = v;
   }
   if (obj.lastSyncAgents !== undefined) {
     const a = obj.lastSyncAgents;

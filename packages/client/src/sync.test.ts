@@ -168,6 +168,16 @@ describe("label history", () => {
     await sync({ deps: d });
     expect(JSON.stringify(calls("/api/usage")[0])).not.toContain("account");
   });
+
+  test("a labelled history is remembered; an ordinary send and a dry run leave the flag unset", async () => {
+    const savedFlag = () => JSON.parse(readFileSync(configPath(), "utf8")).historyLabelled;
+    await sync({ deps: deps({ collect: async () => old(), accounts: () => ({ claude, codex }) }) });
+    expect(savedFlag()).toBeUndefined();
+    await sync({ labelHistory: true, dryRun: true, deps: deps({ collect: async () => old(), accounts: () => ({ claude, codex }) }) });
+    expect(savedFlag()).toBeUndefined();
+    await sync({ labelHistory: true, deps: deps({ collect: async () => old(), accounts: () => ({ claude, codex }) }) });
+    expect(savedFlag()).toBe(true);
+  });
 });
 
 describe("account label", () => {

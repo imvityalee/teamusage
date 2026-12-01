@@ -25,6 +25,8 @@ const full: Config = {
   lastSyncAgents: ["claude", "codex"],
   fallbackMachineId: "f".repeat(32),
   allowInsecureHttp: true,
+  historyLabelled: true,
+  historyAsked: true,
 };
 const mode = (p: string) => statSync(p).mode & 0o777;
 
@@ -218,6 +220,8 @@ test("allowInsecureHttp in the file permits remote http at load", () => {
 
 test.each([
   ["allowInsecureHttp as a string", { allowInsecureHttp: "true" }],
+  ["historyLabelled as a string", { historyLabelled: "yes" }],
+  ["historyAsked as a number", { historyAsked: 1 }],
   ["lastSyncAgents not an array", { lastSyncAgents: "claude" }],
   ["lastSyncAgents with a number", { lastSyncAgents: ["claude", 1] }],
 ])("a malformed %s is a ConfigError", (_n, extra) => {

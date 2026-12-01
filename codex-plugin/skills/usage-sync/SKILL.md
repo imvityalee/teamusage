@@ -17,7 +17,7 @@ If the teamusage tools are not available, say that the teamusage MCP server is n
 
 ## Labelling the history
 
-Only when the user asks for it in so many words ("label my history", «отметь мою историю»), never for an ordinary send:
+Only when the user asks for it in so many words ("label my history", «отметь мою историю»), or says yes to the one-time question the teamusage server's instructions ask about labelling past usage, never for an ordinary send:
 
 1. First tell the user, in one or two sentences, that this sends all of this machine's past usage again and labels every past Claude and Codex day with the logins (account and plan) this machine uses now, so it states that the current logins were used for all past usage. Days spent on another account or plan will then show the current one.
 2. Then call `sync_usage` once with `{"labelHistory": true}`. The steps above still hold: no second call, no retries, and report the result as described below.

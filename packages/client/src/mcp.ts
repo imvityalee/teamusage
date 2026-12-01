@@ -6,6 +6,7 @@ import { z } from "zod";
 import { ApiError } from "./api.js";
 import { dashboardDefaults, openDashboard, type DashboardDeps } from "./dashboard.js";
 import { errorMessage } from "./errors.js";
+import { historyPromptOnce } from "./history-prompt.js";
 import { COST_NOTE, loadReport, RANGES, reportDefaults, type ReportDeps } from "./report.js";
 import { sync, syncDefaults, type Deps as SyncDeps } from "./sync.js";
 import { clientVersion } from "./version.js";
@@ -35,8 +36,9 @@ export const TOOLS = [
     description:
       "Collect this machine's coding-agent token usage and upload it to the team server. " +
       "labelHistory: true sends all history again and labels every Claude and Codex day with the current login. " +
-      "Use labelHistory only when the user explicitly asks to label past usage, because it states that the current " +
-      "logins were used for all past usage on this machine.",
+      "Use labelHistory only when the user explicitly asks to label past usage, or answers yes to the question about " +
+      "labelling past usage that this server's instructions told you to ask in this conversation, because it states " +
+      "that the current logins were used for all past usage on this machine.",
     inputSchema: inputSchema(syncInput),
   },
   {
@@ -140,9 +142,13 @@ export function mcpServerInfo(): { name: string; version: string } {
   return { name: APP_NAME, version: clientVersion() };
 }
 
-/** Serves the four tools over stdio. stdout carries only protocol messages; nothing is logged there. */
+/**
+ * Serves the four tools over stdio. stdout carries only protocol messages; nothing is logged there. The instructions,
+ * when there are any, ask the model to offer labelling the history once (see history-prompt.ts).
+ */
 export async function startMcp(): Promise<void> {
-  const server = new Server(mcpServerInfo(), { capabilities: { tools: {} } });
+  const instructions = historyPromptOnce();
+  const server = new Server(mcpServerInfo(), { capabilities: { tools: {} }, ...(instructions ? { instructions } : {}) });
   server.setRequestHandler(ListToolsRequestSchema, async () => ({ tools: TOOLS }));
   server.setRequestHandler(CallToolRequestSchema, async (req) => {
     const r = await handleTool(req.params.name, req.params.arguments);
