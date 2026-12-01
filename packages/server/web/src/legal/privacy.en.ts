@@ -22,7 +22,7 @@ export const PRIVACY_EN: LegalSection[] = [
   section(
     "Accounts",
     "Team members have no account: a machine joins with the team code, a name and an email, which the team keeps as its record of that member.",
-    "Owners, admins and viewers sign in with GitHub, and so does anyone who signs in to ask for a team. Of your GitHub account the service keeps the numeric id and the login. It asks GitHub for no extra permissions, keeps no email and no access token, and has no access to your repositories.",
+    "Owners, admins and viewers sign in with GitHub, and so does anyone who asks us to add a team. Of your GitHub account the service keeps the numeric id and the login. It asks GitHub for no extra permissions, keeps no email and no access token, and has no access to your repositories.",
   ),
   section(
     "What a browser keeps",
@@ -40,6 +40,7 @@ export const PRIVACY_EN: LegalSection[] = [
     "Keeping and deleting",
     "Usage dated more than 24 months (730 days) before today is deleted over the team's next syncs. A team that sends nothing keeps it.",
     "Removing a member or deleting a team erases their data at once. Copies in backups age out within the backup's retention.",
+    "A sign-in with GitHub is kept as a session that holds your GitHub id and login. Signing out deletes it; otherwise it stops working after 30 days and is deleted the next time anyone signs in.",
   ),
   section(
     "Who is responsible for your data",
