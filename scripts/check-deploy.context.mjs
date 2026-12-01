@@ -31,6 +31,12 @@ function tomlHeader(line) {
   return match ? { name: match[2], array: match[1] === "[[" } : undefined;
 }
 
+/** A `key = value` line with a bare key (letters, digits, `_` and `-`); a quoted key is not one. */
+const ENTRY = /^([A-Za-z0-9_-]+)\s*=\s*(.+)$/;
+
+/** A command line of `fly <words>`, also written `flyctl`: at the start of a line, after a `$ ` prompt, or after `;`, `&&`, `||` or `|`. */
+export const flyCommand = (words) => new RegExp(`(^|[;&|]\\s*)(\\$\\s+)?fly(ctl)?\\s+${words}\\b`);
+
 /** The trimmed lines of a TOML text. */
 const tomlLines = (text) => text.split("\n").map((raw) => raw.trim());
 
@@ -41,7 +47,7 @@ export function tomlEntries(text) {
   for (const line of tomlLines(text)) {
     const header = tomlHeader(line);
     if (header) table = header.name;
-    const entry = /^([A-Za-z0-9_-]+)\s*=\s*(.+)$/.exec(line);
+    const entry = ENTRY.exec(line);
     if (entry) entries.push({ table, key: entry[1], value: entry[2].trim(), line });
   }
   return entries;
@@ -52,9 +58,9 @@ export function tomlTables(text) {
   return tomlLines(text).map(tomlHeader).filter(Boolean);
 }
 
-/** The lines that start with `[` and are not a header tomlHeader understands: a rule must not skip what it cannot read. */
+/** The lines that are not blank, a comment, a header or a bare-key entry: a rule must not skip what it cannot read. */
 export function tomlUnreadable(text) {
-  return tomlLines(text).filter((line) => line.startsWith("[") && !tomlHeader(line));
+  return tomlLines(text).filter((line) => line !== "" && !line.startsWith("#") && !tomlHeader(line) && !ENTRY.test(line));
 }
 
 /** The string or number that `entries` (of tomlEntries) give `key` in `table`, or undefined when there is none or it is neither. */

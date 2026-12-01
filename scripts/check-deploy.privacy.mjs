@@ -2,7 +2,7 @@
 // the city it names sets fly.toml's region, and "kept for N days" sets how long Fly's volume snapshots and Litestream's
 // snapshots are kept; the volume commands of OPERATIONS.md carry both, and the volume's size. The Russian text must name the same city and
 // days. Connections must be forced to HTTPS, since the page says they are encrypted. The check reads the legal text and never changes it.
-import { FLY, LITESTREAM, literal, OPERATIONS, PRIVACY_EN, PRIVACY_RU } from "./check-deploy.context.mjs";
+import { FLY, flyCommand, LITESTREAM, literal, OPERATIONS, PRIVACY_EN, PRIVACY_RU } from "./check-deploy.context.mjs";
 import { VOLUME_GB } from "./fly-expected.mjs";
 
 /** The Fly regions the privacy page may name, by the city's name in each language. */
@@ -49,6 +49,9 @@ function checkRetention(c, english) {
   return days;
 }
 
+/** The sizes a command gives with `-s`. */
+const sizesOf = (command) => [...command.matchAll(/\s-s\s+(\S+)/g)];
+
 /** The app a command names with `-a`, `--app` or `--app=`, or undefined when it names none. */
 const appOf = (command) => /(?:^|\s)(?:-a|--app)(?:\s+|=)(\S+)/.exec(command)?.[1];
 
@@ -60,7 +63,8 @@ const appOf = (command) => /(?:^|\s)(?:-a|--app)(?:\s+|=)(\S+)/.exec(command)?.[
 function checkVolumeCommands({ text, source, fail }, days, region) {
   const app = source(FLY, text(FLY), /^app = "([^"]+)"$/m, "the app's name");
   if (app === undefined) return;
-  const creates = text(OPERATIONS).split("\n").filter((line) => line.startsWith("fly volumes create "));
+  const create = flyCommand("volumes\\s+create");
+  const creates = text(OPERATIONS).split("\n").map((line) => line.trim()).filter((line) => create.test(line));
   for (const command of creates.filter((c) => appOf(c) === undefined)) fail(`${OPERATIONS}: ${command} must name the app with -a ${app}`);
   const commands = creates.filter((c) => appOf(c) === app);
   if (commands.length === 0) return fail(`${OPERATIONS}: must hold a fly volumes create -a ${app} command`);
@@ -68,6 +72,7 @@ function checkVolumeCommands({ text, source, fail }, days, region) {
   for (const command of commands) {
     const missing = flags.filter((flag) => !` ${command} `.includes(` ${flag} `));
     for (const flag of missing) fail(`${OPERATIONS}: ${command} must carry ${flag}`);
+    if (sizesOf(command).length > 1) fail(`${OPERATIONS}: ${command} must carry -s ${VOLUME_GB} once`);
   }
 }
 

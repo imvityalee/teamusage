@@ -1,7 +1,7 @@
 // The rules of check-deploy.mjs on how the service is deployed: only scripts/fly-deploy.sh deploys, so OPERATIONS.md
 // holds no `fly deploy` or `fly scale count` command line and names the script, and each `fly deploy` line of the script
 // carries the two flags that keep the bill down. A sentence that mentions `fly deploy` in the middle of a line is not a command line.
-import { DEPLOY_SCRIPT, OPERATIONS } from "./check-deploy.context.mjs";
+import { DEPLOY_SCRIPT, flyCommand, OPERATIONS } from "./check-deploy.context.mjs";
 
 /** The flags the script's `fly deploy` line must carry, and what each one keeps Fly from doing. */
 const DEPLOY_FLAGS = [
@@ -9,8 +9,6 @@ const DEPLOY_FLAGS = [
   { flag: "--local-only", keeps: "a builder app" },
 ];
 
-/** A command line of `fly <words>`, also written `flyctl`: at the start of a line, after a `$ ` prompt, or after `;`, `&&`, `||` or `|`. */
-const flyCommand = (words) => new RegExp(`(^|[;&|]\\s*)(\\$\\s+)?fly(ctl)?\\s+${words}\\b`);
 const DEPLOY_COMMAND = flyCommand("deploy");
 const SCALE_COMMAND = flyCommand("scale\\s+count");
 

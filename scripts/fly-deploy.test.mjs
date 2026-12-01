@@ -124,3 +124,12 @@ test("a directory where git fails is not taken for a clean tree", () => {
   assert.match(result.stderr, /fly-deploy: git could not read the working tree/);
   assert.deepEqual(result.calls, []);
 });
+
+test("a second unindented app line, under [processes], does not become part of the app's name", () => {
+  const f = fixture();
+  writeFileSync(path.join(f.root, "fly.toml"), 'app = "teamusage"\n[processes]\napp = "/app/start.sh"\n');
+  execFileSync("git", ["-c", "user.name=t", "-c", "user.email=t@example.com", "commit", "-q", "-am", "second app line"], { cwd: f.root });
+  const result = run(f);
+  assert.equal(result.status, 0, result.stderr);
+  assert.deepEqual(result.calls, ["config validate -c fly.toml", "deploy -c fly.toml -a teamusage --ha=false --local-only"]);
+});

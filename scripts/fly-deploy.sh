@@ -24,7 +24,7 @@ if [ -n "$changes" ]; then
   exit 1
 fi
 
-app=$(sed -n 's/^app = "\([^"]*\)"$/\1/p' fly.toml)
+app=$(sed -n 's/^app = "\([^"]*\)"$/\1/p' fly.toml | head -n 1)
 if [ -z "$app" ]; then
   echo "fly-deploy: fly.toml names no app" >&2
   exit 1

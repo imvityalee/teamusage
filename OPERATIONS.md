@@ -89,13 +89,13 @@ scripts/fly-deploy.sh
 ```
 
 The script stops unless the working tree is clean, runs `node scripts/check-deploy.mjs` and
-`fly config validate -c fly.toml`, then deploys the app `fly.toml` names: it passes `-c fly.toml` and `-a` with that
-app itself and drops `FLY_APP`, so the environment cannot point it at another app. It takes no arguments. It builds with your
-own Docker (`--local-only`): Fly's own builder failed in the rehearsal (a 403 from its registry, then a push that
+`fly config validate -c fly.toml`, then deploys the app `fly.toml` names: it passes `-c fly.toml` and `-a` with that app
+itself and drops `FLY_APP`, so the environment cannot point it at another app. It takes no arguments. It builds with
+your own Docker (`--local-only`): Fly's own builder failed in the rehearsal (a 403 from its registry, then a push that
 never finished), and building here also keeps Fly from creating a builder app. It passes `--ha=false` so Fly does not
 create a second machine. `check-deploy` fails if a line of `OPERATIONS.md` is a `fly deploy`, `flyctl deploy` or
-`fly scale count` command (alone on the line, after a `$ ` prompt, or after `;`, `&&`, `||` or `|`), or if a deploy line of
-the script lacks either flag.
+`fly scale count` command (alone on the line, after a `$ ` prompt, or after `;`, `&&`, `||` or `|`), or if a deploy
+line of the script lacks either flag.
 
 There is one machine and one volume, so for the length of a deploy nothing answers: in the rehearsal about 10
 seconds: three probes in a row, a few seconds apart, got no answer. Clients and agents that cannot reach the
@@ -120,8 +120,8 @@ minutes. `fly status -a teamusage` shows the restarts.
 
 **Before the first passing check.** In the rehearsal's deploy the machine got its stop signal at 08:08:52 UTC, the
 server listened at 08:09:00 and the check passed one second later. Fly's proxy tried the machine before that first
-passing check and the connection was refused (the log says so at 08:08:53, 08:08:55 and four more times before
-08:09:00); it was the same machine, updated in place.
+passing check and the connection was refused (the log says so at 08:08:53, three times, then at 08:08:55, 08:08:56
+twice, 08:08:57 and 08:09:00); it was the same machine, updated in place.
 
 **A fresh volume.** A new Fly volume is mounted for the image's user: the boot log says `Mounting /dev/vdc at /data w/
 uid: 10001, gid: 999 and chmod 0755`, and `/data` showed owner 10001 and mode 755, which is the user `teamusage` of
@@ -150,11 +150,10 @@ Litestream copies every change of `/data/teamusage.sqlite` to the bucket, takes 
 (`snapshot.interval: 24h`) and keeps snapshots for 30 days (`retention: 720h`). Litestream itself deletes what is
 older: in the rehearsal, with a snapshot every 2 minutes and a retention of 6, the last listing held no snapshot older
 than 8 minutes, though some small files from before its oldest snapshot were still there, so the copy settles at a size
-instead of growing. At
-30 days of an idle service the number of small objects was not measured; from the idle rate below it is of the order
-of ten thousand. The bucket also has a lifecycle rule that deletes objects older than 45 days: the net under
-Litestream's own deletion, which must never be what keeps the copy at 30 days. Fly's volume snapshots are a second,
-separate copy.
+instead of growing. At 30 days of an idle service the number of small objects was not measured; from the idle rate
+below it is of the order of ten thousand. The bucket also has a lifecycle rule that deletes objects older than 45
+days: the net under Litestream's own
+deletion, which must never be what keeps the copy at 30 days. Fly's volume snapshots are a second, separate copy.
 
 A point in time can be restored only as finely as Litestream still holds its small files (`l0-retention`, 5
 minutes by default). Beyond that, a restore lands on what the compacted levels and the daily snapshots hold, for
@@ -165,9 +164,9 @@ time into the database; a minute later it lists the files in the copy (`litestre
 fresh when the newest file is at most 30 minutes old.
 
 **What the copy costs in writes.** An idle service wrote 15 new files in the 30 minutes between two listings (six
-of level 0, counted by transaction number, four of level 1, four of level 2 and one of level 3), about 21,600 a month, against R2's free allowance of 1,000,000 writes
-(as Cloudflare states it; see their pricing page). The listings of the ten-minute backup check are billed with the
-writes and add to that count.
+of level 0, counted by transaction number, four of level 1, four of level 2 and one of level 3), about 21,600 a
+month, against R2's free allowance of 1,000,000 writes (as Cloudflare states it; see their pricing page). The listings
+of the ten-minute backup check are billed with the writes and add to that count.
 Uploads of 50 and of 1,000 records made no second full snapshot.
 
 ### `/api/status`
@@ -321,24 +320,23 @@ reach the server" and send again later, and nothing is lost.
 Fly: one `shared-cpu-1x` machine with 512 MB, a 1 GB volume and a shared IPv4. Cloudflare R2: the bucket keeps the daily
 snapshots of 30 days plus the small files; the rehearsal's snapshot was about 23 MB. The writes were about 21,600 a month
 when idle, and the ten-minute listing of the backup check is billed with them. The free allowance is 10 GB and 1,000,000
-writes. For Fly's own price see Fly's
-billing page; no price is written here, so none can go stale.
+writes. For Fly's own price see Fly's billing page; no price is written here, so none can go stale.
 
 Neither provider has a hard spending cap. Fly has no billing alert, and Cloudflare's budget alert is an e-mail only.
 So the spending is held by four guards instead:
 
 - **A, the check.** `node scripts/check-deploy.mjs` fails unless `fly.toml` has one machine of the size and memory
-  above, one mount, one process, no setting of the machine or the mount beyond the ones in the table above, no table
-  that adds a machine or an address, and no line it cannot read, and unless each volume command here says `-s 1`. It
-  runs in `pnpm test`.
+  above, one mount, one process, no setting at the top of the file, in the machine or in the mount beyond the ones in
+  the table above, no table that adds a machine or an address, and no line it cannot read (a quoted key, say), and
+  unless each volume command here says `-s 1`. It runs in `pnpm test`.
 - **B, one deploy command.** `scripts/fly-deploy.sh`, with `--ha=false` and `--local-only`; the check fails if this
   file holds another deploy command (or `fly scale count`) or a deploy line of the script loses either flag.
 - **C, the inventory.** `node scripts/fly-inventory.mjs` reads the account and prints one line for every app, machine,
   volume or address that is not expected, and anything it cannot read. Run it after every deploy and once a month.
   It has not been run yet: it was written after the rehearsal app was destroyed, and the field names it reads are
-  those flyctl is expected to print. Its first run is the owner's, at the launch. A line "fly failed with exit status ..." means the
-  `fly` call itself failed (not logged in, no network, a wrong token): look at that call by hand. A line "could not
-  read ..." means a field name must be corrected, not that the account is wrong.
+  those flyctl is expected to print. Its first run is the owner's, at the launch. A line "fly failed with exit
+  status ..." means the `fly` call itself failed (not logged in, no network, a wrong token): look at that call by
+  hand. A line "could not read ..." means a field name must be corrected, not that the account is wrong.
 - **D, the lifecycle rule.** 45 days on the bucket, as above.
 
 The check cannot see a machine or an address someone adds by hand (`fly machine run`, `fly ips allocate-v4`): the

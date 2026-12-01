@@ -78,3 +78,20 @@ for (const [table, entry, after] of COST_KEYS) {
       new RegExp(`fly\\.toml: ${entry.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")} is not a setting this check allows in \\[\\[${table}\\]\\]`),
     ));
 }
+
+test("a quoted key in [[vm]], which the key rule cannot read", () =>
+  expectFailure(flyWith('memory = "512mb"', 'memory = "512mb"\n  "cpus" = 8'), /fly\.toml: cannot read the line ""cpus" = 8"/));
+
+test("a quoted key in [[mounts]], which the key rule cannot read", () =>
+  expectFailure(flyWith('destination = "/data"', 'destination = "/data"\n  \'initial_size\' = "500gb"'), /fly\.toml: cannot read the line "'initial_size' = "500gb""/));
+
+for (const key of ["services", "statics"]) {
+  test(`a top-level ${key} setting, which is a table written as a value`, () =>
+    expectFailure(
+      flyWith('primary_region = "fra"', `primary_region = "fra"\n${key} = [{ internal_port = 22 }]`),
+      new RegExp(`fly\\.toml: ${key} = \\[\\{ internal_port = 22 \\}\\] is not a setting this check allows at the top of the file`),
+    ));
+}
+
+test("blank lines and comments are readable", () =>
+  assert.deepEqual(flyWith('primary_region = "fra"', 'primary_region = "fra"\n\n   # a comment\n'), []));

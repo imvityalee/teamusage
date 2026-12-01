@@ -108,3 +108,21 @@ test("a volume command that names no app", () =>
     checkCopy(OPERATIONS, (s) => replaced(s, VOLUME_COMMAND, `${VOLUME_COMMAND}\nfly volumes create teamusage_data -r fra -s 3 -y`)),
     /OPERATIONS\.md: fly volumes create teamusage_data -r fra -s 3 -y must name the app with -a teamusage/,
   ));
+
+for (const [what, command] of [
+  ["indented", "  fly volumes create teamusage_data -a teamusage -r fra -s 3 --snapshot-retention 30 -y"],
+  ["after a prompt", "$ fly volumes create teamusage_data -a teamusage -r fra -s 3 --snapshot-retention 30 -y"],
+  ["written flyctl", "flyctl volumes create teamusage_data -a teamusage -r fra -s 3 --snapshot-retention 30 -y"],
+]) {
+  test(`a volume command ${what} is held to the same flags`, () =>
+    expectFailure(
+      checkCopy(OPERATIONS, (s) => replaced(s, VOLUME_COMMAND, `${VOLUME_COMMAND}\n${command}`)),
+      /OPERATIONS\.md: .*fly(ctl)? volumes create teamusage_data -a teamusage -r fra -s 3 --snapshot-retention 30 -y must carry -s 1/,
+    ));
+}
+
+test("a size given twice on one line", () =>
+  expectFailure(
+    checkCopy(OPERATIONS, (s) => replaced(s, VOLUME_COMMAND, `${VOLUME_COMMAND.replace("-s 1", "-s 1 -s 3")}`)),
+    /OPERATIONS\.md: .* must carry -s 1 once/,
+  ));
