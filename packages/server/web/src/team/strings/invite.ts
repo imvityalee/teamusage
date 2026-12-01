@@ -28,7 +28,7 @@ export const en = {
     "4. Start a new Claude Code session. Your usage is sent automatically from now on.",
     '5. Check it: ask Claude "send my usage", then "open the team dashboard".',
     "",
-    "Using Codex? Run once in a terminal: npx -y teamusage@0.4.0 setup",
+    "Using Codex? Run once in a terminal: npx -y teamusage@0.4.1 setup",
   ].join("\n"),
   messageLegal: ["", "By connecting you accept the terms: {origin}/terms", "What is sent and who can see it: {origin}/privacy"].join("\n"),
 };
@@ -55,7 +55,7 @@ export const ru: Record<keyof typeof en, string> = {
     "4. Начните новую сессию Claude Code. С этого момента ваш расход токенов отправляется автоматически.",
     "5. Проверьте: попросите Claude «отправь мою статистику», а затем «открой дашборд команды».",
     "",
-    "Используете Codex? Один раз выполните в терминале: npx -y teamusage@0.4.0 setup",
+    "Используете Codex? Один раз выполните в терминале: npx -y teamusage@0.4.1 setup",
   ].join("\n"),
   messageLegal: ["", "Подключаясь, вы принимаете условия: {origin}/terms", "Что отправляется и кто это видит: {origin}/privacy"].join("\n"),
 };
