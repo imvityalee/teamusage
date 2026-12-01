@@ -13,10 +13,19 @@ import { fileURLToPath } from "node:url";
 import { inventoryProblems } from "./fly-inventory.compare.mjs";
 import { expectedFromToml } from "./fly-inventory.expected.mjs";
 
-/** What `fly <args> --json` printed, parsed; undefined when fly failed or printed something else. */
+/**
+ * What `fly <args> --json` printed, parsed; `{ flyFailed: <exit status> }` when fly failed (its stderr is dropped: it
+ * may hold an account's detail); undefined when it printed something that is not JSON.
+ */
 function flyJson(args) {
+  let output;
   try {
-    return JSON.parse(execFileSync("fly", [...args, "--json"], { encoding: "utf8", stdio: ["ignore", "pipe", "ignore"] }));
+    output = execFileSync("fly", [...args, "--json"], { encoding: "utf8", stdio: ["ignore", "pipe", "ignore"] });
+  } catch (error) {
+    return { flyFailed: error.status ?? null };
+  }
+  try {
+    return JSON.parse(output);
   } catch {
     return undefined;
   }

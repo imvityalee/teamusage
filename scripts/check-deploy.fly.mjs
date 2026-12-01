@@ -27,11 +27,17 @@ function checkKillTimeout({ setting, fail }) {
   if (entry && !(Number(entry.value) >= MIN_KILL_TIMEOUT)) fail(`${FLY}: ${entry.line} must be at least ${MIN_KILL_TIMEOUT}`);
 }
 
+/** Fails unless the service names the one process [processes] holds; no process, or more than one, is reported by checkCost. */
+function checkServiceProcess({ entries, expect }) {
+  const processes = entries.filter((e) => e.table === "processes");
+  if (processes.length === 1) expect("http_service", "processes", JSON.stringify([processes[0].key]));
+}
+
 export function checkFlySettings(c) {
   c.expect("env", "TEAMUSAGE_PUBLIC_URL", literal(c.required(HOSTED, hostedAddress(c.root), "HOSTED_SERVER_URL")));
   c.expect("env", "TEAMUSAGE_MODE", '"hosted"');
   c.expect("http_service", "internal_port", c.source(CONFIG, c.text(CONFIG), /integer\(env\.PORT, (\d+),/, "the server's default port"));
-  c.expect("http_service", "processes", '["app"]');
+  checkServiceProcess(c);
   c.expect("http_service", "auto_stop_machines", '"off"');
   c.expect("http_service", "min_machines_running", "1");
   c.expect("build", "build-target", '"hosted"');

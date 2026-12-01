@@ -6,8 +6,9 @@ to restore, and the rules never to break. A self-hosted server does not need any
 [SELF-HOSTING.md](SELF-HOSTING.md).
 
 The figures here come from a rehearsal on a throwaway Fly app, now destroyed, with one seeded team of 500 members and
-about 221,000 usage rows. A command marked "not yet run" was not run in the rehearsal and has not been run
-on the real app either. No secret value, account id, team code or token belongs in this file or in the repository.
+216,000 usage rows at the start (about 221,000 by the time of the measurements below). A command marked "not yet run"
+was not run in the rehearsal and has not been run on the real app either. No secret value, account id, team code
+or token belongs in this file or in the repository.
 
 ## What runs
 
@@ -34,7 +35,7 @@ a dedicated address.
 | `[env] TEAMUSAGE_TRUSTED_PROXIES` | `2` | how many proxies are in front; the rehearsal confirmed it (see "Failed attempts" below) |
 | `[processes] app` | `/app/packages/server/hosted/start.sh` | the hosted stage's command; the check holds the two equal |
 | `kill_signal`, `kill_timeout` | `SIGTERM`, `45` | see "A stop" below |
-| `[http_service]` | `internal_port = 8787`, `force_https = true`, `auto_stop_machines = "off"`, `auto_start_machines = true`, `min_machines_running = 1` | always on |
+| `[http_service]` | `processes = ["app"]`, `internal_port = 8787`, `force_https = true`, `auto_stop_machines = "off"`, `auto_start_machines = true`, `min_machines_running = 1` | always on |
 | `[http_service.concurrency]` | `type = "requests"`, `soft_limit = 50`, `hard_limit = 100` | the only bound on the pages and the demo |
 | `[[http_service.checks]]` | `GET /api/health` every 15 s, timeout 3 s, grace 30 s | routing only; it never restarts the machine |
 | `[[mounts]]` | `source = "teamusage_data"`, `destination = "/data"`, `snapshot_retention = 30` | Fly's own daily volume snapshots, kept 30 days |
@@ -47,8 +48,8 @@ server's defaults and set nowhere: `PORT` (8787), `TEAMUSAGE_HOST` (`0.0.0.0`), 
 
 ### The secrets
 
-Eight Fly secrets, set by name and never written anywhere else. `fly secrets list -a teamusage` shows names and
-digests only; it may be run anywhere.
+Eight Fly secrets, set by name and never written anywhere else. `fly secrets list -a teamusage` (not yet run) shows
+names and digests only; it may be run anywhere.
 
 | Name | What it is |
 |---|---|
@@ -67,9 +68,9 @@ Set each in your own terminal with the value on the clipboard, and clear the cli
 fly secrets set --stage -a teamusage NAME="$(pbpaste)"; pbcopy < /dev/null
 ```
 
-`--stage` means nothing restarts until the next deploy; without it the machine restarts at once. Keep the values in the password manager: the R2 token's
-two values and the OAuth client secret are shown once. The sealing key is the one to guard: if it is lost, codes
-can no longer be shown and each team replaces its code on its team page.
+`--stage` means nothing restarts until the next deploy; without it the machine restarts at once. Keep the values in
+the password manager: the R2 token's two values and the OAuth client secret are shown once. The sealing key is the
+one to guard: if it is lost, codes can no longer be shown and each team replaces its code on its team page.
 
 ### Failed attempts
 
@@ -88,10 +89,13 @@ scripts/fly-deploy.sh
 ```
 
 The script stops unless the working tree is clean, runs `node scripts/check-deploy.mjs` and
-`fly config validate -c fly.toml`, then deploys the app `fly.toml` names. It takes no arguments. It builds with your
+`fly config validate -c fly.toml`, then deploys the app `fly.toml` names: it passes `-c fly.toml` and `-a` with that
+app itself and drops `FLY_APP`, so the environment cannot point it at another app. It takes no arguments. It builds with your
 own Docker (`--local-only`): Fly's own builder failed in the rehearsal (a 403 from its registry, then a push that
 never finished), and building here also keeps Fly from creating a builder app. It passes `--ha=false` so Fly does not
-create a second machine. `check-deploy` fails if `OPERATIONS.md` holds any other deploy command.
+create a second machine. `check-deploy` fails if a line of `OPERATIONS.md` is a `fly deploy`, `flyctl deploy` or
+`fly scale count` command (alone on the line, after a `$ ` prompt, or after `;`, `&&`, `||` or `|`), or if a deploy line of
+the script lacks either flag.
 
 There is one machine and one volume, so for the length of a deploy nothing answers: in the rehearsal about 10
 seconds: three probes in a row, a few seconds apart, got no answer. Clients and agents that cannot reach the
@@ -114,10 +118,10 @@ Litestream's first snapshot line in `fly logs` before giving anyone the address.
 often than every 15 minutes while it cannot list the copy never reports `backup`: each start gives the check 15
 minutes. `fly status -a teamusage` shows the restarts.
 
-**Before the first passing check.** Whether Fly sends a request to a machine before its first passing health check was
-not measured directly. In the rehearsal's deploy the old machine got its stop signal at 08:08:52 UTC, the server
-listened at 08:09:00 and the check passed one second later; probes sent in between got no answer, and the log holds no visitor's request
-in that window.
+**Before the first passing check.** In the rehearsal's deploy the machine got its stop signal at 08:08:52 UTC, the
+server listened at 08:09:00 and the check passed one second later. Fly's proxy tried the machine before that first
+passing check and the connection was refused (the log says so at 08:08:53, 08:08:55 and four more times before
+08:09:00); it was the same machine, updated in place.
 
 **A fresh volume.** A new Fly volume is mounted for the image's user: the boot log says `Mounting /dev/vdc at /data w/
 uid: 10001, gid: 999 and chmod 0755`, and `/data` showed owner 10001 and mode 755, which is the user `teamusage` of
@@ -144,8 +148,9 @@ The hosted image is `docker build -f packages/server/Dockerfile --target hosted 
 
 Litestream copies every change of `/data/teamusage.sqlite` to the bucket, takes a snapshot every 24 hours
 (`snapshot.interval: 24h`) and keeps snapshots for 30 days (`retention: 720h`). Litestream itself deletes what is
-older: in the rehearsal, with a snapshot every 2 minutes and a retention of 6, the snapshots older than 6 minutes and
-the smaller files before the oldest snapshot kept were gone, so the copy settles at a size instead of growing. At
+older: in the rehearsal, with a snapshot every 2 minutes and a retention of 6, the last listing held no snapshot older
+than 8 minutes, though some small files from before its oldest snapshot were still there, so the copy settles at a size
+instead of growing. At
 30 days of an idle service the number of small objects was not measured; from the idle rate below it is of the order
 of ten thousand. The bucket also has a lifecycle rule that deletes objects older than 45 days: the net under
 Litestream's own deletion, which must never be what keeps the copy at 30 days. Fly's volume snapshots are a second,
@@ -159,8 +164,10 @@ The server watches the copy itself, and an outside monitor reads the answer. Eve
 time into the database; a minute later it lists the files in the copy (`litestream ltx`). The copy is
 fresh when the newest file is at most 30 minutes old.
 
-**What the copy costs in writes.** An idle service wrote about 17 new files in the 30 minutes between two listings,
-about 25,000 a month, against R2's free allowance of 1,000,000 writes (as Cloudflare states it; see their pricing page).
+**What the copy costs in writes.** An idle service wrote 15 new files in the 30 minutes between two listings (six
+of level 0, counted by transaction number, four of level 1, four of level 2 and one of level 3), about 21,600 a month, against R2's free allowance of 1,000,000 writes
+(as Cloudflare states it; see their pricing page). The listings of the ten-minute backup check are billed with the
+writes and add to that count.
 Uploads of 50 and of 1,000 records made no second full snapshot.
 
 ### `/api/status`
@@ -240,8 +247,7 @@ su -s /bin/sh teamusage -c "teamusage-admin teams"
 ```
 
 There `teams` exited 0, `remove-team <id>` without `--yes` exited 1 with "nothing was deleted", and the files in
-`/data` stayed owned by 10001:999.
-
+`/data` stayed owned by 10001:999. The commands, without the `su` around them:
 
 ```sh
 teamusage-admin teams                      # every team
@@ -277,7 +283,7 @@ The machine has 512 MB: `[[vm]] memory` in `fly.toml`. Change it there and deplo
 undone by the next deploy, and `check-deploy` fails until `scripts/fly-expected.mjs` agrees. Times are milliseconds,
 the team view and the member view are a request for 180 days, and each run added records to the database.
 
-| Run | Team view, median / slowest | Member view | Upload of 50 | Upload of 1,000 | Peak memory, server / Litestream | Available memory |
+| Run | Team view, median / slowest | Member view | Upload of 50 | Upload of 1,000 | Peak, server / Litestream | Available |
 |---|---|---|---|---|---|---|
 | 1 GB, first run | 153 / 246 | 4.7 | 4.0 | 31.6 | 104 / 84 MB | 680 of 988 MB |
 | 512 MB, third run | 178 / 241 | 24.8 | 4.4 | 49 | 115 / 83 MB | 305 of 472 MB (370 idle) |
@@ -304,31 +310,35 @@ Then the eight secrets above, then `scripts/fly-deploy.sh`, then `fly ips list -
 had no service has no public address, which is what happened in the rehearsal: allocate a shared IPv4 and an IPv6 with
 `fly ips allocate-v4 --shared -a teamusage` and `fly ips allocate-v6 -a teamusage`. No dedicated IPv4: it costs money.
 Then
-`fly certs add teamusage.dev -a teamusage`, which prints the records: at Cloudflare add only the
-`_acme-challenge` CNAME it names, "DNS only", and run `fly certs check teamusage.dev -a teamusage` until the
+`fly certs add teamusage.dev -a teamusage` (not yet run), which prints the records: at Cloudflare add only the
+`_acme-challenge` CNAME it names, "DNS only", and run `fly certs check teamusage.dev -a teamusage` (not yet run) until the
 certificate is issued. DNS for the apex goes last, as "DNS only" records (an orange cloud would add a proxy the
 server does not count). If something is wrong after that, delete the two apex records: clients say "could not
 reach the server" and send again later, and nothing is lost.
 
 ## What it costs
 
-Fly: one `shared-cpu-1x` machine with 512 MB, a 1 GB volume and a shared IPv4. Cloudflare R2: about 100 MB of copy and
-about 25,000 writes a month, against a free allowance of 10 GB and 1,000,000 writes. For Fly's own price see Fly's
+Fly: one `shared-cpu-1x` machine with 512 MB, a 1 GB volume and a shared IPv4. Cloudflare R2: the bucket keeps the daily
+snapshots of 30 days plus the small files; the rehearsal's snapshot was about 23 MB. The writes were about 21,600 a month
+when idle, and the ten-minute listing of the backup check is billed with them. The free allowance is 10 GB and 1,000,000
+writes. For Fly's own price see Fly's
 billing page; no price is written here, so none can go stale.
 
 Neither provider has a hard spending cap. Fly has no billing alert, and Cloudflare's budget alert is an e-mail only.
 So the spending is held by four guards instead:
 
 - **A, the check.** `node scripts/check-deploy.mjs` fails unless `fly.toml` has one machine of the size and memory
-  above, one mount, one process and no table that adds a machine or an address, and unless each volume command here
-  says `-s 1`. It runs in `pnpm test`.
+  above, one mount, one process, no setting of the machine or the mount beyond the ones in the table above, no table
+  that adds a machine or an address, and no line it cannot read, and unless each volume command here says `-s 1`. It
+  runs in `pnpm test`.
 - **B, one deploy command.** `scripts/fly-deploy.sh`, with `--ha=false` and `--local-only`; the check fails if this
-  file holds another deploy command or the script loses either flag.
+  file holds another deploy command (or `fly scale count`) or a deploy line of the script loses either flag.
 - **C, the inventory.** `node scripts/fly-inventory.mjs` reads the account and prints one line for every app, machine,
   volume or address that is not expected, and anything it cannot read. Run it after every deploy and once a month.
   It has not been run yet: it was written after the rehearsal app was destroyed, and the field names it reads are
-  those flyctl is expected to print. Its first run is the owner's, at the launch; a line "could not read ..." on that
-  run means a field name must be corrected, not that the account is wrong.
+  those flyctl is expected to print. Its first run is the owner's, at the launch. A line "fly failed with exit status ..." means the
+  `fly` call itself failed (not logged in, no network, a wrong token): look at that call by hand. A line "could not
+  read ..." means a field name must be corrected, not that the account is wrong.
 - **D, the lifecycle rule.** 45 days on the bucket, as above.
 
 The check cannot see a machine or an address someone adds by hand (`fly machine run`, `fly ips allocate-v4`): the

@@ -25,14 +25,22 @@ function read(root, file) {
   }
 }
 
+/** The table a TOML line opens (`{ name: "vm", array: true }` for `[[vm]]`, a trailing comment allowed), or undefined for another line. */
+function tomlHeader(line) {
+  const match = /^(\[\[)\s*([^[\]]+?)\s*\]\]\s*(#.*)?$/.exec(line) ?? /^(\[)\s*([^[\]]+?)\s*\]\s*(#.*)?$/.exec(line);
+  return match ? { name: match[2], array: match[1] === "[[" } : undefined;
+}
+
+/** The trimmed lines of a TOML text. */
+const tomlLines = (text) => text.split("\n").map((raw) => raw.trim());
+
 /** The `key = value` lines of a TOML text, each with its table (`http_service` for `[http_service]` and `[[http_service]]`). */
 export function tomlEntries(text) {
   const entries = [];
   let table = "";
-  for (const raw of text.split("\n")) {
-    const line = raw.trim();
-    const header = /^\[\[?([^\]]+)\]\]?$/.exec(line);
-    if (header) table = header[1].trim();
+  for (const line of tomlLines(text)) {
+    const header = tomlHeader(line);
+    if (header) table = header.name;
     const entry = /^([A-Za-z0-9_-]+)\s*=\s*(.+)$/.exec(line);
     if (entry) entries.push({ table, key: entry[1], value: entry[2].trim(), line });
   }
@@ -41,12 +49,12 @@ export function tomlEntries(text) {
 
 /** The headers of a TOML text in order: `{ name: "vm", array: true }` for `[[vm]]`. */
 export function tomlTables(text) {
-  const headers = [];
-  for (const raw of text.split("\n")) {
-    const header = /^(\[\[?)([^\]]+)\]\]?$/.exec(raw.trim());
-    if (header) headers.push({ name: header[2].trim(), array: header[1] === "[[" });
-  }
-  return headers;
+  return tomlLines(text).map(tomlHeader).filter(Boolean);
+}
+
+/** The lines that start with `[` and are not a header tomlHeader understands: a rule must not skip what it cannot read. */
+export function tomlUnreadable(text) {
+  return tomlLines(text).filter((line) => line.startsWith("[") && !tomlHeader(line));
 }
 
 /** The string or number that `entries` (of tomlEntries) give `key` in `table`, or undefined when there is none or it is neither. */
@@ -70,6 +78,7 @@ export function deployContext(root) {
   const text = (file) => read(root, file);
   const entries = tomlEntries(text(FLY));
   const tables = tomlTables(text(FLY));
+  for (const line of tomlUnreadable(text(FLY))) fail(`${FLY}: cannot read the line "${line}"`);
 
   /** `value`, read from `file`; when it is undefined, a failure naming `what` and the file. */
   const required = (file, value, what) => {

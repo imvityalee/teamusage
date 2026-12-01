@@ -89,3 +89,15 @@ test("every problem has its own line", () => {
   const lines = problems({ apps: [{ Name: "x" }], machines: [], volumes: [], ips: [{ Address: "198.51.100.7", Type: "v4" }] });
   assert.equal(lines.length, 5, lines.join("\n"));
 });
+
+test("a listing whose fly call failed says so, with the exit status", () =>
+  expectLine(problems({ volumes: { flyFailed: 3 } }), /^fly failed with exit status 3 when it listed the volumes$/));
+
+test("a fly call that was killed has no exit status to name", () =>
+  expectLine(problems({ volumes: { flyFailed: null } }), /^fly failed without an exit status when it listed the volumes$/));
+
+test("an address with neither type nor address is named by its place", () =>
+  expectLine(problems({ ips: [...FOUND.ips, {}] }), /^could not read the type of address #3$/));
+
+test("a dedicated IPv4 with no address is named by its place", () =>
+  expectLine(problems({ ips: [{ Type: "v4" }] }), /^dedicated IPv4 address #1; only a shared one is expected$/));

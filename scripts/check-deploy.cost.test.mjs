@@ -45,3 +45,36 @@ test("a second process, which Fly runs on a machine of its own", () =>
 
 test("a comment in fly.toml is not a table", () =>
   assert.deepEqual(flyWith(VM, `${VM}\n\n# a comment is not a table`), []));
+
+test("a header followed by a comment is still a header", () =>
+  assert.deepEqual(flyWith("[[vm]]", "[[vm]] # the machine"), []));
+
+test("a second [[vm]] whose header ends in a comment", () =>
+  expectFailure(flyWith(VM, `${VM}\n\n[[vm]] # second\n  size = "shared-cpu-1x"`), /fly\.toml: must hold exactly one \[\[vm\]\], found 2/));
+
+test("a second [[mounts]] whose header ends in a comment", () =>
+  expectFailure(flyWith(MOUNT, `${MOUNT}\n\n[[mounts]] # second\n  source = "other"`), /fly\.toml: must hold exactly one \[\[mounts\]\], found 2/));
+
+test("a [[services]] table whose header ends in a comment", () =>
+  expectFailure(
+    flyWith(VM, `${VM}\n\n[[services]] # extra\n  internal_port = 22`),
+    /fly\.toml: \[\[services\]\] is not a table this check allows/,
+  ));
+
+test("a line that starts with [ and is not a header the check understands", () =>
+  expectFailure(flyWith(VM, `${VM}\n\n[[vm]\n  size = "x"`), /fly\.toml: cannot read the line "\[\[vm\]"/));
+
+const COST_KEYS = [
+  ["vm", "cpus = 8", 'memory = "512mb"'],
+  ["vm", 'cpu_kind = "performance"', 'memory = "512mb"'],
+  ["vm", "memory_mb = 16384", 'memory = "512mb"'],
+  ["mounts", 'initial_size = "500gb"', 'destination = "/data"'],
+  ["mounts", 'auto_extend_size_limit = "500gb"', 'destination = "/data"'],
+];
+for (const [table, entry, after] of COST_KEYS) {
+  test(`a key of [[${table}]] that raises the bill: ${entry}`, () =>
+    expectFailure(
+      flyWith(after, `${after}\n  ${entry}`),
+      new RegExp(`fly\\.toml: ${entry.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")} is not a setting this check allows in \\[\\[${table}\\]\\]`),
+    ));
+}

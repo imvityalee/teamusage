@@ -13,11 +13,12 @@ after(() => temps.forEach((d) => rmSync(d, { recursive: true, force: true })));
 
 const STUB_FLY = `#!/bin/sh
 echo "$*" >> "$FLY_LOG"
+echo "FLY_APP=\${FLY_APP-unset}" >> "$FLY_LOG.env"
 if [ "$1 $2" = "config validate" ] && [ -n "\${FLY_VALIDATE_FAILS:-}" ]; then exit 1; fi
 `;
 
 /** A committed repository holding the deploy script, a stand-in check (exit status `checkStatus`) and a stub `fly`. */
-function fixture(checkStatus = 0) {
+function fixture(checkStatus = 0, { git: useGit = true } = {}) {
   const root = mkdtempSync(path.join(os.tmpdir(), "fly-deploy-"));
   temps.push(root);
   mkdirSync(path.join(root, "scripts"));
@@ -31,9 +32,11 @@ function fixture(checkStatus = 0) {
   writeFileSync(path.join(bin, "fly"), STUB_FLY);
   chmodSync(path.join(bin, "fly"), 0o755);
   const git = (...args) => execFileSync("git", ["-c", "user.name=t", "-c", "user.email=t@example.com", ...args], { cwd: root, stdio: "pipe" });
-  git("init", "-q");
-  git("add", "-A");
-  git("commit", "-q", "-m", "fixture");
+  if (useGit) {
+    git("init", "-q");
+    git("add", "-A");
+    git("commit", "-q", "-m", "fixture");
+  }
   return { root, bin, log: path.join(side, "fly.log") };
 }
 
@@ -51,7 +54,7 @@ function run(f, { args = [], cwd = f.root, env = {} } = {}) {
 test("a clean tree passes the check, validates fly.toml and deploys with both flags", () => {
   const result = run(fixture());
   assert.equal(result.status, 0, result.stderr);
-  assert.deepEqual(result.calls, ["config validate -c fly.toml", "deploy --ha=false --local-only"]);
+  assert.deepEqual(result.calls, ["config validate -c fly.toml", "deploy -c fly.toml -a teamusage --ha=false --local-only"]);
 });
 
 test("a tree with an uncommitted change never reaches fly", () => {
@@ -94,5 +97,30 @@ test("it finds the repository root itself when started from another directory", 
   const f = fixture();
   const result = run(f, { cwd: os.tmpdir() });
   assert.equal(result.status, 0, result.stderr);
-  assert.deepEqual(result.calls, ["config validate -c fly.toml", "deploy --ha=false --local-only"]);
+  assert.deepEqual(result.calls, ["config validate -c fly.toml", "deploy -c fly.toml -a teamusage --ha=false --local-only"]);
+});
+
+test("fly.toml's app is deployed even when FLY_APP names another", () => {
+  const f = fixture();
+  const result = run(f, { env: { FLY_APP: "another-app" } });
+  assert.equal(result.status, 0, result.stderr);
+  assert.deepEqual(result.calls, ["config validate -c fly.toml", "deploy -c fly.toml -a teamusage --ha=false --local-only"]);
+  assert.deepEqual(readFileSync(`${f.log}.env`, "utf8").trim().split("\n"), ["FLY_APP=unset", "FLY_APP=unset"]);
+});
+
+test("a fly.toml that names no app never reaches fly", () => {
+  const f = fixture();
+  writeFileSync(path.join(f.root, "fly.toml"), "primary_region = \"fra\"\n");
+  execFileSync("git", ["-c", "user.name=t", "-c", "user.email=t@example.com", "commit", "-q", "-am", "no app"], { cwd: f.root });
+  const result = run(f);
+  assert.notEqual(result.status, 0);
+  assert.match(result.stderr, /fly-deploy: fly\.toml names no app/);
+  assert.deepEqual(result.calls, []);
+});
+
+test("a directory where git fails is not taken for a clean tree", () => {
+  const result = run(fixture(0, { git: false }));
+  assert.notEqual(result.status, 0);
+  assert.match(result.stderr, /fly-deploy: git could not read the working tree/);
+  assert.deepEqual(result.calls, []);
 });

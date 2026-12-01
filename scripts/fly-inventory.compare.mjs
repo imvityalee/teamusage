@@ -1,5 +1,6 @@
 // The comparison of fly-inventory.mjs, a pure function of what is expected and of the JSON `fly <command> --json`
-// printed. A field it needs and does not find is a line of its own ("could not read ..."), never a pass.
+// printed. A field it needs and does not find is a line of its own ("could not read ..."), and so is a `fly` call that
+// failed (`{ flyFailed: <exit status> }` in place of its list), never a pass.
 // The field names are the ones flyctl is expected to print and have not been checked against a live account:
 //   apps      [{ Name }]
 //   machines  [{ id, config: { guest: { cpu_kind, cpus, memory_mb } } }]
@@ -13,11 +14,16 @@ const sizeLabel = ({ cpuKind, cpus, memoryMb }) => `${cpuKind}-cpu-${cpus}x with
 /** How an item of a list is named in a line: by its id, or by its place in the list. */
 const named = (noun, id, index) => `${noun} ${id ?? `#${index + 1}`}`;
 
+/** The line for a `fly` call that failed: its exit status, or none when it was killed or could not start. */
+const flyFailedLine = (status, many) =>
+  `fly failed ${status === null ? "without an exit status" : `with exit status ${status}`} when it listed the ${many}`;
+
 /**
  * The lines for a list: when `count` is given, one if the list does not hold exactly that many; then those of `each`
  * for every item. The first two items name what the list holds, in the singular and in the plural.
  */
 function listProblems(list, [one, many], count, each) {
+  if (list !== null && typeof list === "object" && "flyFailed" in list) return [flyFailedLine(list.flyFailed, many)];
   if (!Array.isArray(list)) return [`could not read the list of ${many}`];
   const lines = count !== undefined && list.length !== count ? [`expected ${count} ${count === 1 ? one : many}, found ${list.length}`] : [];
   return [...lines, ...list.flatMap(each)];
@@ -52,9 +58,10 @@ function volumeProblems(expected, volumes) {
 }
 
 function addressProblems(ips) {
-  return listProblems(ips, ["address", "addresses"], undefined, (ip) => {
-    if (ip?.Type === "v4") return [`dedicated IPv4 address ${ip.Address}; only a shared one is expected`];
-    return EXPECTED_ADDRESS_TYPES.includes(ip?.Type) ? [] : [`could not read the type of address ${ip?.Address}`];
+  return listProblems(ips, ["address", "addresses"], undefined, (ip, index) => {
+    const where = ip?.Address ?? `#${index + 1}`;
+    if (ip?.Type === "v4") return [`dedicated IPv4 address ${where}; only a shared one is expected`];
+    return EXPECTED_ADDRESS_TYPES.includes(ip?.Type) ? [] : [`could not read the type of address ${where}`];
   });
 }
 

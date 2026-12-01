@@ -9,6 +9,9 @@ import { VM_MEMORY, VM_SIZE } from "./fly-expected.mjs";
 /** The tables fly.toml may hold; any other may add a machine or an address. */
 const ALLOWED_TABLES = ["build", "env", "processes", "http_service", "http_service.concurrency", "http_service.checks", "mounts", "vm", "restart"];
 
+/** The keys each of these tables may hold; any other can raise the bill (more CPUs, a larger or self-growing volume). */
+const ALLOWED_KEYS = { vm: ["size", "memory"], mounts: ["source", "destination", "snapshot_retention"] };
+
 /** Fails unless fly.toml holds exactly one table (or array element) named `name`. */
 function checkOne({ tables, fail }, name) {
   const count = tables.filter((t) => t.name === name).length;
@@ -30,11 +33,21 @@ function checkOneProcess({ entries, fail }) {
   if (count !== 1) fail(`${FLY}: [processes] must hold exactly one process, found ${count}`);
 }
 
+/** Fails for each key of [[vm]] and [[mounts]] that is not one of ALLOWED_KEYS. */
+function checkKeys({ entries, fail }) {
+  for (const { table, line, key } of entries) {
+    if (table in ALLOWED_KEYS && !ALLOWED_KEYS[table].includes(key)) {
+      fail(`${FLY}: ${line} is not a setting this check allows in [[${table}]]; it may raise the bill`);
+    }
+  }
+}
+
 export function checkCost(c) {
   checkOne(c, "vm");
   checkOne(c, "mounts");
   checkNoOtherTable(c);
   checkOneProcess(c);
+  checkKeys(c);
   c.expect("vm", "size", literal(VM_SIZE));
   c.expect("vm", "memory", literal(VM_MEMORY));
 }

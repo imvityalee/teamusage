@@ -97,11 +97,11 @@ test("a volume of another size prints its line and exits 1", () => {
   assert.equal(result.stdout, "fly-inventory: volume v1 is 3 GB; it must be 1 GB\n");
 });
 
-test("a command that fails is a line of its own, never a pass", () => {
+test("a command that fails is a line of its own, with its exit status, never a pass", () => {
   const { "machines list -a teamusage --json": _omitted, ...rest } = GOOD;
   const result = run(fixture(rest));
   assert.equal(result.status, 1);
-  assert.equal(result.stdout, "fly-inventory: could not read the list of machines\n");
+  assert.equal(result.stdout, "fly-inventory: fly failed with exit status 1 when it listed the machines\n");
 });
 
 test("an answer that is not JSON is a line of its own, never a pass", () => {

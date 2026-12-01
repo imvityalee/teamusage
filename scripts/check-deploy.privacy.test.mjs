@@ -96,3 +96,15 @@ test("a Russian text that names another city", () =>
     checkWith(PRIVACY_RU, "Fly.io: Франкфурт,", "Fly.io: Амстердам,"),
     /packages\/server\/web\/src\/legal\/privacy\.ru\.ts: Амстердам must be Франкфурт, as the English text says/,
   ));
+
+test("a volume command that names the app with --app is held to the same flags", () =>
+  expectFailure(
+    checkCopy(OPERATIONS, (s) => replaced(s, VOLUME_COMMAND, `${VOLUME_COMMAND}\nfly volumes create teamusage_data --app teamusage -r fra -s 3 --snapshot-retention 30 -y`)),
+    /OPERATIONS\.md: fly volumes create teamusage_data --app teamusage -r fra -s 3 --snapshot-retention 30 -y must carry -s 1/,
+  ));
+
+test("a volume command that names no app", () =>
+  expectFailure(
+    checkCopy(OPERATIONS, (s) => replaced(s, VOLUME_COMMAND, `${VOLUME_COMMAND}\nfly volumes create teamusage_data -r fra -s 3 -y`)),
+    /OPERATIONS\.md: fly volumes create teamusage_data -r fra -s 3 -y must name the app with -a teamusage/,
+  ));

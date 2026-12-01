@@ -49,3 +49,9 @@ test("a build without the hosted target", () =>
 
 test("a restart policy that gives up", () =>
   expectFailure(flyWith('policy = "always"', 'policy = "on-failure"'), /fly\.toml: policy = "on-failure" must be "always"/));
+
+test("the service names the process [processes] holds, whatever its key", () =>
+  expectFailure(
+    flyWith('app = "/app/packages/server/hosted/start.sh"', 'web = "/app/packages/server/hosted/start.sh"'),
+    /fly\.toml: processes = \["app"\] must be \["web"\]/,
+  ));

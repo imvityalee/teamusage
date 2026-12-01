@@ -42,3 +42,18 @@ test("a deploy script that builds on Fly's builder", () =>
 
 test("a deploy script without a fly deploy line", () =>
   expectFailure(checkWith(SCRIPT, /^fly deploy.*$/m, "true"), /scripts\/fly-deploy\.sh: must hold a fly deploy line/));
+
+test("OPERATIONS.md with a flyctl deploy command line", () =>
+  expectFailure(withLine("flyctl deploy"), /OPERATIONS\.md: "flyctl deploy" is a deploy command/));
+
+test("OPERATIONS.md with a deploy command after a shell prompt", () =>
+  expectFailure(withLine("$ fly deploy -a teamusage"), /OPERATIONS\.md: "\$ fly deploy -a teamusage" is a deploy command/));
+
+test("OPERATIONS.md with fly scale count, which adds a machine", () =>
+  expectFailure(withLine("fly scale count 2 -a teamusage"), /OPERATIONS\.md: "fly scale count 2 -a teamusage" adds machines; the one machine comes from fly\.toml/));
+
+test("a second deploy line in the script without the flags", () =>
+  expectFailure(
+    checkCopy(SCRIPT, (s) => `${s}flyctl deploy -a teamusage\n`),
+    /scripts\/fly-deploy\.sh: its fly deploy line must carry --ha=false, which keeps Fly from creating a second machine/,
+  ));

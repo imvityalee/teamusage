@@ -49,16 +49,20 @@ function checkRetention(c, english) {
   return days;
 }
 
+/** The app a command names with `-a`, `--app` or `--app=`, or undefined when it names none. */
+const appOf = (command) => /(?:^|\s)(?:-a|--app)(?:\s+|=)(\S+)/.exec(command)?.[1];
+
 /**
- * Fails unless OPERATIONS.md holds a `fly volumes create` for fly.toml's app and each one carries the region's code, the
- * days and the volume's size: a volume made by hand takes these from its flags, not from fly.toml. A command for
- * another app is not held. An undefined `days` or `region` was reported.
+ * Fails unless OPERATIONS.md holds a `fly volumes create` for fly.toml's app, each one carries the region's code, the
+ * days and the volume's size (a volume made by hand takes these from its flags, not from fly.toml), and each names its
+ * app. A command for another app is not held. An undefined `days` or `region` was reported.
  */
 function checkVolumeCommands({ text, source, fail }, days, region) {
   const app = source(FLY, text(FLY), /^app = "([^"]+)"$/m, "the app's name");
   if (app === undefined) return;
-  const ofApp = (line) => line.startsWith("fly volumes create ") && ` ${line} `.includes(` -a ${app} `);
-  const commands = text(OPERATIONS).split("\n").filter(ofApp);
+  const creates = text(OPERATIONS).split("\n").filter((line) => line.startsWith("fly volumes create "));
+  for (const command of creates.filter((c) => appOf(c) === undefined)) fail(`${OPERATIONS}: ${command} must name the app with -a ${app}`);
+  const commands = creates.filter((c) => appOf(c) === app);
   if (commands.length === 0) return fail(`${OPERATIONS}: must hold a fly volumes create -a ${app} command`);
   const flags = [days && `--snapshot-retention ${days}`, region && `-r ${region}`, `-s ${VOLUME_GB}`].filter(Boolean);
   for (const command of commands) {
