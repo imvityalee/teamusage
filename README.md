@@ -11,11 +11,11 @@ counted; cloud sessions cannot (see [What is counted and what is not](#what-is-c
 
 ## Use it at teamusage.dev
 
-Open [teamusage.dev](https://teamusage.dev), sign in with GitHub and create a team. The team page gives you an invite
-message and the team's code. Send the message to your people and the code separately and privately.
-Each member connects from their coding agent (see [Invite your team](#invite-your-team)). The hosted
-service is free while it is in beta. Where the data is kept and for how long is on
-[the privacy page](https://teamusage.dev/privacy).
+Open [teamusage.dev](https://teamusage.dev), sign in with GitHub and create a team. During the beta new teams are
+added by approval: if you are not yet on the list, the page tells you so and offers an e-mail to the owner. The team
+page gives you an invite message and the team's code; send them to your people separately and privately. Each member
+connects from their coding agent (see [Invite your team](#invite-your-team)). The hosted service is free while it is
+in beta. Where the data is kept and for how long is on [the privacy page](https://teamusage.dev/privacy).
 
 ## Or run your own server
 

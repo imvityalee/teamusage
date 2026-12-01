@@ -4,12 +4,14 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { expectFailure, flyWith } from "./check-deploy.fixture.mjs";
 
-// The eight Fly secrets of the hosted service (OPERATIONS.md, "The secrets").
+// The ten Fly secrets of the hosted service (OPERATIONS.md, "The secrets").
 const SECRET_NAMES = [
   "TEAMUSAGE_GITHUB_CLIENT_ID",
   "TEAMUSAGE_GITHUB_CLIENT_SECRET",
   "TEAMUSAGE_CODE_KEY",
   "TEAMUSAGE_OPERATOR_GITHUB_IDS",
+  "TEAMUSAGE_TEAM_CREATOR_GITHUB_IDS",
+  "TEAMUSAGE_BETA_CONTACT",
   "TEAMUSAGE_BACKUP_BUCKET",
   "TEAMUSAGE_BACKUP_ENDPOINT",
   "TEAMUSAGE_BACKUP_ACCESS_KEY_ID",

@@ -1,8 +1,8 @@
 # Running the hosted service
 
 This is for whoever runs teamusage as a public service on Fly.io, possibly without the laptop it was set up from.
-It reads top to bottom: what the service is made of, how to deploy, how the copy outside the machine works, how
-to restore, and the rules never to break. A self-hosted server does not need any of it: see
+It reads top to bottom: what the service is made of, how to approve a person, deploy, keep the copy outside the
+machine, restore, and the rules never to break. A self-hosted server does not need any of it: see
 [SELF-HOSTING.md](SELF-HOSTING.md).
 
 The figures here come from a rehearsal on a throwaway Fly app, now destroyed, with one seeded team of 500 members and
@@ -48,7 +48,7 @@ server's defaults and set nowhere: `PORT` (8787), `TEAMUSAGE_HOST` (`0.0.0.0`), 
 
 ### The secrets
 
-Eight Fly secrets, set by name and never written anywhere else. `fly secrets list -a teamusage` (not yet run) shows
+Ten Fly secrets, set by name and never written anywhere else. `fly secrets list -a teamusage` (not yet run) shows
 names and digests only; it may be run anywhere.
 
 | Name | What it is |
@@ -57,6 +57,8 @@ names and digests only; it may be run anywhere.
 | `TEAMUSAGE_GITHUB_CLIENT_SECRET` | that app's client secret |
 | `TEAMUSAGE_CODE_KEY` | the key that seals team codes: 32 random bytes in base64, new for production |
 | `TEAMUSAGE_OPERATOR_GITHUB_IDS` | the numeric GitHub id of the owner; it opens `/operator` (it is public) |
+| `TEAMUSAGE_TEAM_CREATOR_GITHUB_IDS` | who may create a team besides the owner: numeric GitHub ids separated by commas (at most 500), or `*` for every account; unset or empty means the owner only (see "Approve a person") |
+| `TEAMUSAGE_BETA_CONTACT` | the owner's e-mail address, shown to a signed-in person who may not create a team, as the button that asks for approval; unset means no button |
 | `TEAMUSAGE_BACKUP_BUCKET` | the name of the R2 bucket |
 | `TEAMUSAGE_BACKUP_ENDPOINT` | the bucket's S3 address, `https://<account id>.eu.r2.cloudflarestorage.com`, without the bucket name |
 | `TEAMUSAGE_BACKUP_ACCESS_KEY_ID` | the access key id of the R2 token (read and write, limited to the bucket) |
@@ -79,6 +81,33 @@ Fly stand in front. In the rehearsal ten wrong team codes in a row got 403 and t
 `X-Forwarded-For` header or a forged `Fly-Client-IP` header did not help: the next attempt still got 429. So one
 visitor cannot pass the limit by inventing an address. If Fly ever changes how many proxies it puts in front, repeat
 that test before trusting the limit.
+
+## Approve a person
+
+During the beta a new team is created only by an operator or by a person on the list in
+`TEAMUSAGE_TEAM_CREATOR_GITHUB_IDS`. Anyone else who signs in is told that teams are added by approval, and a button
+opens an e-mail to `TEAMUSAGE_BETA_CONTACT`. To approve someone:
+
+1. Read the numeric GitHub id in their e-mail, for example `7654321`. It is not the login.
+2. Add it to the list in the password manager. The list is one value, so set the whole of it again, in your own
+   terminal with the new value on the clipboard (the same command as in "The secrets", without `--stage`):
+
+   ```sh
+   fly secrets set -a teamusage TEAMUSAGE_TEAM_CREATOR_GITHUB_IDS="$(pbpaste)"; pbcopy < /dev/null
+   ```
+
+   The value looks like `1234567,7654321`; a space at either end stops the server. The machine restarts at once and
+   nothing answers for about 10 seconds.
+3. `fly logs -a teamusage`: the start line `team creation: 2 listed GitHub ids and the operators` counts one more than
+   before. It never shows the ids.
+4. Tell the person. They reload teamusage.dev and can create a team.
+
+To remove a person, set the list again without their id. Their team stays; only creating a new one is closed to
+them. To empty the list, run `fly secrets unset -a teamusage TEAMUSAGE_TEAM_CREATOR_GITHUB_IDS`.
+
+To open creation to everyone, set the value to `*`; the start line then says `team creation: every GitHub account`.
+Neither Fly nor Cloudflare has a hard spending cap (see "What it costs"), and teams made by strangers are the one way
+the service grows without your word. Open it only for a short time, and set the list back afterwards.
 
 ## Deploy
 
@@ -103,8 +132,8 @@ server try again later; nothing is lost. Every restart, a deploy or a scale or a
 `/tmp` on the machine; the volume stays. After a deploy:
 
 1. `fly status -a teamusage`: one machine, started.
-2. `fly logs -a teamusage`: the start lines say hosted mode, `operator page: ... (1 set)` and `backup check: on`,
-   then Litestream's first snapshot, and no error.
+2. `fly logs -a teamusage`: the start lines say hosted mode, `operator page: ... (1 set)`, `team creation: ...` and
+   `backup check: on`, then Litestream's first snapshot, and no error.
 3. `https://teamusage.fly.dev/api/health` answers 200.
 4. After fifteen minutes `https://teamusage.fly.dev/api/status` answers 200.
 5. `node scripts/fly-inventory.mjs`: one app, one machine, one volume of 1 GB and no dedicated IPv4 (see "What it
@@ -312,7 +341,7 @@ fly apps create teamusage
 fly volumes create teamusage_data -a teamusage -r fra -s 1 --snapshot-retention 30 -y
 ```
 
-Then the eight secrets above, then `scripts/fly-deploy.sh`, then `fly ips list -a teamusage`. An app whose first deploy
+Then the ten secrets above, then `scripts/fly-deploy.sh`, then `fly ips list -a teamusage`. An app whose first deploy
 had no service has no public address, which is what happened in the rehearsal: allocate a shared IPv4 and an IPv6 with
 `fly ips allocate-v4 --shared -a teamusage` and `fly ips allocate-v6 -a teamusage`. No dedicated IPv4: it costs money.
 Then
