@@ -63,6 +63,8 @@
 
 .start { text-align: center; }
 .start .cta { margin-top: 22px; }
+/* The two notes under the button read as one group. */
+.start .note + .note { margin-top: 4px; }
 
 .landing-foot { display: flex; flex-wrap: wrap; gap: 8px 22px; align-items: center; justify-content: space-between; padding-top: 72px; }
 

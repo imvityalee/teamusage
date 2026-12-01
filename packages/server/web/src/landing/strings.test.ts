@@ -26,3 +26,10 @@ test("the table holds no key the page does not use (the title key names the <tit
 test("the <title> of the HTML is the English title", () => {
   expect(/<title>([^<]*)<\/title>/.exec(landingHtml)?.[1]).toBe(strings.en.title);
 });
+
+test("the start block says new teams are added by approval, above the note about the price", () => {
+  const block = /<section class="block start">([\s\S]*?)<\/section>/.exec(landingHtml)?.[1] ?? "";
+  expect([...block.matchAll(/class="note" data-i18n="(\w+)"/g)].map((m) => m[1])).toEqual(["startApproval", "startNote"]);
+  expect(strings.en.startApproval).toBe("New teams are added by approval during the beta.");
+  expect(strings.ru.startApproval).toBe("Пока идёт бета, новые команды мы добавляем после одобрения.");
+});
