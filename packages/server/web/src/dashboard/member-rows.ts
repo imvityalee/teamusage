@@ -6,7 +6,7 @@ import { full, initials, usd } from "../format.js";
 import { t, type Lang } from "../i18n.js";
 import { isMemberId, memberHref } from "../route.js";
 import { isStale } from "../site/sync-age.js";
-import { agentMixOf, byAccountPlanOf, lastSync, pct, sumOf } from "./member-facts.js";
+import { agentMixOf, byAccountPlanOf, lastSync, pct, pctText, sumOf } from "./member-facts.js";
 
 /** The rows of the members table: who, tokens, cost, the agent mix, the accounts and the last sync. Every value is drawn as text. */
 
@@ -24,7 +24,7 @@ function accountsCell(doc: Document, lang: Lang, m: Stats["members"][number]): H
   const total = sumOf(parts);
   const lines = parts
     .slice(0, ACCOUNT_LINES)
-    .map(([key, plan, n]) => h(doc, "li", {}, h(doc, "span", { class: "acct-name" }, accountPlanName(key, plan, lang)), " ", h(doc, "span", { class: "acct-share" }, `${pct(n, total)}%`)));
+    .map(([key, plan, n]) => h(doc, "li", {}, h(doc, "span", { class: "acct-name" }, accountPlanName(key, plan, lang)), " ", h(doc, "span", { class: "acct-share" }, pctText(n, total))));
   if (parts.length > ACCOUNT_LINES) lines.push(h(doc, "li", { class: "acct-more" }, `+${parts.length - ACCOUNT_LINES}`));
   cell.append(h(doc, "ul", { class: "accts" }, ...lines));
   return cell;
@@ -36,12 +36,11 @@ function mixOrder(mix: Map<string, number>): [string, number][] {
 }
 
 /**
- * The agent-mix bar: its length is the member's share of the top member's tokens, its segments the member's
- * tokens by agent in agent colours.
+ * The agent-mix bar: always full width, its segments the member's own tokens by agent in agent colours. The tokens
+ * column compares members; a bar scaled to the top member left everyone else a sliver whose colours could not be seen.
  */
-function mixBar(doc: Document, lang: Lang, m: Stats["members"][number], top: number, teamTokens: number, filtered: boolean): HTMLElement {
+function mixBar(doc: Document, lang: Lang, m: Stats["members"][number], teamTokens: number, filtered: boolean): HTMLElement {
   const bar = h(doc, "div", { class: "mix-bar" });
-  bar.style.width = `${top > 0 ? Number(((m.tokens / top) * 100).toFixed(1)) : 0}%`;
   const share = pct(m.tokens, teamTokens);
   const parts = mixOrder(agentMixOf(m));
   const total = parts.reduce((s, [, n]) => s + n, 0);
@@ -56,13 +55,11 @@ function mixBar(doc: Document, lang: Lang, m: Stats["members"][number], top: num
   const label =
     parts.length === 0
       ? t(lang, filtered ? "shareLabelFiltered" : "shareLabel", { share })
-      : t(lang, filtered ? "mixLabelFiltered" : "mixLabel", { share, parts: parts.map(([agent, n]) => `${agentName(agent)} ${pct(n, total)}%`).join(", ") });
+      : t(lang, filtered ? "mixLabelFiltered" : "mixLabel", { share, parts: parts.map(([agent, n]) => `${agentName(agent)} ${pctText(n, total)}`).join(", ") });
   return h(doc, "div", { class: "mix", role: "img", "aria-label": label }, bar);
 }
 
 export function memberRows(doc: Document, stats: Stats, lang: Lang, today: string, shown: Stats["members"], filtered: boolean): HTMLElement[] {
-  // Bars scale to the top member of the whole team, so they do not jump while searching, sorting or paging.
-  const top = stats.members.reduce((most, m) => Math.max(most, m.tokens), 0);
   return shown.map((m) => {
     // The href comes from the numeric id alone; a name or any other string never reaches it.
     const name = isMemberId(m.id) ? h(doc, "a", { href: memberHref(m.id) }, m.name) : h(doc, "b", {}, m.name);
@@ -86,7 +83,7 @@ export function memberRows(doc: Document, stats: Stats, lang: Lang, today: strin
       ),
       h(doc, "td", {}, full(m.tokens)),
       h(doc, "td", {}, usd(m.costUsd)),
-      h(doc, "td", { class: "l" }, mixBar(doc, lang, m, top, stats.totals.tokens, filtered)),
+      h(doc, "td", { class: "l" }, mixBar(doc, lang, m, stats.totals.tokens, filtered)),
       accountsCell(doc, lang, m),
       h(doc, "td", stale ? { class: "stale" } : {}, sync.text),
       h(doc, "td", { class: "chev-cell", "aria-hidden": "true" }, icon(doc, "right")),

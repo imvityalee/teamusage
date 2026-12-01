@@ -6,6 +6,12 @@ import { daysSince, STALE_DAYS } from "../site/sync-age.js";
 /** What the dashboard reads from a member's numbers: shares, sync age and the checked breakdowns by agent and by account. */
 
 export const pct = (part: number, whole: number): number => (whole > 0 ? Math.round((part / whole) * 100) : 0);
+
+/** A share as text with its sign: "<1%" for a share above zero that rounds to 0, so a used account never reads "0%". */
+export const pctText = (part: number, whole: number): string => {
+  const n = pct(part, whole);
+  return n === 0 && part > 0 && whole > 0 ? "<1%" : `${n}%`;
+};
 export { STALE_DAYS };
 
 /** The text of a last-sync cell and the days behind it; a member who never synced reads "Not syncing", with `days` null. */

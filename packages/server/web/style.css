@@ -142,7 +142,11 @@ td.stale { color: var(--stale); }
 /* Accounts: text only, no colour. A long org name wraps inside the cell instead of widening the table. */
 td.accts-cell { white-space: normal; min-width: 8em; max-width: 16em; }
 .accts { list-style: none; margin: 0; padding: 0; font-size: 13px; }
-.accts li { overflow-wrap: anywhere; }
+/* The name wraps in its own column, between words only (its longest word sets the cell's narrowest width); the share
+   stays on the name's first line, at the right, whatever the name's length. */
+.accts li { display: flex; align-items: baseline; gap: 8px; }
+.accts .acct-name { flex: 1 1 auto; overflow-wrap: break-word; }
+.accts .acct-share { flex: none; white-space: nowrap; }
 .acct-share, .acct-more { color: var(--muted); font-variant-numeric: tabular-nums; }
 
 /* Member page */

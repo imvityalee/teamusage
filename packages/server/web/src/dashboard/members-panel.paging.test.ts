@@ -208,12 +208,6 @@ describe("sorting covers everyone", () => {
     expect(m.names().every((n) => n?.toLowerCase().includes("jo "))).toBe(true);
   });
 
-  test("the bars scale to the team's largest member, whatever the page shows", () => {
-    const m = mount();
-    m.sortBy("tokens"); // ascending: the page holds the smallest members
-    const bar = m.host.querySelector("#members tbody tr .mix-bar") as HTMLElement;
-    expect(bar.style.width).toBe(`${Number(((10 / 20_000) * 100).toFixed(1))}%`);
-  });
 
   test("a member who never synced is last on a sort by last sync, on the last page", () => {
     const m = mount(team(30));

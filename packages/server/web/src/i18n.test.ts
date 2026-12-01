@@ -173,8 +173,8 @@ describe("more design strings", () => {
     expect(t("ru", "syncedToday")).toBe("Отправлено сегодня");
     expect(t("ru", "neverSynced")).toBe("Отправок ещё не было");
     expect(t("ru", "notCounted")).toBe("Расход на этом устройстве с тех пор ещё не учтён");
-    expect(t("en", "mixNote")).toBe("The bar's length compares each member with the most active member; its colours show which agents they used.");
-    expect(t("ru", "mixNote")).toBe("Длина полосы сравнивает участника с самым активным; цвета показывают, какими агентами он пользовался.");
+    expect(t("en", "mixNote")).toBe("The bar's colours show which agents each member used.");
+    expect(t("ru", "mixNote")).toBe("Цвета полосы показывают, какими агентами пользовался участник.");
     expect(t("en", "otherAgents")).toBe("Other agents");
     expect(t("ru", "otherAgents")).toBe("Другие агенты");
   });

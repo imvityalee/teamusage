@@ -4,7 +4,7 @@ import { agentIcon, agentName, OTHER_SERIES, SERIES, otherAgentsIcon } from "./a
 import { dailyAgentTotals, buckets, drawChart, presentSeries, WEEKLY_AFTER_DAYS } from "./chart.js";
 import { counted, h, icon, type Child } from "./dom.js";
 import { membersPanel, newTable, type MembersTable } from "./dashboard/members-panel.js";
-import { byAccountPlanOf, lastSync, pct, STALE_DAYS, sumOf } from "./dashboard/member-facts.js";
+import { byAccountPlanOf, lastSync, pct, pctText, STALE_DAYS, sumOf } from "./dashboard/member-facts.js";
 import { isActive, NO_FILTERS, type Filters } from "./filters.js";
 import { compact, daysSince, full, initials, longDate, shortDate, usd } from "./format.js";
 import { count, locale, messages, t, type Lang, type MessageKey } from "./i18n.js";
@@ -202,7 +202,7 @@ function accountsPanel(doc: Document, stats: Stats, id: number, lang: Lang): HTM
       {},
       h(doc, "span", { class: "acct-name" }, accountPlanName(key, plan, lang)),
       h(doc, "span", { class: "acct-tokens" }, full(n)),
-      h(doc, "span", { class: "acct-share" }, `${pct(n, total)}%`),
+      h(doc, "span", { class: "acct-share" }, pctText(n, total)),
     ),
   );
   return panel(doc, [t(lang, "byAccount")], "accounts-heading", h(doc, "ul", { id: "accounts", class: "accounts" }, ...items));

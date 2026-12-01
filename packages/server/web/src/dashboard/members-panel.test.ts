@@ -1,6 +1,7 @@
 import type { Stats } from "@teamusage/shared";
 import { describe, expect, test } from "vitest";
 import { renderStats } from "../render.js";
+import { pctText } from "./member-facts.js";
 import { applyMemberSearch } from "./members-panel.js";
 import { CODEX_ONLY, HOSTILE, TODAY, cells, codexOnly, newDocument, render, rows, tags, who } from "../render.fixture.js";
 import { statsFixture } from "../test-fixtures.js";
@@ -30,7 +31,7 @@ describe("members table", () => {
     expect(never("ru")).toBe("Нет отправок");
   });
 
-  test("the agent mix: length is the share of the top member, segments are agents in fixed colours", () => {
+  test("the agent mix: every bar is full width, its segments are the member's agents in fixed colours", () => {
     const r = rows(render(), "members");
     const bars = r.map((row) => row.querySelector(".mix") as HTMLElement);
     expect(bars.map((b) => b.getAttribute("role"))).toEqual(["img", "img", "img"]);
@@ -39,13 +40,13 @@ describe("members table", () => {
       "34% of the team's tokens: Claude Code 98%, Codex 2%",
       "0% of the team's tokens",
     ]);
-    expect(bars.map((b) => (b.querySelector(".mix-bar") as HTMLElement).style.width)).toEqual(["100%", "51.2%", "0%"]);
+    expect(bars.map((b) => (b.querySelector(".mix-bar") as HTMLElement).style.width)).toEqual(["", "", ""]);
     expect([...(bars[0] as Element).querySelectorAll(".mix-bar i")].map((i) => i.getAttribute("class"))).toEqual(["ag-claude", "ag-codex", "ag-other"]);
     expect(bars[2]?.querySelectorAll(".mix-bar i")).toHaveLength(0);
     const root = render();
     expect(root.querySelector("#members thead")?.textContent).toContain("Agent mix");
     expect(root.querySelector(".mix-note")?.textContent).toBe(
-      "The bar's length compares each member with the most active member; its colours show which agents they used.",
+      "The bar's colours show which agents each member used.",
     );
   });
 
@@ -151,6 +152,22 @@ describe("members table: account and plan", () => {
     const lines = [...(rows(render(stats), "members")[0] as Element).querySelectorAll("td.accts-cell li")].map((li) => li.textContent);
     expect(lines).toEqual(["Personal · ChatGPT · Plus 50%", "Other agents 30%", "+1"]);
   });
+
+  test("a used account whose share rounds to 0 reads <1%, never 0%", () => {
+    const stats = statsFixture();
+    (stats.members[0] as Stats["members"][number]).byAccountPlan = [
+      { account: "chatgpt:personal", plan: "codex:plus", tokens: 999 },
+      { account: "chatgpt:personal", plan: "codex:free", tokens: 1 },
+    ];
+    const shares = [...(rows(render(stats), "members")[0] as Element).querySelectorAll("td.accts-cell .acct-share")].map((s) => s.textContent);
+    expect(shares).toEqual(["100%", "<1%"]);
+  });
+});
+
+describe("pctText", () => {
+  test("rounds like pct, and a share above zero that rounds to 0 is <1%", () => {
+    expect([pctText(1, 1000), pctText(0, 1000), pctText(5, 1000), pctText(1, 0), pctText(1, 3)]).toEqual(["<1%", "0%", "1%", "0%", "33%"]);
+  });
 });
 
 
@@ -232,9 +249,6 @@ describe("member search", () => {
     applyMemberSearch(doc, host, stats, "en", TODAY, "  ");
     expect(rows(host, "members")).toHaveLength(3);
     expect(count(host)?.hidden).toBe(true);
-    // Bars keep scaling to the top member of the whole team.
-    applyMemberSearch(doc, host, stats, "en", TODAY, "bao");
-    expect((host.querySelector("#members .mix-bar") as HTMLElement).style.width).toBe("51.2%");
   });
 });
 
