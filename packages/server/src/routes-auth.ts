@@ -5,6 +5,7 @@ import type { RouteContext } from "./app-context.js";
 import { safeEqual, type Db } from "./db.js";
 import { teamById, teamsOf } from "./hosted-teams.js";
 import { clearPrivateCookie, clearSessionCookie, crossSite, fail, SESSION_COOKIE, setPrivateCookie, setSessionCookie } from "./http.js";
+import { mayCreateTeam } from "./team-creators.js";
 import { createUserSession, endSession, replaceSession, type Session } from "./sessions.js";
 
 /** Holds `<state>.<verifier>.<landing>` of a sign-in in progress, for the browser that started it. */
@@ -46,14 +47,23 @@ function proofOf(c: Context, pending: PendingSignIn): { code: string; verifier: 
   return safeEqual(state, pending.state) ? { code, verifier: pending.verifier } : null;
 }
 
+type Hosted = NonNullable<RouteContext["opts"]["hosted"]>;
+
+/** A GitHub user's answer: the teams, whether they may create one, and the contact only when they may not. */
+function userAnswer(db: Db, hosted: Hosted, session: Extract<Session, { kind: "user" }>) {
+  const { githubId, login } = session;
+  const answer = { kind: "user", githubId, login, teams: teamsOf(db, githubId) };
+  return mayCreateTeam(hosted.teamCreators, hosted.operators, githubId)
+    ? { ...answer, mayCreateTeam: true }
+    : { ...answer, mayCreateTeam: false, betaContact: hosted.betaContact };
+}
+
 /**
  * What `/api/me` tells of a session; null for a session opened with a team's code, which a hosted server does not
  * honour, and for a member's while the team's members do not see it or when the team is gone.
  */
-function meOf(db: Db, session: Session) {
-  if (session.kind === "user") {
-    return { kind: "user", githubId: session.githubId, login: session.login, teams: teamsOf(db, session.githubId) };
-  }
+function meOf(db: Db, hosted: Hosted, session: Session) {
+  if (session.kind === "user") return userAnswer(db, hosted, session);
   if (session.kind === "team") return null;
   const team = teamById(db, session.teamId);
   if (team?.dashboardAccess !== "members") return null;
@@ -105,7 +115,7 @@ export function authRoutes(app: Hono, ctx: RouteContext): void {
   app.get("/api/me", (c) => {
     c.header("Cache-Control", "no-store");
     const session = sessionOf(c);
-    const me = session ? meOf(db, session) : null;
+    const me = session ? meOf(db, hosted, session) : null;
     return me ? c.json(me) : fail(c, 401, "unauthorized");
   });
 }

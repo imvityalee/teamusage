@@ -43,7 +43,7 @@ test("start makes a 32-byte state and verifier that last ten minutes, Secure onl
 test("a callback with the browser's own state signs the user in", async () => {
   const cookie = await signIn(app, "code-ann");          // fakeGithub({ "code-ann": { id: 1, login: "ann" } })
   const me = await app.request("/api/me", { headers: { Cookie: cookie } });
-  expect(await me.json()).toEqual({ kind: "user", githubId: 1, login: "ann", teams: [] });
+  expect(await me.json()).toEqual({ kind: "user", githubId: 1, login: "ann", teams: [], mayCreateTeam: true });
   expect(me.headers.get("cache-control")).toBe("no-store");
 });
 test("the callback proves the cookie's verifier to GitHub, sets today's session cookie and lands on /teams", async () => {

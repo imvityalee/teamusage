@@ -143,6 +143,7 @@ describe("a hosted buildServer", () => {
         "teamusage listening on http://127.0.0.1:8787",
         `hosted mode: people sign in at ${PUBLIC_URL}/auth/github/start`,
         "operator page: nobody may open it (TEAMUSAGE_OPERATOR_GITHUB_IDS is not set)",
+        "team creation: every GitHub account",
         "backup check: off (TEAMUSAGE_LITESTREAM_CONFIG is not set)",
       ]);
       for (const secret of [SECRET, KEY.toString("base64"), KEY.toString("hex")]) expect(lines.join("\n")).not.toContain(secret);

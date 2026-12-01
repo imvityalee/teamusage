@@ -97,6 +97,8 @@ describe("hosted settings", () => {
       codeKey: Buffer.alloc(32, 7),
       maxTeams: 200,
       operatorGithubIds: [],
+      teamCreators: new Set(),
+      betaContact: null,
     });
     expect(parseServerConfig(HOSTED, []).mode).toBe("hosted");
   });

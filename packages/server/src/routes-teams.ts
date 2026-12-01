@@ -3,8 +3,10 @@ import type { RouteContext } from "./app-context.js";
 import { createHostedTeam, isDashboardAccess, isTeamName, MAX_TEAMS_PER_USER, TeamLimitError } from "./hosted-teams.js";
 import { crossSite, fail, readObject } from "./http.js";
 import { githubSession } from "./team-access.js";
+import { mayCreateTeam } from "./team-creators.js";
 
 const SIGN_UPS_PAUSED = "sign-ups are paused";
+const BY_APPROVAL = "team creation is by approval";
 
 /** Creating a team as the signed-in GitHub user. Mounted only on a hosted server. */
 export function teamRoutes(app: Hono, ctx: RouteContext): void {
@@ -18,6 +20,7 @@ export function teamRoutes(app: Hono, ctx: RouteContext): void {
     if (refused) return refused;
     const session = githubSession(ctx, c);
     if (session instanceof Response) return session;
+    if (!mayCreateTeam(hosted.teamCreators, hosted.operators, session.githubId)) return fail(c, 403, BY_APPROVAL);
 
     const body = await readObject(c);
     if (body instanceof Response) return body;

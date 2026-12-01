@@ -61,6 +61,7 @@ test("me lists the teams a signed-in user has a role in", async () => {
     githubId: 1,
     login: "ann",
     teams: [{ id: team.publicId, name: "Acme", role: "owner", dashboardAccess: "admins" }],
+    mayCreateTeam: true,
   });
 });
 test("a member's session whose team is gone is 401", async () => {

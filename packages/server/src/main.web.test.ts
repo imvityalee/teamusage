@@ -54,6 +54,7 @@ describe("the person with two GitHub accounts who opens an invite", () => {
       githubId: PEOPLE["code-eve"].id,
       login: "eve",
       teams: [{ id: owner.team, name: "Acme", role: "viewer", dashboardAccess: "members" }],
+      mayCreateTeam: true,
     });
   });
 });

@@ -6,6 +6,7 @@ import { now, openDb, type Db } from "./db.js";
 import type { GithubClient, GithubUser } from "./github.js";
 import { createHostedTeam, hostedTeamCodes, type DashboardAccess, type Role } from "./hosted-teams.js";
 import type { Failing } from "./service-status.js";
+import type { TeamCreators } from "./team-creators.js";
 import type { TeamLimits } from "./team-limits.js";
 import { ensureUser } from "./users.js";
 
@@ -58,13 +59,16 @@ export function grantRole(db: Db, teamId: number, user: Person, role: Role): voi
 /**
  * What a test may give a hosted app; `limits` may be made from the database the app opens, `users` replaces the
  * GitHub users its fake GitHub knows, `db` is an existing database to open the app on, `codeKey` replaces the code key,
- * `operators` are the GitHub ids of the service's operators (none unless given) and `status` is what GET /api/status
+ * `operators` are the GitHub ids of the service's operators (none unless given), `teamCreators` and `betaContact` the beta gate's
+ * settings (open to every account, with no contact, unless given: the tests of other rules need not be listed) and `status` is what GET /api/status
  * reports failing (nothing unless given).
  */
 export type HostedAppOptions = Pick<AppOptions, "clientKey" | "logError" | "now" | "stopwatch" | "removal"> & {
   limits?: AppOptions["limits"] | ((db: Db) => AppOptions["limits"]);
   maxTeams?: number;
   operators?: ReadonlySet<number>;
+  teamCreators?: TeamCreators;
+  betaContact?: string | null;
   users?: Record<string, GithubUser>;
   db?: Db;
   codeKey?: Buffer;
@@ -83,7 +87,7 @@ export function hostedApp(o: HostedAppOptions = {}) {
     now: o.now,
     stopwatch: o.stopwatch,
     removal: o.removal,
-    hosted: { github, publicUrl: PUBLIC, codeKey: o.codeKey ?? KEY, maxTeams: o.maxTeams ?? 200, operators: o.operators ?? new Set(), status: o.status ?? (() => []) },
+    hosted: { github, publicUrl: PUBLIC, codeKey: o.codeKey ?? KEY, maxTeams: o.maxTeams ?? 200, operators: o.operators ?? new Set(), teamCreators: o.teamCreators ?? "anyone", betaContact: o.betaContact ?? null, status: o.status ?? (() => []) },
   });
   return { db, app, github };
 }

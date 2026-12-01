@@ -4,6 +4,7 @@ import type { Db } from "./db.js";
 import type { GithubClient } from "./github.js";
 import type { Failing } from "./service-status.js";
 import type { TeamData } from "./team-data.js";
+import type { TeamCreators } from "./team-creators.js";
 import type { TeamLimits } from "./team-limits.js";
 
 export type AppOptions = {
@@ -38,6 +39,10 @@ export type AppOptions = {
     maxTeams: number;
     /** GitHub user ids of the service's operators. */
     operators: ReadonlySet<number>;
+    /** Who may create a team besides the operators. */
+    teamCreators: TeamCreators;
+    /** Where an account that may not create a team is sent; null when the owner gave none. */
+    betaContact: string | null;
     /** What is failing, for GET /api/status. */
     status: () => Failing[];
   };

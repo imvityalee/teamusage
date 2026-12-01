@@ -100,7 +100,7 @@ test("the callback's own query does not choose the page", async () => {
 
 test("/api/me of a GitHub session names its GitHub id", async () => {
   ({ db, app } = hostedApp({ users: { "code-cyd": { id: 9041, login: "cyd" } } }));
-  expect(await (await me(await signInAs(app, "code-cyd"))).json()).toEqual({ kind: "user", githubId: 9041, login: "cyd", teams: [] });
+  expect(await (await me(await signInAs(app, "code-cyd"))).json()).toEqual({ kind: "user", githubId: 9041, login: "cyd", teams: [], mayCreateTeam: true });
 });
 test("/api/me of a member's session is unchanged", async () => {
   const { team, code } = hostedTeam(db, { githubId: 5101, login: "own" }, "members", "Acme");

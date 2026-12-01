@@ -21,6 +21,7 @@ import { codeOf, openFailureMessage } from "./open-failure.js";
 import { pagesOf } from "./pages.js";
 import { serviceStatus, type Failing } from "./service-status.js";
 import type { DiskSpace } from "./storage-guard.js";
+import { creatorsLine } from "./team-creators.js";
 import { ensureSingleTeam, singleTeamCodes } from "./teams.js";
 import { DEFAULT_WEB_ROOT, serveWeb } from "./web-files.js";
 
@@ -115,7 +116,7 @@ type HostedServices = { limits: HostedLimits; status: () => Failing[] };
 
 /** The API of a hosted server: people sign in with GitHub and create teams, each with its own code, within its limits. */
 function hostedApi(db: Db, hosted: HostedConfig, wiring: Wiring, github: GithubClient | undefined, services: HostedServices): Api {
-  const { publicUrl, githubClientId: clientId, githubClientSecret: clientSecret, codeKey, maxTeams, operatorGithubIds } = hosted;
+  const { publicUrl, githubClientId: clientId, githubClientSecret: clientSecret, codeKey, maxTeams, operatorGithubIds, teamCreators, betaContact } = hosted;
   const api = createApp(db, {
     teamForCode: hostedTeamCodes(db),
     hosted: {
@@ -124,6 +125,8 @@ function hostedApi(db: Db, hosted: HostedConfig, wiring: Wiring, github: GithubC
       codeKey,
       maxTeams,
       operators: new Set(operatorGithubIds),
+      teamCreators,
+      betaContact,
       status: services.status,
     },
     limits: services.limits,
@@ -198,6 +201,7 @@ export function startupLines(config: ServerConfig, built: BuiltServer, port: num
   if (config.hosted) {
     lines.push(`hosted mode: people sign in at ${config.hosted.publicUrl}/auth/github/start`);
     lines.push(operatorLine(config.hosted.operatorGithubIds));
+    lines.push(creatorsLine(config.hosted.teamCreators));
     lines.push(backupLine(config.hosted.litestreamConfig));
   } else if (config.demo) lines.push("demo mode: demo data is in memory and nothing is saved");
   else if (config.inviteCodeFromEnv) lines.push("invite code is set from the environment");

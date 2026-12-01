@@ -56,12 +56,12 @@ export const PUBLIC_URL = "https://usage.example.org";
 /** The GitHub client secret of the hosted test server. */
 export const SECRET = "github-secret-value-0123";
 
-/** A hosted server's settings on `dataDir`, with the fixture's code key and room for 200 teams. */
+/** A hosted server's settings on `dataDir`, with the fixture's code key, room for 200 teams and team creation open to every account (so other tests need not be listed). */
 export const hosted = (dataDir: string): ServerConfig =>
   serverConfig({
     dataDir,
     mode: "hosted",
-    hosted: { publicUrl: PUBLIC_URL, githubClientId: "github-client-id", githubClientSecret: SECRET, codeKey: KEY, maxTeams: 200, operatorGithubIds: [], litestreamConfig: undefined },
+    hosted: { publicUrl: PUBLIC_URL, githubClientId: "github-client-id", githubClientSecret: SECRET, codeKey: KEY, maxTeams: 200, operatorGithubIds: [], teamCreators: "anyone", betaContact: null, litestreamConfig: undefined },
   });
 
 /** A data volume with room: a hosted server in a test measures this one, never the real disk. */

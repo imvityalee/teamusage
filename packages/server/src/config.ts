@@ -1,3 +1,6 @@
+import { parseGithubIds } from "./github-id-list.js";
+import { parseTeamCreators, type TeamCreators } from "./team-creators.js";
+
 export interface HostedConfig {
   /** The server's own origin, without a trailing slash, for example "https://teamusage.dev". */
   publicUrl: string;
@@ -8,6 +11,10 @@ export interface HostedConfig {
   maxTeams: number;
   /** GitHub user ids that may open the operator page; empty when TEAMUSAGE_OPERATOR_GITHUB_IDS is unset or empty. */
   operatorGithubIds: number[];
+  /** Who may create a team besides the operators (TEAMUSAGE_TEAM_CREATOR_GITHUB_IDS); nobody extra when unset or empty. */
+  teamCreators: TeamCreators;
+  /** The address people who may not create a team are given (TEAMUSAGE_BETA_CONTACT); null when unset or empty. */
+  betaContact: string | null;
   /** Path of Litestream's configuration when the service is copied by it (TEAMUSAGE_LITESTREAM_CONFIG); undefined turns the backup check off. */
   litestreamConfig: string | undefined;
 }
@@ -36,8 +43,11 @@ const SELF_HOSTED_URL_MESSAGE = "TEAMUSAGE_PUBLIC_URL must be an origin such as 
 const GITHUB_MESSAGE = "hosted mode needs TEAMUSAGE_GITHUB_CLIENT_ID and TEAMUSAGE_GITHUB_CLIENT_SECRET";
 const CODE_KEY_MESSAGE = "TEAMUSAGE_CODE_KEY must be 32 random bytes in base64 (openssl rand -base64 32)";
 const OPERATOR_IDS_MESSAGE = "TEAMUSAGE_OPERATOR_GITHUB_IDS must be GitHub user ids separated by commas, for example 1234567,7654321";
+const BETA_CONTACT_MESSAGE = "TEAMUSAGE_BETA_CONTACT must be one e-mail address";
 const MAX_OPERATORS = 20;
-const GITHUB_ID = /^[1-9]\d{0,15}$/;
+const MAX_CONTACT_LENGTH = 254;
+/** Exactly one @ with something on both sides; no space, control or link-building character. */
+const CONTACT = /^[^@\s\x00-\x1f\x7f?&#%<>"']+@[^@\s\x00-\x1f\x7f?&#%<>"']+$/;
 
 function integer(v: string | undefined, def: number, min: number, max: number, message: string): number {
   if (v === undefined || v === "") return def;
@@ -86,15 +96,16 @@ function parseCodeKey(value: string | undefined): Buffer {
   return key;
 }
 
-/** Ids separated by commas, spaces around a comma allowed, at most MAX_OPERATORS; none when unset or empty. */
+/** The operators' ids; none when unset or empty. */
 function parseOperatorIds(value: string | undefined): number[] {
-  if (value === undefined || value === "") return [];
-  const ids = value.split(/ *, */);
-  // A sixteen-digit id above Number.MAX_SAFE_INTEGER would be read as another id.
-  if (ids.length > MAX_OPERATORS || !ids.every((id) => GITHUB_ID.test(id) && Number.isSafeInteger(Number(id)))) {
-    throw new Error(OPERATOR_IDS_MESSAGE);
-  }
-  return ids.map(Number);
+  return value === undefined || value === "" ? [] : parseGithubIds(value, MAX_OPERATORS, OPERATOR_IDS_MESSAGE);
+}
+
+/** One e-mail address, kept as it is; null when unset or empty. */
+function parseBetaContact(value: string | undefined): string | null {
+  if (value === undefined || value === "") return null;
+  if (value.length > MAX_CONTACT_LENGTH || !CONTACT.test(value)) throw new Error(BETA_CONTACT_MESSAGE);
+  return value;
 }
 
 function parseHosted(env: Env): HostedConfig {
@@ -106,6 +117,8 @@ function parseHosted(env: Env): HostedConfig {
     codeKey: parseCodeKey(env.TEAMUSAGE_CODE_KEY),
     maxTeams: integer(env.TEAMUSAGE_MAX_TEAMS, 200, 1, 100000, "TEAMUSAGE_MAX_TEAMS must be an integer from 1 to 100000"),
     operatorGithubIds: parseOperatorIds(env.TEAMUSAGE_OPERATOR_GITHUB_IDS),
+    teamCreators: parseTeamCreators(env.TEAMUSAGE_TEAM_CREATOR_GITHUB_IDS),
+    betaContact: parseBetaContact(env.TEAMUSAGE_BETA_CONTACT),
     litestreamConfig: env.TEAMUSAGE_LITESTREAM_CONFIG || undefined,
   };
 }
