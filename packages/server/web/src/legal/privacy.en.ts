@@ -22,7 +22,7 @@ export const PRIVACY_EN: LegalSection[] = [
   section(
     "Accounts",
     "Team members have no account: a machine joins with the team code, a name and an email, which the team keeps as its record of that member.",
-    "Owners, admins and viewers sign in with GitHub. Of your GitHub account the service keeps the numeric id and the login. It asks GitHub for no extra permissions and keeps no email, no access token and no access to your repositories.",
+    "Owners, admins and viewers sign in with GitHub. Of your GitHub account the service keeps the numeric id and the login. It asks GitHub for no extra permissions, keeps no email and no access token, and has no access to your repositories.",
   ),
   section(
     "What a browser keeps",
@@ -33,7 +33,7 @@ export const PRIVACY_EN: LegalSection[] = [
   ),
   section(
     "Known limits",
-    "A member's email is not verified, so someone who has the team code can register under a colleague's email. They then count as that colleague: they can see that colleague's own numbers and send usage under their name.",
+    "A member's email is not verified, so someone who has the team code can register under a colleague's email. They then count as that colleague: they can see that colleague's own numbers and send usage in that colleague's name.",
     "A leaked team code lets a stranger join and send data until an admin removes them and replaces the code. While the team is set to \"Every member\", that stranger can also open the dashboard and see every member's numbers.",
   ),
   section(
@@ -52,12 +52,12 @@ export const PRIVACY_EN: LegalSection[] = [
     "We process the data for one purpose: to show a team, and each of its members, how much their coding agents were used and what that use is estimated to cost. That includes registering a machine in a team, storing the daily records it sends, drawing the dashboard, letting owners and admins manage the team, and keeping the service secure and within its limits.",
     "The legal basis is the agreement between you and us, the Terms of service, which you accept when you create a team, accept an invitation, or join a team from your coding agent. The processing is needed to perform that agreement (Article 79, part 1, of the Digital Code). The limits on failed sign-ins and on uploads rest on our legitimate interest in keeping the service working for everyone.",
     "We do not use the data for advertising, do not sell it, and do not give it to anyone for purposes of their own. The service makes no automated decisions about you and builds no profile of you beyond the numbers this page lists.",
-    "If you do not want to provide the data, do not join a team: without a name, an email and the daily records the service cannot do what it is for. Nothing else follows from a refusal on our side.",
+    "If you do not want to provide the data, do not join a team: without a name, an email and the daily records the service cannot do what it is for. Refusing has no other consequences on our part.",
   ),
   section(
     "Service providers and other recipients",
     "Besides the people of your team named above, the data reaches these providers. Fly.io, Inc. (United States) runs the server and its disk on our instructions and for no purpose of its own. Cloudflare, Inc. (United States) stores the backups on the same terms.",
-    "GitHub, Inc. (United States) confirms who you are when an owner, admin or viewer signs in. GitHub acts under its own privacy statement and learns that you signed in to teamusage. Team members who only join from their coding agent do not pass through GitHub.",
+    "GitHub, Inc. (United States) confirms who you are when you sign in as an owner, admin or viewer. GitHub acts under its own privacy statement and learns that you signed in to teamusage. Team members who only join from their coding agent do not pass through GitHub.",
     "We give data to a state body only when the law of the Kyrgyz Republic obliges us to, and only as much as it requires.",
   ),
   section(
@@ -78,7 +78,7 @@ export const PRIVACY_EN: LegalSection[] = [
   ),
   section(
     "Security",
-    "Connections to the service are encrypted. Team codes are stored sealed with a key that is kept outside the database. Of a GitHub account the service keeps no access token. Only the person who runs the service has access to the server and its backups.",
+    "Connections to the service are encrypted. Team codes are stored encrypted, with a key that is kept outside the database. Of a GitHub account the service keeps no access token. Only the person who runs the service has access to the server and its backups.",
     "If an incident affects your data, we tell the owners of the affected teams without delay, and the regulator as the law requires.",
   ),
   section(

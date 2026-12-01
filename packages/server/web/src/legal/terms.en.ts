@@ -24,7 +24,7 @@ export const TERMS_EN: LegalSection[] = [
     "Your responsibilities",
     "Keep the team code and every invitation or sign-in link private. Anyone who holds the code can join the team, so replace it when it leaks or when someone leaves.",
     "Give your real name and your own email, and do not register as another person.",
-    "If you own a team, you decide who joins and who sees its numbers. You are responsible for having the right to collect your members' numbers, for telling them what is collected and why (as your own law requires, for example of an employer), and for removing people who should no longer be in the team.",
+    "If you own a team, you decide who joins and who sees its numbers. You are responsible for having the right to collect your members' numbers, for telling them what is collected and why (as the law that applies to you requires, for example of an employer), and for removing people who should no longer be in the team.",
     "If you are a member, the numbers your machine sends are seen by the people named in the Privacy policy under \"Who can see a team's numbers\".",
   ),
   section(

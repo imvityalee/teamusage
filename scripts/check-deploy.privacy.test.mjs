@@ -93,8 +93,8 @@ test("an English text that names a city with no Fly region the check knows", () 
 
 test("a Russian text that names another city", () =>
   expectFailure(
-    checkWith(PRIVACY_RU, "Fly.io: Франкфурт,", "Fly.io: Амстердам,"),
-    /packages\/server\/web\/src\/legal\/privacy\.ru\.ts: Амстердам must be Франкфурт, as the English text says/,
+    checkWith(PRIVACY_RU, "Fly.io во Франкфурте (", "Fly.io во Амстердаме ("),
+    /packages\/server\/web\/src\/legal\/privacy\.ru\.ts: Амстердаме must be Франкфурте, as the English text says/,
   ));
 
 test("a volume command that names the app with --app is held to the same flags", () =>
