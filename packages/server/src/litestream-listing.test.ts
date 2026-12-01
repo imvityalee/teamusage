@@ -15,24 +15,28 @@ function answering(output: string) {
   return { run, calls };
 }
 
-test("the fixture's listing gives the time of each file it names", async () => {
+test("the fixture's listing gives the time and the size of each file it names", async () => {
   const { run } = answering(FIXTURE);
   expect(await litestreamListing("/etc/litestream.yml", "/data/teamusage.sqlite", run)()).toEqual([
-    Date.parse("2026-11-29T17:46:02Z"),
-    Date.parse("2026-11-29T17:46:02Z"),
-    Date.parse("2026-11-29T17:46:03Z"),
+    { time: Date.parse("2026-11-29T17:46:02Z"), size: 8122 },
+    { time: Date.parse("2026-11-29T17:46:02Z"), size: 8122 },
+    { time: Date.parse("2026-11-29T17:46:03Z"), size: 8122 },
   ]);
 });
 
-test("an empty listing gives no time", async () => {
+test("an empty listing gives no file", async () => {
   expect(await litestreamListing("/c.yml", "/d.sqlite", answering("[]").run)()).toEqual([]);
 });
 
 test.each([
   ["output that is not JSON", "Error: no such bucket"],
-  ["JSON that is not a list", '{"timestamp":"2026-11-29T17:46:02Z"}'],
-  ["an entry without a time", '[{"level":0}]'],
-  ["an entry whose time is not a date", '[{"timestamp":"yesterday"}]'],
+  ["JSON that is not a list", '{"timestamp":"2026-11-29T17:46:02Z","size":1}'],
+  ["an entry without a time", '[{"level":0,"size":1}]'],
+  ["an entry whose time is not a date", '[{"timestamp":"yesterday","size":1}]'],
+  ["an entry without a size", '[{"timestamp":"2026-11-29T17:46:02Z"}]'],
+  ["an entry whose size is negative", '[{"timestamp":"2026-11-29T17:46:02Z","size":-1}]'],
+  ["an entry whose size is a string", '[{"timestamp":"2026-11-29T17:46:02Z","size":"8122"}]'],
+  ["an entry whose size is not finite", '[{"timestamp":"2026-11-29T17:46:02Z","size":1e999}]'],
 ])("%s rejects", async (_name, output) => {
   await expect(litestreamListing("/c.yml", "/d.sqlite", answering(output).run)()).rejects.toThrow();
 });
@@ -48,6 +52,11 @@ test("the command is litestream with exactly these arguments, and a path holding
     },
   ]);
   expect(LISTING_TIMEOUT_MS).toBe(30_000);
+});
+
+test("an entry of size 0 is a file", async () => {
+  const output = '[{"timestamp":"2026-11-29T17:46:02Z","size":0}]';
+  expect(await litestreamListing("/c.yml", "/d.sqlite", answering(output).run)()).toEqual([{ time: Date.parse("2026-11-29T17:46:02Z"), size: 0 }]);
 });
 
 test("a failing command rejects the listing", async () => {

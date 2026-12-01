@@ -1,5 +1,6 @@
 import { join } from "node:path";
 import { expect, test, vi } from "vitest";
+import { MAX_BACKUP_BYTES } from "./backup-size.js";
 import type { Every } from "./backup-watch.js";
 import { parseServerConfig } from "./config.js";
 import { KEY } from "./hosted.fixture.js";
@@ -35,6 +36,7 @@ const hostedEnv = (dataDir: string, litestream = true) => ({
 function start(env: Record<string, string>, over: { measureDisk?: (dir: string) => DiskSpace; run?: RunFile } = {}) {
   let t = START;
   let newest = START;
+  let bytes = 1;
   const runs: { file: string; args: string[]; timeoutMs: number }[] = [];
   const timers: { ms: number; tick: () => void; cancelled: boolean }[] = [];
   const every: Every = (ms, tick) => {
@@ -45,7 +47,7 @@ function start(env: Record<string, string>, over: { measureDisk?: (dir: string) 
   const run: RunFile = async (file, args, timeoutMs) => {
     runs.push({ file, args, timeoutMs });
     if (over.run) return over.run(file, args, timeoutMs);
-    return JSON.stringify([{ level: 0, timestamp: new Date(newest).toISOString() }]);
+    return JSON.stringify([{ level: 0, timestamp: new Date(newest).toISOString(), size: bytes }]);
   };
   const config = parseServerConfig(env, []);
   const server = buildServer(config, { github: github(), measureDisk: over.measureDisk ?? roomy, now: () => t, backup: { run, every } });
@@ -68,6 +70,7 @@ function start(env: Record<string, string>, over: { measureDisk?: (dir: string) 
     minutes,
     status,
     setNewest: (minutesAgo: number) => void (newest = t - minutesAgo * MINUTE),
+    setBytes: (n: number) => void (bytes = n),
   };
 }
 
@@ -97,6 +100,21 @@ test("buildServer wires the watch to the route: a stale copy turns it 503 backup
     s.setNewest(0);
     await s.minutes(1);
     expect(await s.status()).toEqual({ status: 200, body: { ok: true } });
+  } finally {
+    s.server.close();
+  }
+});
+
+test("buildServer wires the copy's size to the route: one byte over the ceiling turns it 503 backup-size, and the answer holds no figure", async () => {
+  const s = start(hostedEnv(tempDataDir()));
+  try {
+    s.setBytes(MAX_BACKUP_BYTES);
+    await s.minutes(1);
+    expect(await s.status()).toEqual({ status: 200, body: { ok: true } });
+    s.setBytes(MAX_BACKUP_BYTES + 1);
+    await s.minutes(10);
+    const res = await s.server.app.request("/api/status");
+    expect(await res.text()).toBe('{"ok":false,"failing":["backup-size"]}');
   } finally {
     s.server.close();
   }

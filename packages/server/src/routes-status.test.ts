@@ -20,6 +20,11 @@ test("something failing answers 503 with the names of what fails, and nothing el
     cacheControl: "no-store",
     body: '{"ok":false,"failing":["storage","backup"]}',
   });
+  expect(await statusWhen(["backup-size"])).toEqual({
+    status: 503,
+    cacheControl: "no-store",
+    body: '{"ok":false,"failing":["backup-size"]}',
+  });
 });
 
 test("the status is asked again at each request and needs no session", async () => {

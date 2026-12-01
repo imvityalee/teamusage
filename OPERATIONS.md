@@ -178,12 +178,18 @@ Uploads of 50 and of 1,000 records made no second full snapshot.
 | `200 {"ok":true}` | the volume has room, and the copy is fresh or the server started less than 15 minutes ago |
 | `503`, `failing` holds `storage` | 70% or more of the volume is used, counting free pages inside the database as free, or the volume cannot be measured |
 | `503`, `failing` holds `backup` | the newest file the last good listing of the copy found is older than 30 minutes, or no file has been found once 15 minutes have passed since the start |
+| `503`, `failing` holds `backup-size` | the files the last good listing found add up to more than 8 GiB (a copy can be fresh and too large) |
 
 Point two monitors at it: `https://teamusage.dev/api/health` (is it up) and `https://teamusage.dev/api/status`
 (is it healthy), every 5 minutes, with email. When `backup` fails, read `fly logs -a teamusage` for Litestream's
 errors (an expired or revoked R2 token is the likely cause), fix the cause, and the status returns by itself (the
 return to 200 with a new token was not measured). When
 `storage` fails, grow the volume (below). Below 15% free space the server also refuses requests that add rows.
+
+When `backup-size` fails, look at the bucket's size in Cloudflare's dashboard. R2's free allowance is 10 GB and the
+ceiling of 8 GiB leaves room to act. Usually the copy holds the daily snapshots of the last 30 days and little more;
+the lifecycle rule that deletes anything older than 45 days is the net. A copy that grows past the ceiling means
+retention is not deleting: read `fly logs -a teamusage` for Litestream's errors.
 
 **A dead key.** In the rehearsal the R2 token was deleted and `/api/status` answered 503 with `backup` 28 minutes
 later, inside the 45 it is allowed. The server wrote its own line once ("the backup copy could not be listed");

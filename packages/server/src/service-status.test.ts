@@ -2,6 +2,7 @@ import { afterEach, beforeEach, expect, test } from "vitest";
 import type { BackupWatch } from "./backup-watch.js";
 import { openDb, type Db } from "./db.js";
 import { reusableBytes } from "./db-space.js";
+import { MAX_BACKUP_BYTES } from "./backup-size.js";
 import { serviceStatus, STORAGE_ALERT_FRACTION } from "./service-status.js";
 import type { DiskSpace } from "./storage-guard.js";
 
@@ -12,7 +13,7 @@ beforeEach(() => {
 afterEach(() => db.close());
 
 const status = (space: () => DiskSpace, backup?: BackupWatch) => serviceStatus({ dataDir: "/data", db, measure: space, backup })();
-const watchThatIs = (fresh: boolean): BackupWatch => ({ fresh: () => fresh, stop: () => {} });
+const watchThatIs = (fresh: boolean, bytes?: number): BackupWatch => ({ fresh: () => fresh, bytes: () => bytes, stop: () => {} });
 
 /** Rows written and deleted, so that the database file holds free pages. */
 function withFreePages(): number {
@@ -62,4 +63,24 @@ test("each call measures again", () => {
   expect(check()).toEqual([]);
   free = 100;
   expect(check()).toEqual(["storage"]);
+});
+
+const roomy = () => ({ free: 900, total: 1000 });
+
+test("the copy's ceiling is 8 GiB", () => {
+  expect(MAX_BACKUP_BYTES).toBe(8 * 1024 ** 3);
+});
+
+test("a copy exactly at the ceiling passes; one byte over fails backup-size", () => {
+  expect(status(roomy, watchThatIs(true, MAX_BACKUP_BYTES))).toEqual([]);
+  expect(status(roomy, watchThatIs(true, MAX_BACKUP_BYTES + 1))).toEqual(["backup-size"]);
+});
+
+test("backup-size is independent of backup: a stale copy and a large one fail together, in the order of the type", () => {
+  expect(status(roomy, watchThatIs(false, MAX_BACKUP_BYTES + 1))).toEqual(["backup", "backup-size"]);
+  expect(status(() => ({ free: 100, total: 1000 }), watchThatIs(false, MAX_BACKUP_BYTES + 1))).toEqual(["storage", "backup", "backup-size"]);
+});
+
+test("before the first good listing the size does not fail", () => {
+  expect(status(roomy, watchThatIs(true, undefined))).toEqual([]);
 });

@@ -1,4 +1,5 @@
 import { setSetting, writing, type Db } from "./db.js";
+import { backupSize } from "./backup-size.js";
 import { litestreamListing, type BackupListing, type RunFile } from "./litestream-listing.js";
 import { codeOf } from "./open-failure.js";
 
@@ -22,6 +23,8 @@ export interface BackupWatch {
    * found), or when no file is known once the first 15 minutes after the start are over.
    */
   fresh(): boolean;
+  /** The total size of the files in the last good listing; undefined before the first. */
+  bytes(): number | undefined;
   stop(): void;
 }
 
@@ -49,7 +52,7 @@ function failureLog(log: (line: string) => void, failed: string, recovered: stri
 
 /**
  * Writes the heartbeat at the start and every HEARTBEAT_MS, and lists the copy one step after each heartbeat,
- * remembering the newest file's time. A listing still running when the next is due is not started again.
+ * remembering the newest file's time and the total size. A listing still running when the next is due is not started again.
  */
 export function watchBackup(o: { db: Db; list: BackupListing; now: () => number; every: Every; log: (line: string) => void }): BackupWatch {
   const startedAt = o.now();
@@ -57,6 +60,7 @@ export function watchBackup(o: { db: Db; list: BackupListing; now: () => number;
   let listing = false;
   let step = 0;
   const heartbeatLog = failureLog(o.log, "teamusage: the backup heartbeat could not be written", "teamusage: the backup heartbeat is written again");
+  const size = backupSize(o.log);
   const listingLog = failureLog(o.log, "teamusage: the backup copy could not be listed", "teamusage: the backup copy is listed again");
 
   const heartbeat = () => {
@@ -73,9 +77,10 @@ export function watchBackup(o: { db: Db; list: BackupListing; now: () => number;
     Promise.resolve()
       .then(o.list)
       .then(
-        (times) => {
+        (files) => {
           // The latest listing replaces what was known: a copy emptied since then is stale.
-          newest = times.length > 0 ? times.reduce((a, b) => Math.max(a, b)) : undefined;
+          newest = files.length > 0 ? files.reduce((latest, file) => Math.max(latest, file.time), -Infinity) : undefined;
+          size.record(files);
           listingLog.succeeded();
         },
         (err: unknown) => listingLog.failed(err),
@@ -99,6 +104,7 @@ export function watchBackup(o: { db: Db; list: BackupListing; now: () => number;
       if (newest === undefined) return now - startedAt < FIRST_LISTING_GRACE_MS;
       return now - newest <= MAX_BACKUP_AGE_MS;
     },
+    bytes: size.bytes,
     stop: cancel,
   };
 }

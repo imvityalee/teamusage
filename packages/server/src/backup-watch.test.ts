@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import { HEARTBEAT_MS, intervalTimer, MAX_BACKUP_AGE_MS, watchBackup, type BackupWatch, type Every } from "./backup-watch.js";
 import { getSetting, openDb, type Db } from "./db.js";
-import type { BackupListing } from "./litestream-listing.js";
+import type { BackupFile, BackupListing } from "./litestream-listing.js";
 
 const MINUTE = 60_000;
 const START = Date.parse("2026-11-30T09:00:00.000Z");
@@ -53,14 +53,14 @@ async function minutes(n: number): Promise<void> {
   }
 }
 
-/** A listing whose answer the test sets: the times it gives, or "fail". */
+/** A listing whose answer the test sets: the times it gives (each file one byte), or "fail". */
 function scripted() {
   let next: number[] | "fail" = [];
   const calls: number[] = [];
   const list: BackupListing = async () => {
     calls.push(t);
     if (next === "fail") throw new Error("listing failed");
-    return next;
+    return next.map((time) => ({ time, size: 1 }));
   };
   return { list, calls, set: (answer: number[] | "fail") => void (next = answer) };
 }
@@ -148,7 +148,7 @@ test("a listing that never ends is not started again while it runs", async () =>
   let started = 0;
   const w = watch(() => {
     started++;
-    return new Promise<number[]>(() => {});
+    return new Promise<BackupFile[]>(() => {});
   });
   await minutes(45);
   expect(started).toBe(1);
