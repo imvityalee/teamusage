@@ -40,7 +40,7 @@ export const PRIVACY_EN: LegalSection[] = [
     "Keeping and deleting",
     "Usage dated more than 24 months (730 days) before today is deleted over the team's next syncs. A team that sends nothing keeps it.",
     "Removing a member or deleting a team erases their data at once. Copies in backups age out within the backup's retention.",
-    "A sign-in with GitHub is kept as a session that holds your GitHub id and login. Signing out deletes it; otherwise it stops working after 30 days and is deleted the next time anyone signs in.",
+    "A sign-in with GitHub is kept as a sign-in record that holds your GitHub id and login. Signing out deletes it; otherwise it stops working after 30 days and is deleted the next time anyone signs in. If you have a role in a team, your GitHub id and login are also kept with that role, and are deleted when you no longer have a role in any team. Copies in backups age out the same way.",
   ),
   section(
     "Who is responsible for your data",
