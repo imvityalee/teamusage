@@ -1,8 +1,8 @@
 # Running the hosted service
 
 This is for whoever runs teamusage as a public service on Fly.io, possibly without the laptop it was set up from.
-It reads top to bottom: what the service is made of, how to approve a person, deploy, keep the copy outside the
-machine, restore, and the rules never to break. A self-hosted server does not need any of it: see
+It reads top to bottom: what the service is made of, how to approve a person, how to deploy, how the copy outside the
+machine works, how to restore, and the rules never to break. A self-hosted server does not need any of it: see
 [SELF-HOSTING.md](SELF-HOSTING.md).
 
 The figures here come from a rehearsal on a throwaway Fly app, now destroyed, with one seeded team of 500 members and
@@ -57,8 +57,8 @@ names and digests only; it may be run anywhere.
 | `TEAMUSAGE_GITHUB_CLIENT_SECRET` | that app's client secret |
 | `TEAMUSAGE_CODE_KEY` | the key that seals team codes: 32 random bytes in base64, new for production |
 | `TEAMUSAGE_OPERATOR_GITHUB_IDS` | the numeric GitHub id of the owner; it opens `/operator` (it is public) |
-| `TEAMUSAGE_TEAM_CREATOR_GITHUB_IDS` | who may create a team besides the owner: numeric GitHub ids separated by commas (at most 500), or `*` for every account; unset or empty means the owner only (see "Approve a person") |
-| `TEAMUSAGE_BETA_CONTACT` | the owner's e-mail address, shown to a signed-in person who may not create a team, as the button that asks for approval; unset means no button |
+| `TEAMUSAGE_TEAM_CREATOR_GITHUB_IDS` | who may create a team besides the operators: numeric GitHub ids separated by commas (at most 500), or `*` for everyone; unset or empty means the operators only; anything else stops the server (see "Approve a person") |
+| `TEAMUSAGE_BETA_CONTACT` | the owner's e-mail address, behind the button that asks for approval; unset or empty means no button; a value that is not one plain e-mail address stops the server |
 | `TEAMUSAGE_BACKUP_BUCKET` | the name of the R2 bucket |
 | `TEAMUSAGE_BACKUP_ENDPOINT` | the bucket's S3 address, `https://<account id>.eu.r2.cloudflarestorage.com`, without the bucket name |
 | `TEAMUSAGE_BACKUP_ACCESS_KEY_ID` | the access key id of the R2 token (read and write, limited to the bucket) |
@@ -84,30 +84,30 @@ that test before trusting the limit.
 
 ## Approve a person
 
-During the beta a new team is created only by an operator or by a person on the list in
-`TEAMUSAGE_TEAM_CREATOR_GITHUB_IDS`. Anyone else who signs in is told that teams are added by approval, and a button
-opens an e-mail to `TEAMUSAGE_BETA_CONTACT`. To approve someone:
+Unless the list is `*`, a new team is created only by an operator (the accounts in `TEAMUSAGE_OPERATOR_GITHUB_IDS`) or
+by a person on the list in `TEAMUSAGE_TEAM_CREATOR_GITHUB_IDS`. Anyone else who signs in is told that teams are added
+by approval and, if `TEAMUSAGE_BETA_CONTACT` is set, gets a button that opens an e-mail to that address. To approve someone:
 
-1. Read the numeric GitHub id in their e-mail, for example `7654321`. It is not the login.
-2. Add it to the list in the password manager. The list is one value, so set the whole of it again, in your own
-   terminal with the new value on the clipboard (the same command as in "The secrets", without `--stage`):
+1. Read the numeric GitHub id in their e-mail, for example `7654321`; it is not the login.
+2. Add it to the list in the password manager. The list is one value: set the whole of it again, in your own terminal
+   with the new value on the clipboard (as in "The secrets", without `--stage`):
 
    ```sh
    fly secrets set -a teamusage TEAMUSAGE_TEAM_CREATOR_GITHUB_IDS="$(pbpaste)"; pbcopy < /dev/null
    ```
 
-   The value looks like `1234567,7654321`; a space at either end stops the server. The machine restarts at once and
-   nothing answers for about 10 seconds.
-3. `fly logs -a teamusage`: the start line `team creation: 2 listed GitHub ids and the operators` counts one more than
-   before. It never shows the ids.
-4. Tell the person. They reload teamusage.dev and can create a team.
+   The value looks like `1234567,7654321`; a space at either end stops the server. The machine restarts at once, as
+   the rehearsal saw for a secret set, and is silent for a few seconds (expected 10, as in a deploy; not measured).
+3. `fly logs -a teamusage`: the start line `team creation: 2 listed GitHub ids and the operators` counts one more
+   than before (the first approval turns `operators only` into `1 listed GitHub id and the operators`); no id is shown.
+4. Tell the person; they reload teamusage.dev and can create a team.
 
-To remove a person, set the list again without their id. Their team stays; only creating a new one is closed to
-them. To empty the list, run `fly secrets unset -a teamusage TEAMUSAGE_TEAM_CREATOR_GITHUB_IDS`.
+To remove a person, set the list again without their id; their team stays. To empty it, run
+`fly secrets unset -a teamusage TEAMUSAGE_TEAM_CREATOR_GITHUB_IDS` (not yet run; it restarts the machine too).
 
-To open creation to everyone, set the value to `*`; the start line then says `team creation: every GitHub account`.
-Neither Fly nor Cloudflare has a hard spending cap (see "What it costs"), and teams made by strangers are the one way
-the service grows without your word. Open it only for a short time, and set the list back afterwards.
+To open creation to everyone, set `*`; the start line then says `team creation: every GitHub account`. Strangers'
+teams are the one way the service grows without your word and nothing caps the spending (see "What it costs"), so
+open it briefly.
 
 ## Deploy
 
