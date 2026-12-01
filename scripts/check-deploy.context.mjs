@@ -40,17 +40,35 @@ export const flyCommand = (words) => new RegExp(`(^|[;&|]\\s*)(\\$\\s+)?fly(ctl)
 /** The trimmed lines of a TOML text. */
 const tomlLines = (text) => text.split("\n").map((raw) => raw.trim());
 
-/** The `key = value` lines of a TOML text, each with its table (`http_service` for `[http_service]` and `[[http_service]]`). */
+/**
+ * The `key = value` lines of a TOML text, each with its table (`http_service` for `[http_service]` and `[[http_service]]`)
+ * and the number of the header it follows (0 for the top of the file), which tells two elements of one array apart.
+ */
 export function tomlEntries(text) {
   const entries = [];
   let table = "";
+  let section = 0;
   for (const line of tomlLines(text)) {
     const header = tomlHeader(line);
-    if (header) table = header.name;
+    if (header) {
+      table = header.name;
+      section++;
+    }
     const entry = ENTRY.exec(line);
-    if (entry) entries.push({ table, key: entry[1], value: entry[2].trim(), line });
+    if (entry) entries.push({ table, section, key: entry[1], value: entry[2].trim(), line });
   }
   return entries;
+}
+
+/** The entries (of tomlEntries) that set a key their own table, or the same element of its array, has already set: TOML forbids it. */
+export function tomlRepeated(entries) {
+  const seen = new Set();
+  return entries.filter(({ section, key }) => {
+    const id = `${section}\n${key}`;
+    const repeated = seen.has(id);
+    seen.add(id);
+    return repeated;
+  });
 }
 
 /** The headers of a TOML text in order: `{ name: "vm", array: true }` for `[[vm]]`. */
@@ -85,6 +103,7 @@ export function deployContext(root) {
   const entries = tomlEntries(text(FLY));
   const tables = tomlTables(text(FLY));
   for (const line of tomlUnreadable(text(FLY))) fail(`${FLY}: cannot read the line "${line}"`);
+  for (const { line } of tomlRepeated(entries)) fail(`${FLY}: the line "${line}" sets a key that its table already set`);
 
   /** `value`, read from `file`; when it is undefined, a failure naming `what` and the file. */
   const required = (file, value, what) => {

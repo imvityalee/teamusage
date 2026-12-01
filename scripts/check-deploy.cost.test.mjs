@@ -95,3 +95,15 @@ for (const key of ["services", "statics"]) {
 
 test("blank lines and comments are readable", () =>
   assert.deepEqual(flyWith('primary_region = "fra"', 'primary_region = "fra"\n\n   # a comment\n'), []));
+
+test("a key written twice in [[vm]]: the check must not read the first and ignore the second", () =>
+  expectFailure(flyWith('memory = "512mb"', 'memory = "512mb"\n  memory = "8gb"'), /fly\.toml: the line "memory = "8gb"" sets a key that its table already set/));
+
+test("a key written twice at the top of the file", () =>
+  expectFailure(flyWith('primary_region = "fra"', 'primary_region = "fra"\nprimary_region = "ams"'), /fly\.toml: the line "primary_region = "ams"" sets a key that its table already set/));
+
+test("the same keys in two elements of one array of tables are not a repeat", () => {
+  const check = '    grace_period = "30s"';
+  const failures = flyWith(check, `${check}\n\n  [[http_service.checks]]\n    method = "GET"\n    path = "/api/status"`);
+  assert.deepEqual(failures.filter((f) => f.includes("already set")), []);
+});
