@@ -6,6 +6,9 @@ import type { BackupFile } from "./litestream-listing.js";
  */
 export const MAX_BACKUP_BYTES = 8 * 1024 ** 3;
 
+const TOO_LARGE = "teamusage: the backup copy is larger than its ceiling";
+const WITHIN_CEILING = "teamusage: the backup copy is within its ceiling again";
+
 /** What the watch knows of the copy's size: the total of the last good listing, and one log line at each change across the ceiling. */
 export interface BackupSize {
   /** Replaces the total with that of a good listing. */
@@ -22,7 +25,7 @@ export function backupSize(log: (line: string) => void): BackupSize {
     record(files) {
       total = files.reduce((sum, file) => sum + file.size, 0);
       const nowOver = total > MAX_BACKUP_BYTES;
-      if (nowOver !== over) log(nowOver ? "teamusage: the backup copy is larger than its ceiling" : "teamusage: the backup copy is within its ceiling again");
+      if (nowOver !== over) log(nowOver ? TOO_LARGE : WITHIN_CEILING);
       over = nowOver;
     },
     bytes: () => total,

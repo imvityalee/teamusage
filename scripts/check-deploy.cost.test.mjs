@@ -2,7 +2,7 @@
 // size, one volume, and no table that would add a machine or an address. Run with: node --test scripts/check-deploy.cost.test.mjs
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { expectFailure, flyWith } from "./check-deploy.fixture.mjs";
+import { checkCopy, expectFailure, flyWith } from "./check-deploy.fixture.mjs";
 
 const VM = '[[vm]]\n  size = "shared-cpu-1x"\n  memory = "512mb"';
 const MOUNT = '[[mounts]]\n  source = "teamusage_data"\n  destination = "/data"';
@@ -107,3 +107,13 @@ test("the same keys in two elements of one array of tables are not a repeat", ()
   const failures = flyWith(check, `${check}\n\n  [[http_service.checks]]\n    method = "GET"\n    path = "/api/status"`);
   assert.deepEqual(failures.filter((f) => f.includes("already set")), []);
 });
+
+const REPEATED_TABLES = [
+  ["[env] opened a second time", '[env]\n  TEAMUSAGE_MODE = "selfhost"', 'TEAMUSAGE_MODE = "selfhost"'],
+  ["[ http_service ] opened a second time, with spacing", "[ http_service ]\n  internal_port = 9999", "internal_port = 9999"],
+  ["[http_service] opened a second time, with a trailing comment", "[http_service] # again\n  internal_port = 9999", "internal_port = 9999"],
+];
+for (const [name, appended, line] of REPEATED_TABLES) {
+  test(`a setting written twice because ${name}`, () =>
+    expectFailure(checkCopy("fly.toml", (text) => `${text}\n${appended}\n`), new RegExp(`fly\\.toml: the line "${line}" sets a key that its table already set`)));
+}

@@ -32,7 +32,8 @@ export function serviceStatus(o: { dataDir: string; db: Db; measure?: (dir: stri
     const failing: Failing[] = [];
     if (storageFailing(o.dataDir, o.db, measure)) failing.push("storage");
     if (o.backup && !o.backup.fresh()) failing.push("backup");
-    if ((o.backup?.bytes() ?? 0) > MAX_BACKUP_BYTES) failing.push("backup-size");
+    const copyBytes = o.backup?.bytes(); // undefined without a watch, and before its first good listing: nothing to fail yet
+    if (copyBytes !== undefined && copyBytes > MAX_BACKUP_BYTES) failing.push("backup-size");
     return failing;
   };
 }

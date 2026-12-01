@@ -183,7 +183,8 @@ Uploads of 50 and of 1,000 records made no second full snapshot.
 Point two monitors at it: `https://teamusage.dev/api/health` (is it up) and `https://teamusage.dev/api/status`
 (is it healthy), every 5 minutes, with email. When `backup` fails, read `fly logs -a teamusage` for Litestream's
 errors (an expired or revoked R2 token is the likely cause), fix the cause, and the status returns by itself (the
-return to 200 with a new token was not measured). When
+return to 200 with a new token was not measured). A listing the server cannot read, for example after a Litestream
+upgrade that changes its output, also shows as `backup`, with "the backup copy could not be listed" in the log. When
 `storage` fails, grow the volume (below). Below 15% free space the server also refuses requests that add rows.
 
 When `backup-size` fails, look at the bucket's size in Cloudflare's dashboard. R2's free allowance is 10 GB and the

@@ -42,29 +42,31 @@ const tomlLines = (text) => text.split("\n").map((raw) => raw.trim());
 
 /**
  * The `key = value` lines of a TOML text, each with its table (`http_service` for `[http_service]` and `[[http_service]]`)
- * and the number of the header it follows (0 for the top of the file), which tells two elements of one array apart.
+ * and its scope: the keys of one scope must be different. A plain table is one scope however often it is opened; each
+ * element of an array of tables, and the top of the file, is a scope of its own.
  */
 export function tomlEntries(text) {
   const entries = [];
   let table = "";
-  let section = 0;
+  let scope = "top";
+  let elements = 0;
   for (const line of tomlLines(text)) {
     const header = tomlHeader(line);
     if (header) {
       table = header.name;
-      section++;
+      scope = header.array ? `element ${++elements}` : `table ${header.name}`;
     }
     const entry = ENTRY.exec(line);
-    if (entry) entries.push({ table, section, key: entry[1], value: entry[2].trim(), line });
+    if (entry) entries.push({ table, scope, key: entry[1], value: entry[2].trim(), line });
   }
   return entries;
 }
 
-/** The entries (of tomlEntries) that set a key their own table, or the same element of its array, has already set: TOML forbids it. */
+/** The entries (of tomlEntries) that set a key which an earlier entry of the same scope has set: TOML forbids it. */
 export function tomlRepeated(entries) {
   const seen = new Set();
-  return entries.filter(({ section, key }) => {
-    const id = `${section}\n${key}`;
+  return entries.filter(({ scope, key }) => {
+    const id = `${scope}\n${key}`;
     const repeated = seen.has(id);
     seen.add(id);
     return repeated;
