@@ -5,7 +5,7 @@
 import { FLY, flyCommand, LITESTREAM, literal, OPERATIONS, PRIVACY_EN, PRIVACY_RU } from "./check-deploy.context.mjs";
 import { VOLUME_GB } from "./fly-expected.mjs";
 
-/** The Fly regions the privacy page may name, by the city's name in each language; the Russian text writes it after «во». */
+/** The Fly regions the privacy page may name, by the city's name in each language; the Russian text writes it after «в» or «во». */
 const FLY_REGIONS = [{ code: "fra", en: "Frankfurt", ru: "Франкфурте" }];
 
 /** Fails unless the Russian text names `expected`, the English text's word, where `pattern` finds it. */
@@ -24,7 +24,7 @@ function checkRegion(c, english) {
     return undefined;
   }
   c.expect("", "primary_region", literal(region.code));
-  checkRussian(c, /на сервере Fly\.io во ([^ ]+) \(/, "the city of the server", (name) => name, region.ru);
+  checkRussian(c, /на сервере Fly\.io во? ([^ ]+) \(/, "the city of the server", (name) => name, region.ru);
   return region.code;
 }
 

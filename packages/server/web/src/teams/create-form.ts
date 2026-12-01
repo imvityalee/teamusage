@@ -7,8 +7,8 @@ import { MAX_OWNED } from "./teams.js";
 
 /** The server's own texts of the refusals the page knows (`src/routes-teams.ts`). */
 const OWNS_MOST = `you already own ${MAX_OWNED} teams`;
-const SIGN_UPS_PAUSED = "sign-ups are paused";
-const BY_APPROVAL = "team creation is by approval";
+export const SIGN_UPS_PAUSED = "sign-ups are paused";
+export const BY_APPROVAL = "team creation is by approval";
 
 /** What is wrong with the form before it is sent: the name (empty or over the server's limit once trimmed), the choice (none made), or nothing. */
 export function checkForm(name: string, access: string | null): "name" | "access" | null {

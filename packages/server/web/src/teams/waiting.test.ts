@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, test } from "vitest";
 import { json, type Page } from "../site/page.fixture.js";
-import { BETA_CONTACT, boot, UNLISTED_GITHUB_ID, UNLISTED_LOGIN, unlisted } from "./page.fixture.js";
+import { BETA_CONTACT, boot, UNLISTED_GITHUB_ID, UNLISTED_LOGIN, unlistedResponse } from "./page.fixture.js";
 import { strings } from "./strings.js";
 
 /** The waiting view: a GitHub account the server will not let create a team yet (the contact is always an example.com address). */
@@ -26,7 +26,7 @@ function mail() {
 
 describe("who sees it", () => {
   test("a person who may not create and has no team sees the view in place of the form", async () => {
-    page = await boot("", unlisted([]));
+    page = await boot("", unlistedResponse([]));
     expect(page.shownViews()).toEqual(["waiting"]);
     expect(page.$("#waiting-who").textContent).toBe(`Signed in with GitHub as ${LOGIN}`);
     expect(page.doc.querySelector('[data-view="waiting"] h1')?.textContent).toBe(strings.en.waitingTitle);
@@ -34,7 +34,7 @@ describe("who sees it", () => {
   });
 
   test("a person with one team who asks for #new sees it, and Back to your teams leads to the list", async () => {
-    page = await boot("#new", unlisted([OWNER]));
+    page = await boot("#new", unlistedResponse([OWNER]));
     expect(page.shownViews()).toEqual(["waiting"]);
     expect(page.$("#waiting-back").hidden).toBe(false);
     expect(page.$("#waiting-back a").getAttribute("href")).toBe("#all");
@@ -43,7 +43,7 @@ describe("who sees it", () => {
   });
 
   test("Back to your teams is not offered to a person with no team", async () => {
-    page = await boot("", unlisted([]));
+    page = await boot("", unlistedResponse([]));
     expect(page.$("#waiting-back").hidden).toBe(true);
   });
 
@@ -58,7 +58,7 @@ describe("who sees it", () => {
 
 describe("the address that writes to us", () => {
   test("is a real link whose recipient is exactly the contact and whose subject and body hold exactly the login and the id", async () => {
-    page = await boot("", unlisted([]));
+    page = await boot("", unlistedResponse([]));
     const link = page.$<HTMLAnchorElement>("#waiting-write");
     expect(link.tagName).toBe("A");
     expect(link.className).toBe("btn primary");
@@ -72,7 +72,7 @@ describe("the address that writes to us", () => {
   });
 
   test("the address is also shown as text, for a person with no mail program", async () => {
-    page = await boot("", unlisted([]));
+    page = await boot("", unlistedResponse([]));
     expect(page.$("#waiting-address").textContent).toBe(CONTACT);
   });
 
@@ -83,7 +83,7 @@ describe("the address that writes to us", () => {
     ["a line break and markup", "a\r\nBcc: x@example.com<img src=x>", CONTACT],
     ["a contact that holds them too", LOGIN, "a@example.com?bcc=x&cc=y#%0A<i>"],
   ])("%s in the login or the contact adds no header, no recipient and no markup", async (_what, login, contact) => {
-    page = await boot("", unlisted([], { login, contact }));
+    page = await boot("", unlistedResponse([], { login, contact }));
     const { href, to, headers, subject, body } = mail();
     expect(href.match(/\?/g)).toHaveLength(1);
     expect(href.match(/&/g)).toHaveLength(1);
@@ -100,7 +100,7 @@ describe("the address that writes to us", () => {
 
 describe("no contact", () => {
   test("neither the button nor the address is drawn, and the second wording is shown", async () => {
-    page = await boot("", unlisted([], { contact: null }));
+    page = await boot("", unlistedResponse([], { contact: null }));
     expect(page.shownViews()).toEqual(["waiting"]);
     expect(page.$("#waiting-actions").hidden).toBe(true);
     expect(page.$("#waiting-write").getAttribute("href")).toBeNull();
@@ -112,7 +112,7 @@ describe("no contact", () => {
 
 describe("language", () => {
   test("a switch redraws every text of the view, the mail's subject and body included", async () => {
-    page = await boot("", unlisted([OWNER]));
+    page = await boot("", unlistedResponse([OWNER]));
     await page.goTo("#new");
     page.press('#lang [data-lang="ru"]');
     expect(page.$("#waiting-who").textContent).toBe(fill(strings.ru.signedInAs, { login: LOGIN }));
@@ -127,7 +127,7 @@ describe("language", () => {
   });
 
   test("the second wording is redrawn too", async () => {
-    page = await boot("", unlisted([], { contact: null }));
+    page = await boot("", unlistedResponse([], { contact: null }));
     page.press('#lang [data-lang="ru"]');
     expect(page.$("#waiting-text").textContent).toBe(strings.ru.waitingTextNoContact);
   });
@@ -135,7 +135,7 @@ describe("language", () => {
 
 describe("the list's link for a person who may not create", () => {
   test("says how to add a team in both languages and leads to the waiting view", async () => {
-    page = await boot("", unlisted([OWNER, VIEWER]));
+    page = await boot("", unlistedResponse([OWNER, VIEWER]));
     expect(page.shownViews()).toEqual(["list"]);
     expect(page.$("#create-link").textContent).toBe("How to add a team");
     page.press('#lang [data-lang="ru"]');
@@ -152,7 +152,7 @@ describe("the list's link for a person who may not create", () => {
 
   test("at the most owned teams the link is still gone", async () => {
     const five = [1, 2, 3, 4, 5].map((n) => ({ id: `${n}`.repeat(16), name: `T${n}`, role: "owner" as const }));
-    page = await boot("", unlisted(five));
+    page = await boot("", unlistedResponse(five));
     expect(page.$("#create-link").hidden).toBe(true);
   });
 });

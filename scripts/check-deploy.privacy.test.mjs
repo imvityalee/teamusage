@@ -91,11 +91,24 @@ test("an English text that names a city with no Fly region the check knows", () 
     /packages\/server\/web\/src\/legal\/privacy\.en\.ts: Amsterdam is not the city of a Fly region the check knows/,
   ));
 
+const CITY_SENTENCE = "Fly.io во Франкфурте (";
+
 test("a Russian text that names another city", () =>
   expectFailure(
-    checkWith(PRIVACY_RU, "Fly.io во Франкфурте (", "Fly.io во Амстердаме ("),
+    checkWith(PRIVACY_RU, CITY_SENTENCE, "Fly.io в Амстердаме ("),
     /packages\/server\/web\/src\/legal\/privacy\.ru\.ts: Амстердаме must be Франкфурте, as the English text says/,
   ));
+
+for (const [what, replacement] of [
+  ["names no city", "Fly.io ("],
+  ["writes the city after a colon", "Fly.io: Франкфурт, Германия ("],
+]) {
+  test(`a Russian text that ${what}`, () =>
+    expectFailure(
+      checkWith(PRIVACY_RU, CITY_SENTENCE, replacement),
+      /packages\/server\/web\/src\/legal\/privacy\.ru\.ts: cannot read the city of the server/,
+    ));
+}
 
 test("a volume command that names the app with --app is held to the same flags", () =>
   expectFailure(

@@ -112,7 +112,7 @@ describe("TEAMUSAGE_BETA_CONTACT", () => {
   });
 
   test("shapes with + . _ - in the part before the @ and . - in the part after are accepted", () => {
-    for (const address of ["a.b_c+tag-d@example.com", "o@a-b.example.co", "9@9.9"]) expect(contactOf(address)).toBe(address);
+    for (const address of ["a.b_c+tag-d@example.com", "o@a-b.example.com", "9@9.sub.example.com"]) expect(contactOf(address)).toBe(address);
   });
 
   // Anything outside the allowed letters, digits and . _ + - (before) or . - (after) is refused, on either side.

@@ -1,6 +1,6 @@
 import type { Lang } from "../lang.js";
 import type { translator } from "../site/i18n.js";
-import { mayCreate, type GithubUser } from "../site/session.js";
+import type { GithubUser } from "../site/session.js";
 import type { TeamsKey } from "./strings.js";
 
 /** The waiting view: what a GitHub account sees in place of the form while the server does not let it create a team. */
@@ -24,11 +24,10 @@ export function waitingView({ doc, t, lang }: Deps): { paint(user: GithubUser | 
 
   /**
    * Draws the view for a GitHub user who may not create a team; with no user (after sign-out) it empties it, the link's address
-   * included, so nothing of the person stays in the document. One who may create is left alone (the view is not shown).
+   * included, so nothing of the person stays in the document. The page shows it only to one who may not create.
    * Everything is drawn as text; the link's address is the one property set.
    */
   function paint(user: GithubUser | null): void {
-    if (user !== null && mayCreate(user)) return;
     const contact = user?.betaContact ?? null;
     who.textContent = user === null ? "" : t(lang(), "signedInAs", { login: user.login });
     text.textContent = t(lang(), contact === null ? "waitingTextNoContact" : "waitingText");

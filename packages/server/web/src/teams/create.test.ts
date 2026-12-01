@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, test, vi } from "vitest";
 import { json, nobody, user, type Page } from "../site/page.fixture.js";
 import { worstCase } from "../site/worst-case.fixture.js";
-import { boot, unlisted } from "./page.fixture.js";
+import { boot, unlistedResponse } from "./page.fixture.js";
 import { strings } from "./strings.js";
 
 const NEW_ID = "abcdef0123456789";
@@ -214,7 +214,7 @@ describe("a 401 while creating", () => {
 
 describe("a 403 because the person is not on the list any more", () => {
   test("asks who the person is again and shows the waiting view, with none of the server's English drawn", async () => {
-    await openForm(refused(403, "team creation is by approval"), unlisted([]));
+    await openForm(refused(403, "team creation is by approval"), unlistedResponse([]));
     fill("Acme", "members");
     page.press("#create");
     await page.flush();

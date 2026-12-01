@@ -57,7 +57,7 @@ names and digests only; it may be run anywhere.
 | `TEAMUSAGE_GITHUB_CLIENT_SECRET` | that app's client secret |
 | `TEAMUSAGE_CODE_KEY` | the key that seals team codes: 32 random bytes in base64, new for production |
 | `TEAMUSAGE_OPERATOR_GITHUB_IDS` | the numeric GitHub id of the owner; it opens `/operator` (it is public) |
-| `TEAMUSAGE_TEAM_CREATOR_GITHUB_IDS` | who may create a team besides the operators: numeric GitHub ids separated by commas (at most 500), or `*` for everyone; unset or empty means the operators only; anything else stops the server (see "Approve a person") |
+| `TEAMUSAGE_TEAM_CREATOR_GITHUB_IDS` | who may create a team besides the operators: numeric GitHub ids separated by commas (at most 500), or `*` for everyone; unset or empty means the operators only (nobody, if no operator is set either); anything else stops the server (see "Approve a person") |
 | `TEAMUSAGE_BETA_CONTACT` | the owner's e-mail address, behind the button that asks for approval; unset or empty means no button; a value that is not one plain e-mail address stops the server |
 | `TEAMUSAGE_BACKUP_BUCKET` | the name of the R2 bucket |
 | `TEAMUSAGE_BACKUP_ENDPOINT` | the bucket's S3 address, `https://<account id>.eu.r2.cloudflarestorage.com`, without the bucket name |
@@ -86,9 +86,11 @@ that test before trusting the limit.
 
 Unless the list is `*`, a new team is created only by an operator (the accounts in `TEAMUSAGE_OPERATOR_GITHUB_IDS`) or
 by a person on the list in `TEAMUSAGE_TEAM_CREATOR_GITHUB_IDS`. Anyone else who signs in is told that teams are added
-by approval and, if `TEAMUSAGE_BETA_CONTACT` is set, gets a button that opens an e-mail to that address. To approve someone:
+by approval and, if `TEAMUSAGE_BETA_CONTACT` is set, gets a button that opens an e-mail to that address; the address is
+also shown as text under the button. To approve someone:
 
-1. Read the numeric GitHub id in their e-mail, for example `7654321`; it is not the login.
+1. Read the numeric GitHub id in their e-mail, for example `7654321`; it is not the login. If the e-mail lacks it, the
+   public `https://api.github.com/users/<login>` answer has it as `id`.
 2. Add it to the list in the password manager. The list is one value: set the whole of it again, in your own terminal
    with the new value on the clipboard (as in "The secrets", without `--stage`):
 

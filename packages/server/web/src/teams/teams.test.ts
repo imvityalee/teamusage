@@ -11,7 +11,7 @@ const ADMIN: Team = { ...OWNED, id: "4444444444444444", role: "admin" };
 const user = (teams: Team[]): MeAnswer => ({ kind: "me", me: { kind: "user", githubId: 9_104_227, login: "bob", teams } });
 const mayCreate = (teams: Team[]): MeAnswer => ({ kind: "me", me: { kind: "user", githubId: 9_104_227, login: "bob", teams, mayCreateTeam: true } });
 /** A GitHub account the server will not let create a team yet. */
-const unlisted = (teams: Team[]): MeAnswer => ({
+const unlistedSession = (teams: Team[]): MeAnswer => ({
   kind: "me",
   me: { kind: "user", githubId: 9_104_227, login: "bob", teams, mayCreateTeam: false, betaContact: "owner@example.com" },
 });
@@ -33,13 +33,13 @@ describe("teamsView", () => {
     ["two teams, #new", user([OWNED, ADMIN]), "#new", { view: "create" }],
     ["may create (said so), no team", mayCreate([]), "", { view: "create" }],
     ["may create (said so), one team, #new", mayCreate([OWNED]), "#new", { view: "create" }],
-    ["may not create, no team", unlisted([]), "", { view: "waiting" }],
-    ["may not create, no team, #all", unlisted([]), "#all", { view: "waiting" }],
-    ["may not create, one team, #new", unlisted([OWNED]), "#new", { view: "waiting" }],
-    ["may not create, two teams, #new", unlisted([OWNED, VIEWED]), "#new", { view: "waiting" }],
-    ["may not create, one team", unlisted([OWNED]), "", { go: "/team?team=1111111111111111" }],
-    ["may not create, one team, #all", unlisted([OWNED]), "#all", { view: "list" }],
-    ["may not create, two teams", unlisted([OWNED, VIEWED]), "", { view: "list" }],
+    ["may not create, no team", unlistedSession([]), "", { view: "waiting" }],
+    ["may not create, no team, #all", unlistedSession([]), "#all", { view: "waiting" }],
+    ["may not create, one team, #new", unlistedSession([OWNED]), "#new", { view: "waiting" }],
+    ["may not create, two teams, #new", unlistedSession([OWNED, VIEWED]), "#new", { view: "waiting" }],
+    ["may not create, one team", unlistedSession([OWNED]), "", { go: "/team?team=1111111111111111" }],
+    ["may not create, one team, #all", unlistedSession([OWNED]), "#all", { view: "list" }],
+    ["may not create, two teams", unlistedSession([OWNED, VIEWED]), "", { view: "list" }],
     ["a session that could not be read", { kind: "failed" }, "", { view: "failed" }],
     ["a server with no accounts", { kind: "noAccounts" }, "", { view: "failed" }],
   ])("%s", (_name, session, hash, expected) => expect(teamsView(session, hash)).toEqual(expected));
