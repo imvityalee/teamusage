@@ -8,6 +8,7 @@ import { MAX_OWNED } from "./teams.js";
 /** The server's own texts of the refusals the page knows (`src/routes-teams.ts`). */
 const OWNS_MOST = `you already own ${MAX_OWNED} teams`;
 const SIGN_UPS_PAUSED = "sign-ups are paused";
+const BY_APPROVAL = "team creation is by approval";
 
 /** What is wrong with the form before it is sent: the name (empty or over the server's limit once trimmed), the choice (none made), or nothing. */
 export function checkForm(name: string, access: string | null): "name" | "access" | null {
@@ -20,6 +21,8 @@ export type CreateError = "name" | "ownsMost" | "paused" | "refused" | "failed" 
 export type CreateOutcome =
   | { kind: "created"; team: string }
   | { kind: "signedOut" }
+  /** The person is not on the list (any more): the page asks the server who they are again. */
+  | { kind: "notListed" }
   | { kind: "error"; error: CreateError; serverText?: string };
 
 const error = (e: CreateError): CreateOutcome => ({ kind: "error", error: e });
@@ -38,6 +41,7 @@ export function createOutcome(result: ApiResult<{ team: { id: string } }>): Crea
     case "failed":
       return error("failed");
     case "refused":
+      if (result.status === 403 && result.error === BY_APPROVAL) return { kind: "notListed" };
       if (result.status === 409 && result.error === OWNS_MOST) return error("ownsMost");
       if (result.status === 503 && result.error === SIGN_UPS_PAUSED) return error("paused");
       if (result.status === 400 && result.error === INVALID_NAME) return error("name");

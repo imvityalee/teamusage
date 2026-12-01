@@ -22,7 +22,7 @@
 .field-error { color: var(--danger); overflow-wrap: anywhere; }
 /* The choices (.options, .option) are in site.css: the team page's dialog draws them too. */
 
-/* The waiting view: the login in the small line is a long word that wraps, and the address is text a person can select whole. */
-.page.teams .small { overflow-wrap: anywhere; }
+/* The waiting view: the login in its small line is a long word that wraps, and the address is text a person can select whole. */
+#waiting-who { overflow-wrap: anywhere; }
 .waiting-address { margin: 12px 0 0; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 14px; color: var(--muted);
   overflow-wrap: anywhere; -webkit-user-select: all; user-select: all; }

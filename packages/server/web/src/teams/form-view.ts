@@ -19,6 +19,8 @@ type Deps = {
   assign(path: string): void;
   /** The server did not know the person: the page shows its sign-in panel. */
   onSignedOut(): void;
+  /** The server no longer lets the person create a team: the page reads the session again. */
+  onNotListed(): void;
 };
 
 /** A refusal that belongs to no field; it is shown in the page's own sentence, an unknown one with the server's text inside it. */
@@ -93,6 +95,7 @@ export function formView(deps: Deps): FormView {
     if (outcome.kind === "created") return deps.assign(teamPath(outcome.team));
     busy = false;
     if (outcome.kind === "signedOut") return deps.onSignedOut();
+    if (outcome.kind === "notListed") return deps.onNotListed();
     const { error, serverText } = outcome;
     problem = { name: error === "name", access: false, notice: error === "name" ? null : error, serverText };
     paint();

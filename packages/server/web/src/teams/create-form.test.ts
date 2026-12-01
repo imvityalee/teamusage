@@ -52,6 +52,7 @@ describe("createOutcome", () => {
     ["401", { kind: "unauthorized" }, { kind: "signedOut" }],
     ["409, the owner's limit", refused(409, MOST), { kind: "error", error: "ownsMost" }],
     ["403, cross-site: another refusal, its text kept", refused(403, "cross-site request refused"), { kind: "error", error: "refused", serverText: "cross-site request refused" }],
+    ["403, taken off the list while the form was open", refused(403, "team creation is by approval"), { kind: "notListed" }],
     ["503, sign-ups paused", refused(503, "sign-ups are paused"), { kind: "error", error: "paused" }],
     ["503 of another text", refused(503, ""), { kind: "error", error: "failed" }],
     ["400, invalid name", refused(400, "invalid name"), { kind: "error", error: "name" }],

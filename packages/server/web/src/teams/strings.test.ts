@@ -22,3 +22,7 @@ test("the page has no inline script, style attribute or event attribute", () => 
   expect(html).not.toMatch(/<script(?![^>]*\bsrc=)/);
   expect(html).not.toMatch(/\sstyle=|\son[a-z]+=/);
 });
+
+test("the list's link reads 'Create a team' in the HTML until the page draws it, and that is the key's English", () => {
+  expect(/id="create-link"[^>]*>([^<]*)</.exec(html)?.[1]).toBe(strings.en.createTeamLink);
+});

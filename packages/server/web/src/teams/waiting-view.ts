@@ -22,17 +22,22 @@ export function waitingView({ doc, t, lang }: Deps): { paint(user: GithubUser | 
   const address = byId("waiting-address");
   const back = byId("waiting-back");
 
-  /** Draws the view for a GitHub user who may not create a team; for anyone else it leaves it as it is (it is not shown). Everything is drawn as text; the link's address is the one property set. */
+  /**
+   * Draws the view for a GitHub user who may not create a team; with no user (after sign-out) it empties it, the link's address
+   * included, so nothing of the person stays in the document. One who may create is left alone (the view is not shown).
+   * Everything is drawn as text; the link's address is the one property set.
+   */
   function paint(user: GithubUser | null): void {
-    if (user === null || mayCreate(user)) return;
-    const contact = user.betaContact ?? null;
-    who.textContent = t(lang(), "signedInAs", { login: user.login });
+    if (user !== null && mayCreate(user)) return;
+    const contact = user?.betaContact ?? null;
+    who.textContent = user === null ? "" : t(lang(), "signedInAs", { login: user.login });
     text.textContent = t(lang(), contact === null ? "waitingTextNoContact" : "waitingText");
-    actions.hidden = address.hidden = contact === null;
+    actions.hidden = contact === null;
+    address.hidden = contact === null;
     address.textContent = contact ?? "";
-    if (contact === null) write.removeAttribute("href");
+    if (user === null || contact === null) write.removeAttribute("href");
     else write.href = mailTo(contact, t(lang(), "mailSubject", { login: user.login }), t(lang(), "mailBody", { login: user.login, id: user.githubId }));
-    back.hidden = user.teams.length === 0;
+    back.hidden = (user?.teams.length ?? 0) === 0;
   }
   return { paint };
 }

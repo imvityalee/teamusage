@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, test, vi } from "vitest";
 import { json, nobody, user, type Page } from "../site/page.fixture.js";
 import { worstCase } from "../site/worst-case.fixture.js";
-import { boot } from "./page.fixture.js";
+import { boot, unlisted } from "./page.fixture.js";
 import { strings } from "./strings.js";
 
 const NEW_ID = "abcdef0123456789";
@@ -209,5 +209,20 @@ describe("a 401 while creating", () => {
     expect(page.$("#account").hidden).toBe(true);
     expect(page.calls.map((c) => c.url)).toEqual(["/api/me", "/api/teams"]);
     expect(page.assign).not.toHaveBeenCalled();
+  });
+});
+
+describe("a 403 because the person is not on the list any more", () => {
+  test("asks who the person is again and shows the waiting view, with none of the server's English drawn", async () => {
+    await openForm(refused(403, "team creation is by approval"), unlisted([]));
+    fill("Acme", "members");
+    page.press("#create");
+    await page.flush();
+    expect(page.calls.map((c) => c.url)).toEqual(["/api/me", "/api/teams", "/api/me"]);
+    expect(page.shownViews()).toEqual(["waiting"]);
+    expect(page.doc.body.textContent).not.toContain("team creation is by approval");
+    expect(shown("#form-notice")).toBe(false);
+    page.press('#lang [data-lang="ru"]');
+    expect(page.doc.body.textContent).not.toContain("team creation is by approval");
   });
 });

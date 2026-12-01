@@ -50,6 +50,7 @@ const form = formView({
   lang: () => lang,
   request,
   assign: (path) => location.assign(path),
+  onNotListed: () => void load(),
   onSignedOut: () => {
     session = { kind: "none" };
     route();
@@ -73,7 +74,8 @@ function paint(): void {
   const user = userOf(session);
   const teams = user?.teams ?? [];
   drawTeams(ui.teamList, teams, t, lang);
-  paintOwned(ui.ownedLine, ui.createLink, teams.filter((team) => team.role === "owner").length, user === null || mayCreate(user), t, lang);
+  const linkLabel = user !== null && !mayCreate(user) ? "requestTeamLink" : "createTeamLink";
+  paintOwned(ui.ownedLine, ui.createLink, teams.filter((team) => team.role === "owner").length, linkLabel, t, lang);
   ui.backToTeams.hidden = teams.length === 0;
   paintAccount(document, user?.login ?? null);
   ui.signOut.disabled = signingOut;

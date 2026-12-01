@@ -1,26 +1,15 @@
 import { afterEach, describe, expect, test } from "vitest";
 import { json, type Page } from "../site/page.fixture.js";
-import { boot } from "./page.fixture.js";
+import { BETA_CONTACT, boot, UNLISTED_GITHUB_ID, UNLISTED_LOGIN, unlisted } from "./page.fixture.js";
 import { strings } from "./strings.js";
 
 /** The waiting view: a GitHub account the server will not let create a team yet (the contact is always an example.com address). */
 
-const CONTACT = "owner@example.com";
-const LOGIN = "acme-admin";
-const GITHUB_ID = 9_104_227;
+const CONTACT = BETA_CONTACT;
+const LOGIN = UNLISTED_LOGIN;
+const GITHUB_ID = UNLISTED_GITHUB_ID;
 const OWNER = { id: "1111111111111111", name: "Acme", role: "owner" as const };
 const VIEWER = { id: "2222222222222222", name: "Zed", role: "viewer" as const };
-
-/** `/api/me` for a person who may not create a team. */
-const unlisted = (teams: { id: string; name: string; role: "owner" | "admin" | "viewer" }[], over: { login?: string; contact?: string | null } = {}) =>
-  json({
-    kind: "user",
-    githubId: GITHUB_ID,
-    login: over.login ?? LOGIN,
-    teams: teams.map((t) => ({ ...t, dashboardAccess: "members" })),
-    mayCreateTeam: false,
-    betaContact: over.contact === undefined ? CONTACT : over.contact,
-  });
 
 const fill = (text: string, vars: Record<string, string | number>) => text.replace(/\{(\w+)\}/g, (_, k: string) => String(vars[k]));
 
