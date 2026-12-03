@@ -6,13 +6,12 @@ export type StageCounts = Record<Stage, number>;
 /** Work counts, summed over some people and the window. Lines added and removed are never part of the answer. */
 export interface WorkCounts {
   fileEdits: number;
-  commits: number;
   sessions: number;
 }
 
 /**
  * The answer of `GET /api/company`. The server leaves out every block the asker may not see; a block that is
- * absent is not hidden by the page. Pull requests are not part of it yet (open question).
+ * absent is not hidden by the page. Commits and pull requests are not counted.
  */
 export interface CompanyView {
   scoreVersion: number;
@@ -60,7 +59,6 @@ export interface CompanyView {
     activeDays: number;
     engagedDays: number;
     fileEdits: number;
-    commits: number;
     sessions: number;
     lastActiveDay: string | null;
     /** How much of the window the person's data covers. */
