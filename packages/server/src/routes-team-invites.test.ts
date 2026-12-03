@@ -66,7 +66,7 @@ test("the owner invites an admin; the link works once, for whoever of ten people
 test("an invite can be accepted for 7 days", async () => {
   const [early, late] = [await inviteToken("bob", w.B, "viewer"), await inviteToken("bob", w.B, "viewer")];
   w.clock.t += 7 * DAY_MS - 1;
-  expect(await (await post("eve", ACCEPT, { token: early })).json()).toEqual({ team: { id: w.B.publicId, name: w.B.name, role: "viewer", dashboardAccess: "members" } });
+  expect(await (await post("eve", ACCEPT, { token: early })).json()).toEqual({ team: { id: w.B.publicId, name: w.B.name, role: "viewer", dashboardAccess: "members", stageNames: "admins", scoreAccounts: "all" } });
   w.clock.t += 1;
   const res = await post("zoe", ACCEPT, { token: late });
   expect(res.status).toBe(404);

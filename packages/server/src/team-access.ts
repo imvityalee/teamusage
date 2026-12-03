@@ -40,4 +40,6 @@ export const userTeam = (a: TeamAccess): UserTeam => ({
   name: a.team.name,
   role: a.role,
   dashboardAccess: a.team.dashboardAccess,
+  stageNames: a.team.stageNames,
+  scoreAccounts: a.team.scoreAccounts,
 });

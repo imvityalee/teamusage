@@ -87,3 +87,11 @@ export function selfHostedInUseAt5(file: string, sessionId: string): { inviteCod
   db.close();
   return { inviteCode };
 }
+
+/** A hosted server at version 8, with SQL of that version: the server of `hostedAt7` after step 8, with an invite waiting in its team. */
+export function hostedAt8(): Db {
+  const db = hostedAt7();
+  runSteps(db, STEPS.slice(0, 8));
+  db.prepare("insert into admin_invites (id, team_id, role, token_hash, created_at, expires_at) values (?, 1, 'viewer', ?, ?, ?)").run("1".repeat(16), "h".repeat(64), T, T);
+  return db;
+}

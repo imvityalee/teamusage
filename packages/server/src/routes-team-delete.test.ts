@@ -223,7 +223,7 @@ test("a user with a role in another team keeps their users row; the GitHub sessi
   expect((await deleteAs(w, "bob", w.B)).status).toBe(204);
   expect(userRow(PEOPLE.cyd.githubId)).toBeDefined();
   expect(userRow(PEOPLE.dee.githubId)).toBeUndefined();
-  const teamA = { id: w.A.publicId, name: w.A.name, role: "viewer", dashboardAccess: "members" };
+  const teamA = { id: w.A.publicId, name: w.A.name, role: "viewer", dashboardAccess: "members", stageNames: "admins", scoreAccounts: "all" };
   expect(await (await as("cyd", "/api/me")).json()).toEqual({ kind: "user", githubId: PEOPLE.cyd.githubId, login: "cyd", teams: [teamA], mayCreateTeam: true });
   expect(await (await as("dee", "/api/me")).json()).toEqual({ kind: "user", githubId: PEOPLE.dee.githubId, login: "dee", teams: [], mayCreateTeam: true });
 });

@@ -76,7 +76,7 @@ test("roles and teams are seen only by their own user", () => {
   const a = make();
   expect(roleIn(db, a.team.id, 2)).toBeNull();
   expect(teamsOf(db, 2)).toEqual([]);
-  expect(teamsOf(db, 1)).toEqual([{ id: a.team.publicId, name: "Acme", role: "owner", dashboardAccess: "members" }]);
+  expect(teamsOf(db, 1)).toEqual([{ id: a.team.publicId, name: "Acme", role: "owner", dashboardAccess: "members", stageNames: "admins", scoreAccounts: "all" }]);
   expect(teamByPublicId(db, a.team.publicId)).toEqual(a.team);
   expect(teamByPublicId(db, "0".repeat(16))).toBeNull();
 });
@@ -186,4 +186,13 @@ test("deleteTeam is false for an id that does not exist and for a second call", 
   expect(deleteTeam(db, team.id + 1)).toBe(false);
   expect(deleteTeam(db, team.id)).toBe(true);
   expect(deleteTeam(db, team.id)).toBe(false);
+});
+
+test("a team carries its two settings, 'admins' and 'all' at first, in the team and in its user's list", () => {
+  const { team } = make();
+  expect(team).toMatchObject({ stageNames: "admins", scoreAccounts: "all" });
+  db.prepare("update teams set stage_names = 'members', score_accounts = 'company' where id = ?").run(team.id);
+  expect(teamById(db, team.id)).toMatchObject({ stageNames: "members", scoreAccounts: "company" });
+  expect(teamByPublicId(db, team.publicId)).toMatchObject({ stageNames: "members", scoreAccounts: "company" });
+  expect(teamsOf(db, 1)).toMatchObject([{ stageNames: "members", scoreAccounts: "company" }]);
 });

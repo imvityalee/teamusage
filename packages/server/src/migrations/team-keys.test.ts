@@ -46,7 +46,7 @@ test("every column of every row is copied unchanged into team 1", () => {
   `);
   migrate(db);
   expect(db.prepare("select * from members").all()).toEqual([
-    { id: 7, team_id: 1, email: "ann@x.com", name: "Ann", created_at: "2026-10-01T01:00:00.000Z" },
+    { id: 7, team_id: 1, email: "ann@x.com", name: "Ann", created_at: "2026-10-01T01:00:00.000Z", group_id: null },
   ]);
   expect(db.prepare("select * from machines").all()).toEqual([
     {

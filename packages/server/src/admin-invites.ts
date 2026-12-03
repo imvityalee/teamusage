@@ -1,6 +1,6 @@
 import { randomBytes } from "node:crypto";
 import { countOf, sha256, writing, type Db } from "./db.js";
-import { newPublicId, roleIn, type DashboardAccess, type UserTeam } from "./hosted-teams.js";
+import { newPublicId, roleIn, type DashboardAccess, type ScoreAccounts, type StageNames, type UserTeam } from "./hosted-teams.js";
 import { MAX_ADMINS_AND_VIEWERS } from "./team-roles.js";
 import { ensureUser } from "./users.js";
 
@@ -28,7 +28,7 @@ export class InviteError extends Error {
 }
 
 /** An invite found by its token, with the team it gives a role in. */
-type InviteOfToken = { id: string; role: InviteRole; expiresAt: string; teamId: number; publicId: string; name: string; dashboardAccess: DashboardAccess };
+type InviteOfToken = { id: string; role: InviteRole; expiresAt: string; teamId: number; publicId: string; name: string; dashboardAccess: DashboardAccess; stageNames: StageNames; scoreAccounts: ScoreAccounts };
 
 const INVITE_COLUMNS = "id, role, created_at as createdAt, expires_at as expiresAt";
 
@@ -67,7 +67,8 @@ export function cancelInvite(db: Db, teamId: number, id: string): boolean {
 function inviteOfToken(db: Db, token: string): InviteOfToken | undefined {
   return db
     .prepare(
-      `select i.id, i.role, i.expires_at as expiresAt, t.id as teamId, t.public_id as publicId, t.name, t.dashboard_access as dashboardAccess
+      `select i.id, i.role, i.expires_at as expiresAt, t.id as teamId, t.public_id as publicId, t.name, t.dashboard_access as dashboardAccess,
+              t.stage_names as stageNames, t.score_accounts as scoreAccounts
        from admin_invites i join teams t on t.id = i.team_id
        where i.token_hash = ?`,
     )
@@ -99,6 +100,6 @@ export function acceptInvite(db: Db, token: string, user: { githubId: number; lo
     const { id: userId } = ensureUser(db, user);
     db.prepare("insert into team_roles (team_id, user_id, role, created_at) values (?, ?, ?, ?)").run(invite.teamId, userId, invite.role, iso(now));
     db.prepare("delete from admin_invites where id = ?").run(invite.id);
-    return { id: invite.publicId, name: invite.name, role: invite.role, dashboardAccess: invite.dashboardAccess };
+    return { id: invite.publicId, name: invite.name, role: invite.role, dashboardAccess: invite.dashboardAccess, stageNames: invite.stageNames, scoreAccounts: invite.scoreAccounts };
   });
 }

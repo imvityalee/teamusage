@@ -18,7 +18,7 @@ test("the owner, an admin and a viewer read their team; each sees their own role
     const res = await as(who, `/api/teams/${w.B.publicId}`);
     expect(res.status).toBe(200);
     expect(res.headers.get("cache-control")).toBe("no-store");
-    expect(await res.json()).toEqual({ team: { id: w.B.publicId, name: w.B.name, role, dashboardAccess: "members" } });
+    expect(await res.json()).toEqual({ team: { id: w.B.publicId, name: w.B.name, role, dashboardAccess: "members", stageNames: "admins", scoreAccounts: "all" } });
   }
 });
 test("a team the caller has no role in, a team that does not exist and a malformed id get one answer", async () => {
@@ -33,7 +33,7 @@ test("a team the caller has no role in, a team that does not exist and a malform
 });
 test("an admin renames the team; only the owner sets dashboard access, and an admin's attempt changes nothing", async () => {
   const rowA = teamRow(w.db, w.A.id);
-  expect(await (await patch("cyd", w.B, { name: "  Borealis Ёж 🦔  " })).json()).toEqual({ team: { id: w.B.publicId, name: "Borealis Ёж 🦔", role: "admin", dashboardAccess: "members" } });
+  expect(await (await patch("cyd", w.B, { name: "  Borealis Ёж 🦔  " })).json()).toEqual({ team: { id: w.B.publicId, name: "Borealis Ёж 🦔", role: "admin", dashboardAccess: "members", stageNames: "admins", scoreAccounts: "all" } });
   const refused = await patch("cyd", w.B, { name: "Mine now", dashboardAccess: "admins" });
   expect(refused.status).toBe(403);
   expect(await refused.json()).toEqual({ error: "your role does not allow this" });
@@ -55,7 +55,7 @@ test("the owner changes the name and the access in one request; the answer is th
   const res = await patch("bob", w.B, { name: "Boreal", dashboardAccess: "admins" });
   expect(res.status).toBe(200);
   expect(res.headers.get("cache-control")).toBe("no-store");
-  const team = { id: w.B.publicId, name: "Boreal", role: "owner", dashboardAccess: "admins" };
+  const team = { id: w.B.publicId, name: "Boreal", role: "owner", dashboardAccess: "admins", stageNames: "admins", scoreAccounts: "all" };
   expect(await res.json()).toEqual({ team });
   expect(await (await as("bob", `/api/teams/${w.B.publicId}`)).json()).toEqual({ team });
 });

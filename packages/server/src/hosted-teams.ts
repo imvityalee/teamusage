@@ -6,9 +6,27 @@ import { dropUsersWithoutRole, ensureUser } from "./users.js";
 
 export type Role = "owner" | "admin" | "viewer";
 export type DashboardAccess = "members" | "admins";
-export type TeamInfo = { id: number; publicId: string; name: string; dashboardAccess: DashboardAccess };
+/** Whether the names of the five stages are shown to admins only or to members too. */
+export type StageNames = "admins" | "members";
+/** Whether the usage score counts every account or company accounts only. */
+export type ScoreAccounts = "all" | "company";
+export type TeamInfo = {
+  id: number;
+  publicId: string;
+  name: string;
+  dashboardAccess: DashboardAccess;
+  stageNames: StageNames;
+  scoreAccounts: ScoreAccounts;
+};
 /** A team as its user sees it in a list: `id` is the public id. */
-export type UserTeam = { id: string; name: string; role: Role; dashboardAccess: DashboardAccess };
+export type UserTeam = {
+  id: string;
+  name: string;
+  role: Role;
+  dashboardAccess: DashboardAccess;
+  stageNames: StageNames;
+  scoreAccounts: ScoreAccounts;
+};
 
 /** Most teams one GitHub user may own. */
 export const MAX_TEAMS_PER_USER = 5;
@@ -23,7 +41,7 @@ export class TeamLimitError extends Error {
   }
 }
 
-const TEAM_COLUMNS = "id, public_id as publicId, name, dashboard_access as dashboardAccess";
+const TEAM_COLUMNS = "id, public_id as publicId, name, dashboard_access as dashboardAccess, stage_names as stageNames, score_accounts as scoreAccounts";
 const PUBLIC_ID = /^[a-f0-9]{16}$/;
 
 /** A new public id: 16 lowercase hex characters, the id a team is known by outside the server. */
@@ -39,7 +57,7 @@ export const isTeamName = (v: unknown): v is string => isDisplayName(v) && v.tri
 export const isDashboardAccess = (v: unknown): v is DashboardAccess => v === "members" || v === "admins";
 
 /** Inserts the team with its code hashed and sealed; returns its id. */
-function insertTeam(db: Db, team: Omit<TeamInfo, "id">, code: string, codeKey: Buffer): number {
+function insertTeam(db: Db, team: Pick<TeamInfo, "publicId" | "name" | "dashboardAccess">, code: string, codeKey: Buffer): number {
   const { lastInsertRowid } = db
     .prepare(
       `insert into teams (public_id, name, dashboard_access, code_hash, code_sealed, created_at)
@@ -70,7 +88,8 @@ export function createHostedTeam(
     const fields = { publicId: newPublicId(), name: a.name, dashboardAccess: a.dashboardAccess };
     const id = insertTeam(db, fields, code, a.codeKey);
     db.prepare("insert into team_roles (team_id, user_id, role, created_at) values (?, ?, 'owner', ?)").run(id, user.id, now());
-    return { team: { id, ...fields }, code };
+    const team = teamById(db, id) as TeamInfo;
+    return { team, code };
   });
 }
 
@@ -120,7 +139,8 @@ export function deleteTeam(db: Db, teamId: number): boolean {
 export function teamsOf(db: Db, githubId: number): UserTeam[] {
   return db
     .prepare(
-      `select t.public_id as id, t.name, r.role, t.dashboard_access as dashboardAccess
+      `select t.public_id as id, t.name, r.role, t.dashboard_access as dashboardAccess, t.stage_names as stageNames,
+              t.score_accounts as scoreAccounts
        from team_roles r join users u on u.id = r.user_id join teams t on t.id = r.team_id
        where u.github_id = ?
        order by t.name, t.public_id`,

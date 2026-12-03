@@ -17,10 +17,13 @@ const ADDED_MODELS_FROM = 100;
 
 /** A team with no row anywhere: what `rowsNaming` reads for a team that was removed. */
 export const NOTHING = {
+  activity: 0,
   admin_invites: 0,
   dashboard_links: 0,
+  groups: 0,
   machines: 0,
   members: 0,
+  seat_prices: 0,
   sessions: 0,
   team_roles: 0,
   teams: 0,

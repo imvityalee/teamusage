@@ -185,7 +185,7 @@ describe("codes", () => {
     expectNothingOf(text, other(code));
     const { token, memberId } = JSON.parse(text) as { token: string; memberId: number };
     const [teamId, at] = [w.teams[code].id, new Date().toISOString()];
-    expected[code].members.push({ id: memberId, team_id: teamId, email, name: "New Joiner", created_at: at });
+    expected[code].members.push({ id: memberId, team_id: teamId, email, name: "New Joiner", created_at: at, group_id: null });
     expected[code].machines.push({
       team_id: teamId, id: machineId, member_id: memberId, label: "joiner-laptop", token_hash: sha256(token), created_at: at, last_sync_at: null,
     });
@@ -209,8 +209,8 @@ describe("GET /api/me", () => {
     machineA: null,
     machineB: null,
     memberA: (t) => ({ kind: "member", team: { id: t.A.publicId, name: t.A.name }, memberId: t.A.memberId }),
-    ann: (t) => ({ kind: "user", githubId: 1, login: "ann", teams: [{ id: t.A.publicId, name: t.A.name, role: "owner", dashboardAccess: "members" }], mayCreateTeam: true }),
-    bob: (t) => ({ kind: "user", githubId: 2, login: "bob", teams: [{ id: t.B.publicId, name: t.B.name, role: "owner", dashboardAccess: "admins" }], mayCreateTeam: true }),
+    ann: (t) => ({ kind: "user", githubId: 1, login: "ann", teams: [{ id: t.A.publicId, name: t.A.name, role: "owner", dashboardAccess: "members", stageNames: "admins", scoreAccounts: "all" }], mayCreateTeam: true }),
+    bob: (t) => ({ kind: "user", githubId: 2, login: "bob", teams: [{ id: t.B.publicId, name: t.B.name, role: "owner", dashboardAccess: "admins", stageNames: "admins", scoreAccounts: "all" }], mayCreateTeam: true }),
     eve: () => ({ kind: "user", githubId: 3, login: "eve", teams: [], mayCreateTeam: true }),
   };
 

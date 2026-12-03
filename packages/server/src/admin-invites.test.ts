@@ -66,7 +66,7 @@ test("cancelInvite cancels the team's invite only; an id of another team or none
 test("acceptInvite gives the invite's role in the invite's team, uses the invite up and returns the team as the user sees it", () => {
   const rolesA = roleRows(w.db, w.A.id);
   const { token } = invite(w.B.id, "admin");
-  expect(acceptInvite(w.db, token, zoe, NOW)).toEqual({ id: w.B.publicId, name: w.B.name, role: "admin", dashboardAccess: "members" });
+  expect(acceptInvite(w.db, token, zoe, NOW)).toEqual({ id: w.B.publicId, name: w.B.name, role: "admin", dashboardAccess: "members", stageNames: "admins", scoreAccounts: "all" });
   expect(roleIn(w.db, w.B.id, zoe.githubId)).toBe("admin");
   expect(roleRows(w.db, w.A.id)).toEqual(rolesA);                     // zoe stays A's viewer
   expect(inviteRows(w.B.id)).toEqual([]);

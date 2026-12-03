@@ -153,12 +153,15 @@ test("the team schema has its indexes and every foreign key cascades on delete",
     const rows = db.pragma(`foreign_key_list(${table})`) as { id: number; table: string; on_delete: string }[];
     return [...new Map(rows.map((r) => [r.id, `${r.table} ${r.on_delete}`])).values()].sort();
   };
-  expect(foreignKeys("members")).toEqual(["teams CASCADE"]);
+  expect(foreignKeys("members")).toEqual(["groups SET NULL", "teams CASCADE"]);
   expect(foreignKeys("machines")).toEqual(["members CASCADE", "teams CASCADE"]);
   expect(foreignKeys("usage")).toEqual(["machines CASCADE", "members CASCADE"]);
   expect(foreignKeys("sessions")).toEqual(["machines CASCADE", "teams CASCADE"]);
   expect(foreignKeys("dashboard_links")).toEqual(["machines CASCADE"]);
   expect(foreignKeys("team_roles")).toEqual(["teams CASCADE", "users CASCADE"]);
   expect(foreignKeys("admin_invites")).toEqual(["teams CASCADE"]);
+  expect(foreignKeys("groups")).toEqual(["teams CASCADE"]);
+  expect(foreignKeys("seat_prices")).toEqual(["teams CASCADE"]);
+  expect(foreignKeys("activity")).toEqual(["machines CASCADE", "members CASCADE"]);
   expect(foreignKeys("users")).toEqual([]);
 });

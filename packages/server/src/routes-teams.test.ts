@@ -31,7 +31,7 @@ test("a signed-in user creates a team, owns it, and is given its code once", asy
   expect(body.team).toMatchObject({ name: "Acme", role: "owner", dashboardAccess: "members" });
   expect(body.code).toMatch(/^[a-f0-9]{24}$/);
   const me = (await (await app.request("/api/me", { headers: { Cookie: cookie } })).json()) as { teams: unknown[] };
-  expect(me.teams).toEqual([{ id: body.team.id, name: "Acme", role: "owner", dashboardAccess: "members" }]);
+  expect(me.teams).toEqual([{ id: body.team.id, name: "Acme", role: "owner", dashboardAccess: "members", stageNames: "admins", scoreAccounts: "all" }]);
 });
 test("a team created for its admins only says so in the answer and in /api/me", async () => {
   const cookie = await signIn(app, "code-ann");
@@ -40,7 +40,7 @@ test("a team created for its admins only says so in the answer and in /api/me", 
   const { team } = (await res.json()) as { team: { id: string; dashboardAccess: string } };
   expect(team.dashboardAccess).toBe("admins");
   const me = (await (await app.request("/api/me", { headers: { Cookie: cookie } })).json()) as { teams: unknown[] };
-  expect(me.teams).toEqual([{ id: team.id, name: "Acme", role: "owner", dashboardAccess: "admins" }]);
+  expect(me.teams).toEqual([{ id: team.id, name: "Acme", role: "owner", dashboardAccess: "admins", stageNames: "admins", scoreAccounts: "all" }]);
 });
 test("the response carries the public id, never the internal one, and the code joins the team", async () => {
   const res = await create(await signIn(app, "code-ann"), good);

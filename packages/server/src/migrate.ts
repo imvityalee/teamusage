@@ -2,6 +2,7 @@ import type { Db } from "./db.js";
 import { accessValues } from "./migrations/access-values.js";
 import { adminInvites } from "./migrations/admin-invites.js";
 import { baseline } from "./migrations/baseline.js";
+import { companyView } from "./migrations/company-view.js";
 import { hostedTeams } from "./migrations/hosted.js";
 import { memberSessions } from "./migrations/member-sessions.js";
 import { teamKeys } from "./migrations/team-keys.js";
@@ -38,6 +39,7 @@ export const STEPS: readonly Step[] = [
   accessValues,
   memberSessions,
   adminInvites,
+  companyView,
 ];
 
 export const SCHEMA_VERSION = STEPS.length;

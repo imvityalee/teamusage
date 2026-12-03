@@ -60,7 +60,7 @@ test("me lists the teams a signed-in user has a role in", async () => {
     kind: "user",
     githubId: 1,
     login: "ann",
-    teams: [{ id: team.publicId, name: "Acme", role: "owner", dashboardAccess: "admins" }],
+    teams: [{ id: team.publicId, name: "Acme", role: "owner", dashboardAccess: "admins", stageNames: "admins", scoreAccounts: "all" }],
     mayCreateTeam: true,
   });
 });
