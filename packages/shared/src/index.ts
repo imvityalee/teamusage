@@ -1,4 +1,5 @@
 export * from "./account.js";
+export * from "./activity.js";
 export * from "./company.js";
 export * from "./dates.js";
 export * from "./hosted.js";

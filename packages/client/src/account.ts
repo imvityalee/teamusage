@@ -53,13 +53,25 @@ function claudePlan(type: string, seatTier: unknown, rateTier: unknown): Plan | 
   }
 }
 
+export interface ClaudeLogin {
+  label: AccountLabel;
+  /** The organisation's id as Claude Code records it. It stays on this machine and is never sent. */
+  organisationId?: string;
+}
+
+type ClaudeConfigDeps = { env?: NodeJS.ProcessEnv; home?: string | (() => string); readFile?: (p: string) => string };
+
+/** The label of the current Claude login (see `readClaudeLogin`); null on any problem. */
+export function readClaudeAccount(deps: ClaudeConfigDeps = {}): AccountLabel | null {
+  return readClaudeLogin(deps)?.label ?? null;
+}
+
 /**
- * The current Claude login, reduced to a kind, a plan and (team/enterprise only) an organisation name.
- * Only `oauthAccount.organizationType`, `organizationName`, `seatTier` and `userRateLimitTier` are read. Any problem gives null.
+ * The current Claude login, reduced to a kind, a plan and (team/enterprise only) an organisation name, with the
+ * organisation's id when it has one. Only `oauthAccount.organizationType`, `organizationName`, `seatTier`,
+ * `userRateLimitTier` and `organizationUuid` are read. Any problem gives null.
  */
-export function readClaudeAccount(
-  deps: { env?: NodeJS.ProcessEnv; home?: string | (() => string); readFile?: (p: string) => string } = {},
-): AccountLabel | null {
+export function readClaudeLogin(deps: ClaudeConfigDeps = {}): ClaudeLogin | null {
   const { env = process.env, home = homedir, readFile = (p: string) => readFileSync(p, "utf8") } = deps;
   let parsed: unknown;
   try {
@@ -69,9 +81,10 @@ export function readClaudeAccount(
   }
   if (typeof parsed !== "object" || parsed === null || Array.isArray(parsed)) return null;
   const oauth = (parsed as { oauthAccount?: unknown }).oauthAccount;
-  if (oauth === undefined) return { kind: "api" };
+  if (oauth === undefined) return { label: { kind: "api" } };
   if (typeof oauth !== "object" || oauth === null || Array.isArray(oauth)) return null;
-  const { organizationType, organizationName, seatTier, userRateLimitTier } = oauth as {
+  const { organizationUuid, organizationType, organizationName, seatTier, userRateLimitTier } = oauth as {
+    organizationUuid?: unknown;
     organizationType?: unknown;
     organizationName?: unknown;
     seatTier?: unknown;
@@ -88,7 +101,7 @@ export function readClaudeAccount(
     if (org !== undefined) label.org = org;
   }
   if (plan !== undefined) label.plan = plan;
-  return label;
+  return typeof organizationUuid === "string" ? { label, organisationId: organizationUuid } : { label };
 }
 
 export interface Logins {

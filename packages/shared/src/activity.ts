@@ -1,0 +1,79 @@
+import { validateAccount, type AccountLabel } from "./account.js";
+import { isIsoDate, isUsageDate } from "./dates.js";
+import { isName, MAX_ACTIVITY_BATCH, MAX_AGENT_CHARS, MAX_DAY_EDITS, MAX_DAY_LINES, MAX_DAY_SESSIONS } from "./limits.js";
+import { DATE_OUT_OF_RANGE } from "./records.js";
+
+/**
+ * One day of work with a coding agent under one company account, as four counts. It holds nothing that says what the
+ * work was: no text, file, folder, repository, branch or id.
+ */
+export interface ActivityRecord {
+  date: string; // YYYY-MM-DD, the machine's local day
+  agent: string; // "claude"
+  account: AccountLabel; // a team or enterprise account
+  sessions: number; // conversations the person wrote in that day
+  edits: number; // applied file edits
+  linesAdded: number;
+  linesRemoved: number;
+}
+
+const FIELDS: readonly string[] = ["date", "agent", "account", "sessions", "edits", "linesAdded", "linesRemoved"];
+const ACCOUNT_FIELDS: readonly string[] = ["kind", "org", "plan"];
+const COMPANY_KINDS: readonly AccountLabel["kind"][] = ["team", "enterprise"];
+
+/** True for the accounts work counts are kept for: a team or an enterprise organisation. */
+export function isCompanyAccount(account: AccountLabel): boolean {
+  return COMPANY_KINDS.includes(account.kind);
+}
+
+const isObject = (v: unknown): v is Record<string, unknown> => typeof v === "object" && v !== null && !Array.isArray(v);
+const isCount = (v: unknown, max: number): v is number => typeof v === "number" && Number.isSafeInteger(v) && v >= 0 && v <= max;
+const onlyHas = (o: Record<string, unknown>, fields: readonly string[]): boolean => Object.keys(o).every((k) => fields.includes(k));
+
+/** Unlike a usage record's, an unknown field is an error: nothing but the label may travel with the counts. */
+function validateCompanyAccount(raw: unknown, agent: string): AccountLabel | string {
+  if (isObject(raw) && !onlyHas(raw, ACCOUNT_FIELDS)) return "unknown account field";
+  const account = validateAccount(raw, agent);
+  if (typeof account === "string") return account;
+  return isCompanyAccount(account) ? account : "work counts are for team and enterprise accounts only";
+}
+
+/** The record with exactly its seven fields, or the reason it is refused. `now` decides which dates are accepted. */
+export function validateActivityRecord(raw: unknown, now: Date): ActivityRecord | string {
+  if (!isObject(raw)) return "not an object";
+  if (!onlyHas(raw, FIELDS)) return "unknown field";
+  const { date, agent, sessions, edits, linesAdded, linesRemoved } = raw;
+  if (!isIsoDate(date)) return "invalid date";
+  if (!isUsageDate(date, now)) return DATE_OUT_OF_RANGE;
+  if (!isName(agent, MAX_AGENT_CHARS)) return "invalid agent";
+  const account = validateCompanyAccount(raw.account, agent);
+  if (typeof account === "string") return account;
+  if (
+    !isCount(sessions, MAX_DAY_SESSIONS) ||
+    !isCount(edits, MAX_DAY_EDITS) ||
+    !isCount(linesAdded, MAX_DAY_LINES) ||
+    !isCount(linesRemoved, MAX_DAY_LINES)
+  ) {
+    return "counts must be non-negative integers within the upload limits";
+  }
+  return { date, agent, account, sessions, edits, linesAdded, linesRemoved };
+}
+
+type ActivityResult = { ok: true; records: ActivityRecord[] } | { ok: false; error: string };
+
+/** Never throws: any malformed input yields `{ ok: false }`. */
+export function validateActivity(list: unknown, now: Date = new Date()): ActivityResult {
+  try {
+    if (!Array.isArray(list)) return { ok: false, error: "activity must be an array" };
+    if (list.length > MAX_ACTIVITY_BATCH) return { ok: false, error: `at most ${MAX_ACTIVITY_BATCH} activity records` };
+    const records: ActivityRecord[] = [];
+    for (let i = 0; i < list.length; i++) {
+      const res = validateActivityRecord(list[i], now);
+      if (typeof res === "string") return { ok: false, error: `activity[${i}]: ${res}` };
+      records.push(res);
+    }
+    return { ok: true, records };
+  } catch {
+    return { ok: false, error: "malformed activity" };
+  }
+}

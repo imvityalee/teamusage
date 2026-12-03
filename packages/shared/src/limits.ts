@@ -12,6 +12,12 @@ export const MAX_TOKENS = 1e12; // each of input, output, cacheCreate, cacheRead
 export const MAX_TOTAL_TOKENS = 4e12;
 export const MAX_COST_USD = 1e7;
 
+// Work counts: one record per day and company account. Far above what a day of work can reach.
+export const MAX_ACTIVITY_BATCH = 2000;
+export const MAX_DAY_SESSIONS = 10_000;
+export const MAX_DAY_EDITS = 1_000_000;
+export const MAX_DAY_LINES = 100_000_000; // each of linesAdded, linesRemoved
+
 // Names, short enough to show.
 export const MAX_AGENT_CHARS = 64;
 export const MAX_MODEL_CHARS = 128;
