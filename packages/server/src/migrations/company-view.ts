@@ -1,18 +1,24 @@
 import type { Step } from "../migrate.js";
 
 // A group is a part of a team's company, such as a department; `headcount` is the number of people in it, when the team
-// says. A member in a deleted group is left without one. At most 50 groups a team, held by the trigger.
-// A seat price is what the team pays a month for one plan (`planKey`). The work counts of `activity` are one row per
-// machine, day, agent and account; a missing part of the account is the empty string, because a null would never
-// collide with another and a later sync could not replace the row.
+// says, and `headcount_at` when it was last set or changed (both null, or neither). A member in a deleted group is left
+// without one. At most 50 groups a team, held by the trigger.
+// A seat price is what the team pays a month for one plan (`planKey`).
+// The work counts of `activity` are one row per machine, day, agent and account. The key includes the plan, so a later
+// sync does not replace a row by upserting on the key (a day first synced without a plan and later with one would leave
+// two rows): it deletes the machine's rows of the day (team, machine, date) and inserts the new ones. A missing part of
+// the account is the empty string; one function, written with the work counts' store, turns the label's missing part
+// into '' and back.
 const COMPANY_VIEW = `
 create table groups (
   id integer primary key autoincrement,
   team_id integer not null references teams(id) on delete cascade,
   name text not null,
   headcount integer check (headcount between 1 and 100000),
+  headcount_at text,
   created_at text not null,
-  unique (team_id, name)
+  unique (team_id, name),
+  check ((headcount is null) = (headcount_at is null))
 );
 create trigger groups_at_most_50 before insert on groups
 when (select count(*) from groups where team_id = new.team_id) >= 50
@@ -23,7 +29,7 @@ alter table members add column group_id integer references groups(id) on delete 
 create table seat_prices (
   team_id integer not null references teams(id) on delete cascade,
   plan_key text not null,
-  usd_month real not null,
+  usd_month real not null check (usd_month between 0 and 100000),
   primary key (team_id, plan_key)
 );
 alter table teams add column stage_names text not null default 'admins' check (stage_names in ('admins', 'members'));

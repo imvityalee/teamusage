@@ -18,6 +18,11 @@ export class MachineOwnedError extends Error {
 
 export type MachineIdentity = { teamId: number; memberId: number; machineId: string };
 
+/** Puts the team's member into the group, or into none with null; false when the team has no such member. The group is the caller's to check. */
+export function setMemberGroupId(db: Db, teamId: number, memberId: number, groupId: number | null): boolean {
+  return db.prepare("update members set group_id = ? where team_id = ? and id = ?").run(groupId, teamId, memberId).changes > 0;
+}
+
 /** A machine's id as a client makes it: 32 lowercase hex digits. */
 export const isMachineId = (v: unknown): v is string => typeof v === "string" && /^[a-f0-9]{32}$/.test(v);
 

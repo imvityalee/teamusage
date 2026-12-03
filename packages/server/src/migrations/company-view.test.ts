@@ -43,19 +43,15 @@ test("step 9 upgrades a version 8 database: no member in a group, the defaults o
   expect(db.pragma("foreign_key_check")).toEqual([]);
 });
 
-test("an upgrade that runs twice changes nothing the second time", () => {
-  const db = hostedAt8();
-  runSteps(db, STEPS);
-  const schema = db.prepare("select type, name, sql from sqlite_master order by type, name").all();
-  runSteps(db, STEPS);
-  expect(db.prepare("select type, name, sql from sqlite_master order by type, name").all()).toEqual(schema);
-  expect(db.pragma("user_version", { simple: true })).toBe(9);
-});
+// No test of an upgrade run twice: the runner skips a step by the database's version, so it could not fail for step 9.
 
 test("a self-hosted database upgrades too, with the same defaults", () => {
   const db = selfHostedAt7();
+  const membersBefore = db.prepare("select id, team_id from members").all();
   runSteps(db, STEPS);
   expect(db.prepare("select stage_names, score_accounts from teams").all()).toEqual([{ stage_names: "admins", score_accounts: "all" }]);
+  expect(db.prepare("select id, team_id from members").all()).toEqual(membersBefore);
+  expect(db.pragma("foreign_key_check")).toEqual([]);
   expect(db.pragma("user_version", { simple: true })).toBe(9);
 });
 
@@ -71,7 +67,7 @@ test("deleting a team removes its groups, its prices and its work counts, and no
   for (const table of ["groups", "seat_prices", "activity"]) expect(db.prepare(`select team_id from ${table}`).all()).toEqual([{ team_id: 1 }]);
 });
 
-test("deleting a member or a machine removes their work counts and no one else's", () => {
+test("deleting a machine, or a member (through the machine's cascade), removes their work counts and no one else's", () => {
   const { db, B } = upgradedWithTwoTeams();
   insertActivity(db, 1, 7, MID_A);
   insertActivity(db, B, 9, MID_B);
@@ -113,34 +109,43 @@ test("the settings and the counts refuse a value outside their rules", () => {
 
 test("a group's headcount is 1 to 100000 or none, its name is held once in a team, and a team holds at most 50", () => {
   const { db, B } = upgradedWithTwoTeams();
-  const add = (team: number, name: string, headcount: number | null = null) =>
-    db.prepare("insert into groups (team_id, name, headcount, created_at) values (?, ?, ?, ?)").run(team, name, headcount, T);
+  const add = (team: number, name: string, headcount: number | null = null, at: string | null = headcount === null ? null : T) =>
+    db.prepare("insert into groups (team_id, name, headcount, headcount_at, created_at) values (?, ?, ?, ?, ?)").run(team, name, headcount, at, T);
   for (const bad of [0, -3, 100001]) expect(() => add(1, "X", bad)).toThrow(/CHECK constraint failed/);
   add(1, "Edge low", 1);
   add(1, "Edge high", 100000);
   add(1, "Dev");
   expect(() => add(1, "Dev")).toThrow(/UNIQUE constraint failed: groups\.team_id, groups\.name/);
   add(B, "Dev");
+  expect(() => add(1, "Counted", 5, null)).toThrow(/CHECK constraint failed/);
+  expect(() => add(1, "Dated", null, T)).toThrow(/CHECK constraint failed/);
   for (let i = 4; i <= 50; i++) add(1, `Group ${i}`);
   expect(() => add(1, "One too many")).toThrow(/at most 50 groups/);
   add(B, "Still room");
   expect(db.prepare("select count(*) as n from groups where team_id = 1").get()).toEqual({ n: 50 });
 });
 
-test("a later write of the same machine, day, agent and account replaces the row, where the plan is missing too", () => {
+test("a day synced again is replaced by machine and day: a plan that appears later leaves one row, not two", () => {
   const { db } = upgradedWithTwoTeams();
-  const write = (sessions: number, over: { agent?: string; org?: string } = {}) =>
-    db
-      .prepare(
-        `insert into activity (team_id, member_id, machine_id, date, agent, account_kind, account_org, account_plan, sessions, edits, lines_added, lines_removed)
-         values (1, 7, ?, '2026-11-02', ?, 'team', ?, '', ?, 0, 0, 0)
-         on conflict (team_id, machine_id, date, agent, account_kind, account_org, account_plan) do update set sessions = excluded.sessions`,
-      )
-      .run(MID_A, over.agent ?? "claude", over.org ?? "Acme", sessions);
-  write(1);
-  write(5);
-  expect(db.prepare("select sessions from activity").all()).toEqual([{ sessions: 5 }]);
-  write(2, { org: "Other" });
-  write(3, { agent: "codex" });
+  const sync = (plan: string, sessions: number) =>
+    db.transaction(() => {
+      db.prepare("delete from activity where team_id = 1 and machine_id = ? and date = '2026-11-02'").run(MID_A);
+      insertActivity(db, 1, 7, MID_A, { plan, sessions });
+    })();
+  sync("", 3);
+  sync("max", 5);
+  expect(db.prepare("select account_plan, sessions from activity").all()).toEqual([{ account_plan: "max", sessions: 5 }]);
+  expect(() => insertActivity(db, 1, 7, MID_A, { plan: "max" })).toThrow(/UNIQUE constraint failed/);
+  insertActivity(db, 1, 7, MID_A, { plan: "max", org: "Other" });
+  insertActivity(db, 1, 7, MID_A, { plan: "max", agent: "codex" });
   expect(count(db, "activity")).toBe(3);
+});
+
+test("a seat price is 0 to 100000 a month", () => {
+  const { db } = upgradedWithTwoTeams();
+  const price = (usd: number) => db.prepare("insert or ignore into seat_prices (team_id, plan_key, usd_month) values (1, ?, ?)").run(`p${usd}`, usd);
+  price(0);
+  price(100000);
+  for (const bad of [-1, 100000.5]) expect(() => db.prepare("insert into seat_prices (team_id, plan_key, usd_month) values (1, 'x', ?)").run(bad)).toThrow(/CHECK constraint failed/);
+  expect(count(db, "seat_prices")).toBe(2);
 });

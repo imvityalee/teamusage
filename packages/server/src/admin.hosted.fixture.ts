@@ -2,6 +2,8 @@ import { openDb, type Db } from "./db.js";
 import { markHostedDatabase } from "./db-mode.js";
 import { askForLink, recordsOf } from "./hosted.fixture.js";
 import { everythingOf, manageWorld, newInvite, T0, type ManageWorld } from "./manage.fixture.js";
+import { addGroup } from "./groups.js";
+import { replaceSeatPrices } from "./seat-prices.js";
 import { forTeam } from "./team-data.js";
 
 /** The usage rows team `B` of `adminWorld` holds: two full slices of 5,000 and one of 2,000. */
@@ -14,6 +16,16 @@ export const A_ROWS = 10;
 const SAM_ONE_UPLOADED = 4;
 /** The first model number of the rows added to Sam's machine `one`, past the models `manageWorld` uploads. */
 const ADDED_MODELS_FROM = 100;
+
+/** Gives the team a group, a seat price and one row of work counts for the member and machine, as an upload and its owner would. */
+function holdCompanyRows(db: Db, teamId: number, who: { memberId: number; machineId: string }): void {
+  addGroup(db, teamId, { name: "Dev", headcount: 12 });
+  replaceSeatPrices(db, teamId, [{ planKey: "claude:max", usdMonth: 100 }]);
+  db.prepare(
+    `insert into activity (team_id, member_id, machine_id, date, agent, account_kind, account_org, account_plan, sessions, edits, lines_added, lines_removed)
+     values (?, ?, ?, '2026-11-02', 'claude', 'team', 'Acme', '', 1, 2, 3, 4)`,
+  ).run(teamId, who.memberId, who.machineId);
+}
 
 /** A team with no row anywhere: what `rowsNaming` reads for a team that was removed. */
 export const NOTHING = {
@@ -73,5 +85,7 @@ export async function adminWorld(db: Db = openDb(":memory:")): Promise<ManageWor
   const ada = { memberId: w.A.members[0]!.memberId, machineId: w.A.members[0]!.one.id };
   const sameAsSams = [...recordsOf(SAM_ONE_UPLOADED), ...recordsOf(A_ROWS - SAM_ONE_UPLOADED, ADDED_MODELS_FROM)];
   forTeam(w.db, w.A.id, { clock: () => T0 }).upsertUsage(ada, sameAsSams);
+  holdCompanyRows(w.db, w.A.id, ada);
+  holdCompanyRows(w.db, w.B.id, samOne);
   return w;
 }

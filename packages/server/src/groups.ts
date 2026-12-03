@@ -1,7 +1,9 @@
 import { isDisplayName } from "@teamusage/shared";
 import { countOf, now, writing, type Db } from "./db.js";
+import { setMemberGroupId } from "./team-data.js";
 
-export type Group = { id: number; name: string; headcount: number | null };
+/** `headcountAt` is when the headcount was last set or changed, an ISO time; null with no headcount. */
+export type Group = { id: number; name: string; headcount: number | null; headcountAt: string | null };
 export type GroupFields = { name: string; headcount: number | null };
 
 /** Most groups one team may hold. */
@@ -18,7 +20,7 @@ export class GroupError extends Error {
   }
 }
 
-const COLUMNS = "id, name, headcount";
+const COLUMNS = "id, name, headcount, headcount_at as headcountAt";
 
 /** The team's groups, by name. */
 export function listGroups(db: Db, teamId: number): Group[] {
@@ -33,8 +35,8 @@ function checked(fields: GroupFields): GroupFields {
   return { name: fields.name.trim(), headcount };
 }
 
-function assertNameFree(db: Db, teamId: number, name: string, exceptId: number): void {
-  if (countOf(db, "select count(*) as n from groups where team_id = ? and name = ? and id <> ?", teamId, name, exceptId) > 0) {
+function assertNameFree(db: Db, teamId: number, name: string, exceptId?: number): void {
+  if (countOf(db, "select count(*) as n from groups where team_id = ? and name = ? and id is not ?", teamId, name, exceptId ?? null) > 0) {
     throw new GroupError("duplicate");
   }
 }
@@ -44,19 +46,28 @@ export function addGroup(db: Db, teamId: number, fields: GroupFields): Group {
   const { name, headcount } = checked(fields);
   return writing(db, () => {
     if (countOf(db, "select count(*) as n from groups where team_id = ?", teamId) >= MAX_GROUPS_PER_TEAM) throw new GroupError("limit");
-    assertNameFree(db, teamId, name, 0);
-    const { lastInsertRowid } = db.prepare("insert into groups (team_id, name, headcount, created_at) values (?, ?, ?, ?)").run(teamId, name, headcount, now());
-    return { id: Number(lastInsertRowid), name, headcount };
+    assertNameFree(db, teamId, name);
+    const at = now();
+    const { lastInsertRowid } = db
+      .prepare("insert into groups (team_id, name, headcount, headcount_at, created_at) values (?, ?, ?, ?, ?)")
+      .run(teamId, name, headcount, headcount === null ? null : at, at);
+    return { id: Number(lastInsertRowid), name, headcount, headcountAt: headcount === null ? null : at };
   });
 }
 
-/** Changes a group's name and headcount; null when the team has no such group. */
+/** Changes a group's name and headcount; null when the team has no such group. The headcount's time moves only when the headcount does. */
 export function changeGroup(db: Db, teamId: number, groupId: number, fields: GroupFields): Group | null {
   const { name, headcount } = checked(fields);
   return writing(db, () => {
     assertNameFree(db, teamId, name, groupId);
-    const changed = db.prepare("update groups set name = ?, headcount = ? where team_id = ? and id = ?").run(name, headcount, teamId, groupId).changes;
-    return changed > 0 ? { id: groupId, name, headcount } : null;
+    const changed = db
+      .prepare(
+        `update groups set name = @name, headcount = @headcount,
+           headcount_at = case when @headcount is null then null when headcount is @headcount then headcount_at else @at end
+         where team_id = @teamId and id = @groupId`,
+      )
+      .run({ name, headcount, at: now(), teamId, groupId }).changes;
+    return changed > 0 ? (db.prepare(`select ${COLUMNS} from groups where team_id = ? and id = ?`).get(teamId, groupId) as Group) : null;
   });
 }
 
@@ -74,6 +85,6 @@ export function setMemberGroup(db: Db, teamId: number, memberId: number, groupId
     if (groupId !== null && countOf(db, "select count(*) as n from groups where team_id = ? and id = ?", teamId, groupId) === 0) {
       throw new GroupError("no-group");
     }
-    return db.prepare("update members set group_id = ? where team_id = ? and id = ?").run(groupId, teamId, memberId).changes > 0;
+    return setMemberGroupId(db, teamId, memberId, groupId);
   });
 }
