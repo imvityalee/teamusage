@@ -1,17 +1,18 @@
-import { SCORE_VERSION, type CompanyAttention, type CompanySeats, type CompanyTiles, type GroupRow, type MemberEvidence, type PersonRow, type StageCounts, type TrendColumn } from "@teamusage/shared";
+import { SCORE_VERSION, type CompanyAttention, type CompanySeats, type CompanyTiles, type GroupCounts, type GroupRow, type MemberEvidence, type PersonRow, type StageCounts, type TrendColumn } from "@teamusage/shared";
 import { workDayRows, type WorkDayRow } from "./activity-rows.js";
 import { attentionOf, lastActiveDays } from "./company-attention.js";
 import { completenessOf } from "./company-completeness.js";
 import { evidenceOf } from "./company-evidence.js";
-import { coverageOf, groupMembers, groupRow, mergeSmallGroups } from "./company-groups.js";
-import { indexByMemberAndDate, monthRange, sum, windowDates, windowRange } from "./company-math.js";
+import { coverageOf, groupCounts, groupMembers, groupRow, mergeSmallGroups } from "./company-groups.js";
+import { earliestLocalDayOf, indexByMemberAndDate, monthRange, sum, windowDates, windowRange } from "./company-math.js";
 import { companyMembers, type CompanyMember } from "./company-members.js";
 import { memberDayRows, type MemberDayRow } from "./company-rows.js";
 import { countStages, memberScores, type MemberScore } from "./company-scores.js";
 import { memberPlans, seatMonth, seatsOf } from "./company-seats.js";
-import { tilesOf } from "./company-tiles.js";
-import { trendColumns, trendRange } from "./company-trend.js";
-import { memberPlanRows, modelTokenRows, type MemberPlanRow, type ModelTokensRow } from "./company-window.js";
+import { tilesOf, tilesWithoutNames, type TeamTiles } from "./company-tiles.js";
+import { trendColumns, trendRange, wasThere } from "./company-trend.js";
+import { memberPlanRows, type SeatPlanRow, type WindowPlanRow } from "./company-plan-rows.js";
+import { modelTokenRows, type ModelTokensRow } from "./company-window.js";
 import { engagedShare, memberWork, workTotals, type MemberWork } from "./company-work.js";
 import type { Db } from "./db.js";
 import { listGroups, type Group } from "./groups.js";
@@ -23,18 +24,21 @@ export type CompanySettings = { scoreAccounts: ScoreAccounts };
 
 /**
  * The whole company view of one team for one date, unfiltered: every part is here, and the route leaves out the parts
- * its asker may not see (each part's type says who receives it). `groups` names every group; `groupsMerged` is the
- * same for an asker who may not see names. `evidenceFor` gives one member's evidence, null for anyone not in the team.
+ * its asker may not see (each part's type says who receives it). Two parts come in a second form for an asker who may
+ * not see names, and the route sends that asker those: `groupsMerged` for `groups` (small groups added together, no
+ * work counts on any row) and `tilesWithoutNames` for `tiles` (no work totals while fewer than three people sent
+ * them). `evidenceFor` gives one member's evidence, null for anyone the view does not hold.
  */
 export type CompanyModel = {
   scoreVersion: number;
   to: string;
   scoreAccounts: ScoreAccounts;
-  tiles: CompanyTiles;
+  tiles: TeamTiles;
+  tilesWithoutNames: CompanyTiles;
   stages: StageCounts;
   trend: TrendColumn[];
   groups: GroupRow[];
-  groupsMerged: GroupRow[];
+  groupsMerged: GroupCounts[];
   people: PersonRow[];
   attention: CompanyAttention;
   seats: CompanySeats;
@@ -50,22 +54,35 @@ type CompanyRows = {
   memberDays: MemberDayRow[];
   workDays: WorkDayRow[];
   modelTokens: ModelTokensRow[];
-  windowPlans: MemberPlanRow[];
-  seatPlans: MemberPlanRow[];
+  windowPlans: WindowPlanRow[];
+  seatPlans: SeatPlanRow[];
 };
 
 function readCompany(db: Db, teamId: number, to: string, settings: CompanySettings, bounds: CompanyBounds): CompanyRows {
   const window = windowRange(to);
+  const sixMonths = trendRange(to);
+  const plans = memberPlanRows(db, teamId, { window, month: monthRange(seatMonth(to)) }, bounds);
   return {
-    members: companyMembers(db, teamId),
+    members: companyMembers(db, teamId, sixMonths),
     groups: listGroups(db, teamId),
     prices: seatPrices(db, teamId),
-    memberDays: memberDayRows(db, teamId, trendRange(to), settings.scoreAccounts, bounds),
+    memberDays: memberDayRows(db, teamId, sixMonths, settings.scoreAccounts, bounds),
     workDays: workDayRows(db, teamId, window, bounds),
     modelTokens: modelTokenRows(db, teamId, window, bounds),
-    windowPlans: memberPlanRows(db, teamId, window, bounds),
-    seatPlans: memberPlanRows(db, teamId, monthRange(seatMonth(to)), bounds),
+    windowPlans: plans.window,
+    seatPlans: plans.month,
   };
+}
+
+/** The rows of each member. */
+function byMember<Row extends { memberId: number }>(rows: readonly Row[]): Map<number, Row[]> {
+  const found = new Map<number, Row[]>();
+  for (const row of rows) {
+    const ofMember = found.get(row.memberId);
+    if (ofMember === undefined) found.set(row.memberId, [row]);
+    else ofMember.push(row);
+  }
+  return found;
 }
 
 /** One person's row. It holds no lines of code: those are in the totals and in the person's own evidence only. */
@@ -88,16 +105,20 @@ function personRow(member: CompanyMember, found: MemberScore, work: MemberWork |
 
 /**
  * Reads team `teamId` and builds its company view for the 28 days ending on `to`, a valid date. Nothing is written
- * and no budget is charged: the route does that. Throws
- * `StatsTooLargeError` when a read returns more than `bounds` allow.
+ * and no budget is charged: the route does that. Throws `StatsTooLargeError` when a read returns more than `bounds`
+ * allow.
+ *
+ * A page for a past date holds the people who were there: a member who joined after `to` and has no tokens in its
+ * window is in no part of it. The join is a UTC time and `to` a local day, so only a join that was after `to` in
+ * every time zone leaves a member out.
  */
 export function buildCompany(db: Db, teamId: number, to: string, settings: CompanySettings, bounds: CompanyBounds = COMPANY_BOUNDS): CompanyModel {
   const rows = readCompany(db, teamId, to, settings, bounds);
-  const { members } = rows;
   const dates = windowDates(to);
   const days = indexByMemberAndDate(rows.memberDays);
+  const members = rows.members.filter((member) => wasThere(earliestLocalDayOf(member.joinedAt), days.get(member.id), to, dates));
   const work = indexByMemberAndDate(rows.workDays);
-  const scores = memberScores(members, days, to);
+  const scores = memberScores(members, days, dates);
   const scoreOfMember = (member: CompanyMember) => scores.get(member.id)!;
   const works = new Map(members.map((member) => [member.id, memberWork(member, work.get(member.id), dates)]));
   const stages = new Map(members.map((member) => [member.id, scoreOfMember(member).score.stage]));
@@ -109,31 +130,34 @@ export function buildCompany(db: Db, teamId: number, to: string, settings: Compa
   const groups = memberGroups.map(groupRow);
   const lastActive = lastActiveDays(rows.memberDays);
   const plans = memberPlans(rows.windowPlans);
+  const accounts = byMember(rows.windowPlans);
 
   const people = members.map((member) =>
     personRow(member, scoreOfMember(member), works.get(member.id)!, {
       lastActiveDay: lastActive.get(member.id) ?? null,
       plans: plans.get(member.id) ?? [],
-      completeness: completenessOf(member, days.get(member.id), dates),
+      completeness: completenessOf(member, accounts.get(member.id) ?? []),
     }),
   );
 
   const byId = new Map(members.map((member) => [member.id, member]));
+  const tiles = tilesOf({
+    scores: [...scores.values()],
+    coverage: coverageOf(memberGroups),
+    modelTokens: rows.modelTokens,
+    engagedShare: engagedShare([...works.values()]),
+    work: workTotals([...works.values()]),
+  });
   return {
     scoreVersion: SCORE_VERSION,
     to,
     scoreAccounts: settings.scoreAccounts,
-    tiles: tilesOf({
-      scores: [...scores.values()],
-      coverage: coverageOf(memberGroups),
-      modelTokens: rows.modelTokens,
-      engagedShare: engagedShare(members, scores, work, dates),
-      work: workTotals([...works.values()]),
-    }),
+    tiles,
+    tilesWithoutNames: tilesWithoutNames(tiles),
     stages: { ...countStages(stages.values()), not_connected: sum(groups.map((group) => group.notConnected ?? 0)) },
     trend: trendColumns(members, days, to),
     groups,
-    groupsMerged: mergeSmallGroups(memberGroups).map(groupRow),
+    groupsMerged: mergeSmallGroups(memberGroups).map(groupCounts),
     people,
     attention: attentionOf(members, lastActive, to),
     seats: seatsOf(seatMonth(to), rows.seatPlans, rows.prices, stages),

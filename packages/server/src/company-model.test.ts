@@ -1,7 +1,9 @@
 import { addDays, SCORE_VERSION, type UsageRecord } from "@teamusage/shared";
 import { expect, test } from "vitest";
 import { ACTIVE, TO } from "./company-builders.fixture.js";
+import { datesOf } from "./company-math.js";
 import { buildCompany } from "./company-model.js";
+import { trendRange } from "./company-trend.js";
 import { addMachine, addWork, statementsOn, twoTeams, usage, WORK, type Person } from "./company.fixture.js";
 import { openDb, type Db } from "./db.js";
 import { addGroup, setMemberGroup } from "./groups.js";
@@ -60,8 +62,8 @@ test("the second team's view holds its own people only: tiles, stages and the tr
     tokens: 24 * (ACTIVE + CACHE_READ),
     tokensByAgent: [{ agent: "claude", tokens: 24 * (ACTIVE + CACHE_READ) }],
     modelMix: [{ agent: "claude", model: "opus", tokens: 24 * (ACTIVE + CACHE_READ), share: 1 }],
-    engagedShare: 1 / 22,
-    work: { fileEdits: WORK.edits, linesAdded: WORK.added, linesAddedExisting: WORK.existing, linesRemoved: WORK.removed, sessions: WORK.sessions, engagedPeople: 1, medianEngagedDays: 1 },
+    engagedShare: 1,
+    work: { fileEdits: WORK.edits, linesAdded: WORK.added, linesAddedExisting: WORK.existing, linesRemoved: WORK.removed, sessions: WORK.sessions, engagedPeople: 1, medianEngagedDays: 1, senders: 1 },
   });
   expect(company.trend.map((column) => column.month)).toEqual(["2026-07", "2026-08", "2026-09", "2026-10", "2026-11", "2026-12"]);
   expect(company.trend.slice(3).map((column) => column.stages)).toEqual([
@@ -78,8 +80,12 @@ test("the second team's groups, with names and with the small ones added togethe
     [design, "Design", false, 1, 5, 4, 70],
     [null, null, false, 1, null, null, 11],
   ]);
-  expect(company.groups[0]!.work.fileEdits).toBe(WORK.edits);
+  expect(company.groups.map((row) => row.work)).toEqual([
+    { fileEdits: WORK.edits, sessions: WORK.sessions, engagedPeople: 1, medianEngagedDays: 1, senders: 1 },
+    { fileEdits: 0, sessions: 0, engagedPeople: 0, medianEngagedDays: null, senders: 0 },
+  ]);
   expect(company.groupsMerged.map((row) => [row.groupId, row.merged, row.connected, row.medianScore])).toEqual([[null, true, 2, 40.5]]);
+  expect(company.groupsMerged[0]).not.toHaveProperty("work");
 });
 
 test("the second team's people, each with the plans of the window and what is known of their data", () => {
@@ -176,7 +182,7 @@ test("a team of one member", () => {
   expect(company.tiles).toMatchObject({ connected: 1, activePeople: 1, medianScore: 62, coverage: null, engagedShare: null });
   expect(company.stages).toEqual({ ...NONE, regular: 1, not_connected: 0 });
   expect(company.groups.map((row) => [row.groupId, row.merged, row.connected])).toEqual([[null, false, 1]]);
-  expect(company.groupsMerged).toEqual(company.groups);
+  expect(company.groupsMerged).toEqual(company.groups.map(({ work: _work, ...counts }) => counts));
   expect(company.people).toHaveLength(1);
 });
 
@@ -208,17 +214,56 @@ test("a team one day old: its member is new, not started, in the current column 
 test("each read keeps to the bound given for it: one row more than a bound stops the build", () => {
   const { db, B } = world();
   // What the world holds: 33 member days in six months, one day of work in the window, 24 groups of the window's
-  // tokens, and two accounts with a plan row in the window as in November.
-  const enough = { memberDays: 33, workDays: 1, windowGroups: 24, memberPlans: 2 };
+  // tokens, and three accounts between the first of November and the window's last day.
+  const enough = { memberDays: 33, workDays: 1, windowGroups: 24, memberPlans: 3 };
   expect(buildCompany(db, B, TO, { scoreAccounts: "all" }, enough).tiles.connected).toBe(2);
   for (const bound of ["memberDays", "workDays", "windowGroups", "memberPlans"] as const) {
     expect(() => buildCompany(db, B, TO, { scoreAccounts: "all" }, { ...enough, [bound]: enough[bound] - 1 }), bound).toThrow(StatsTooLargeError);
   }
 });
 
-test("each read runs once: four passes over usage (six months of days, the window's tokens, the plans twice), one over the work counts", () => {
+test("each read runs once: the six months of member days a day at a time, the window's tokens, the plans of the window and the month together, the work counts", () => {
   const read = (db: Db, team: number) => void build(db, team);
-  expect(statementsOn("usage", read)).toHaveLength(4);
-  const workReads = statementsOn("activity", read).filter(({ sql }) => !/from members\b/.test(sql));
-  expect(workReads).toHaveLength(1);
+  const usageReads = statementsOn("usage", read);
+  const dayReads = usageReads.filter(({ sql }) => /u\.date = '/.test(sql));
+  expect(dayReads.map(({ sql }) => /u\.date = '([\d-]+)'/.exec(sql)![1])).toEqual(datesOf(trendRange(TO)));
+  expect(usageReads).toHaveLength(dayReads.length + 2);
+  const activityReads = statementsOn("activity", read);
+  expect(activityReads.filter(({ sql }) => !/from members\b/.test(sql))).toHaveLength(1);
+  expect(activityReads.filter(({ sql }) => /from members\b/.test(sql))).toHaveLength(1);
+  for (const { sql } of activityReads) expect(sql).toMatch(/a\.date between '[\d-]+' and '[\d-]+'/);
+});
+
+test("a page for a past date leaves out the people who joined after it and have no usage in its window", () => {
+  const { db, B } = world();
+  const PAST = "2026-11-10";
+  const join = (name: string, n: number, at: string): Person => {
+    const machineId = n.toString(16).padStart(32, "0");
+    const { memberId } = forTeam(db, B, { clock: () => at }).registerMachine({ name, email: `${name.toLowerCase()}@example.com`, machineId, machineLabel: "laptop" });
+    return { memberId, machineId };
+  };
+  // Kim's first sync brought usage from the window; Lee joined when it could still be the 10th where Lee is.
+  const kim = join("Kim", 41, "2026-12-02T10:00:00.000Z");
+  store(db, B, kim, [usage("2026-11-08")]);
+  join("Lee", 42, "2026-11-11T05:00:00.000Z");
+  const moe = join("Moe", 43, "2026-11-12T00:30:00.000Z");
+  const nia = join("Nia", 44, "2026-12-02T10:00:00.000Z");
+  // Nia's usage lies beside the page's window on both sides: after its date, and in the six months read before it.
+  store(db, B, nia, [usage("2026-11-11"), usage("2026-09-01")]);
+
+  const company = build(db, B, PAST);
+  const counted = (stages: Record<string, number>) => Object.values(stages).reduce((a, b) => a + b);
+  expect(company.people.map((person) => person.name)).toEqual(["Bea", "Bob", "Kim", "Lee"]);
+  expect(company.tiles.connected).toBe(4);
+  expect(counted(company.stages)).toBe(4 + 4);
+  expect(counted(company.trend[5]!.stages)).toBe(4);
+  expect(company.groups.map((row) => row.connected)).toEqual([1, 3]);
+  expect(company.groupsMerged.map((row) => row.connected)).toEqual([4]);
+  const listed = [...company.attention.notSeen7, ...company.attention.notSeen30].map((entry) => entry.memberId);
+  for (const late of [moe, nia]) {
+    expect(company.evidenceFor(late.memberId)).toBeNull();
+    expect(listed).not.toContain(late.memberId);
+  }
+  expect(company.evidenceFor(kim.memberId)).not.toBeNull();
+  expect(build(db, B).people.map((person) => person.name)).toEqual(["Bea", "Bob", "Kim", "Lee", "Moe", "Nia"]);
 });

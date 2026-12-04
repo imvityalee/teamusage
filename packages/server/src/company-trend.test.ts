@@ -54,6 +54,12 @@ test("a member is in a past column from the month they joined: the column's last
   expect(columns("2026-11-15")).toEqual([0, 0, 0, 0, 1, 1]);
 });
 
+test("a past column counts a member by the UTC day of the join: 20:00 UTC on its last day is inside, two hours into the next day is not", () => {
+  const columns = (joinedAt: string) => trend([member(7, { joinedAt })], []).map((column) => column.stages.not_started);
+  expect(columns("2026-10-31T20:00:00.000Z")).toEqual([0, 0, 0, 1, 1, 1]);
+  expect(columns("2026-11-01T02:00:00.000Z")).toEqual([0, 0, 0, 0, 1, 1]);
+});
+
 test("a member who had not joined yet is in a past column when its window holds any of their tokens", () => {
   const late = member(7, { joinedAt: "2026-11-15T12:00:00.000Z" });
   const cacheReadsOnly = day(7, "2026-10-04", 0, { allTokens: 5 });

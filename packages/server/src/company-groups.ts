@@ -1,11 +1,14 @@
-import type { GroupRow, MemberStage } from "@teamusage/shared";
+import type { GroupCounts, GroupRow, MemberStage } from "@teamusage/shared";
 import { median, sum } from "./company-math.js";
 import { countStages } from "./company-scores.js";
-import { workTotals, type MemberWork } from "./company-work.js";
+import { groupWork, type MemberWork } from "./company-work.js";
 import type { Group } from "./groups.js";
 
-/** The fewest members a row may describe for an asker who may not see names. */
-export const MIN_GROUP_MEMBERS = 3;
+/**
+ * The fewest people a number may describe for an asker who may not see names: the members of a group's row, and the
+ * people who sent the work counts in the team's totals.
+ */
+export const MIN_PEOPLE_DESCRIBED = 3;
 
 /** What a group's row needs of one of its members. */
 export type GroupMember = { score: number; stage: MemberStage; work: MemberWork | null };
@@ -39,8 +42,11 @@ export function groupMembers(groups: readonly Group[], members: readonly (GroupM
   return noGroup.members.length > 0 ? [...named.values(), noGroup] : [...named.values()];
 }
 
-/** A group's row: its counts, the median score and the work totals, all computed from its members. */
-export function groupRow(group: MemberGroup): GroupRow {
+/**
+ * A group's row without work counts, computed from its members: what an asker who may not see names gets. The work
+ * counts of a row are those of its senders, who can be one person in a row of many, so such a row carries none.
+ */
+export function groupCounts(group: MemberGroup): GroupCounts {
   const { members, ...row } = group;
   const connected = members.length;
   return {
@@ -49,8 +55,12 @@ export function groupRow(group: MemberGroup): GroupRow {
     notConnected: row.headcount === null ? null : Math.max(0, row.headcount - connected),
     stages: countStages(members.map((member) => member.stage)),
     medianScore: median(members.map((member) => member.score)),
-    work: workTotals(members.map((member) => member.work)),
   };
+}
+
+/** A group's row for a name viewer: its counts and the work counts of its members, without lines. */
+export function groupRow(group: MemberGroup): GroupRow {
+  return { ...groupCounts(group), work: groupWork(group.members.map((member) => member.work)) };
 }
 
 /**
@@ -82,7 +92,7 @@ function mergedOf(parts: readonly MemberGroup[]): MemberGroup {
 /**
  * The groups for an asker who may not see names: no row describes fewer than `minMembers` people, unless the whole
  * team is that small. The rows with fewer members (the members without a group too) are added together into one
- * merged row, which comes last; `groupRow` then counts it again from its members.
+ * merged row, which comes last; `groupCounts` then counts it again from its members.
  *
  * - One small group alone is merged with the members without a group, however many they are: the merged row then
  *   cannot be told from that one group.
@@ -91,7 +101,7 @@ function mergedOf(parts: readonly MemberGroup[]): MemberGroup {
  *   whole team is that small, and a single small row stays as it is.
  * - A group nobody joined describes no one and is left alone.
  */
-export function mergeSmallGroups(groups: readonly MemberGroup[], minMembers: number = MIN_GROUP_MEMBERS): MemberGroup[] {
+export function mergeSmallGroups(groups: readonly MemberGroup[], minMembers: number = MIN_PEOPLE_DESCRIBED): MemberGroup[] {
   const isSmall = (group: MemberGroup) => group.members.length > 0 && group.members.length < minMembers;
   const pool = groups.filter(isSmall);
   if (pool.length === 0) return [...groups];

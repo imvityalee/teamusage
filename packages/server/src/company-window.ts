@@ -2,7 +2,7 @@ import type { Db } from "./db.js";
 import type { DateRange } from "./company-rows.js";
 import { COMPANY_BOUNDS, readWithin, type CompanyBounds } from "./stats-bounds.js";
 import { usageFilter } from "./stats-filter.js";
-import { dayRows, memberRows, type MemberRow, type Scope } from "./stats-rows.js";
+import { dayRows, type Scope } from "./stats-rows.js";
 
 const EVERYTHING = usageFilter([], [], [], []);
 const wholeTeam = (teamId: number, range: DateRange): Scope => ({ teamId, from: range.from, to: range.to, memberId: null });
@@ -29,18 +29,4 @@ export function modelTokenRows(db: Db, teamId: number, range: DateRange, bounds:
     sums.set(key, sum);
   }
   return [...sums.values()];
-}
-
-/**
- * One account of a member in a range: the agent, the account's kind, organisation and plan (each null when the usage
- * carries none; an organisation named with the empty string stays the empty string), and all its tokens and its cost.
- */
-export type MemberPlanRow = MemberRow;
-
-/**
- * The accounts and plans each member of team `teamId` used in `range`: the by-member pass of the statistics
- * (`memberRows`), unfiltered. Throws `StatsTooLargeError` when it has more rows than `bounds.memberPlans`.
- */
-export function memberPlanRows(db: Db, teamId: number, range: DateRange, bounds: CompanyBounds = COMPANY_BOUNDS): MemberPlanRow[] {
-  return readWithin(bounds.memberPlans, (limit) => memberRows(db, wholeTeam(teamId, range), EVERYTHING, limit));
 }

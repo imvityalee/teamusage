@@ -14,18 +14,25 @@ export type MemberStageCounts = Record<MemberStage, number>;
 export type StageCounts = Record<Stage, number>;
 
 /**
- * Work counts of several people over the window, added up. `engagedPeople` had at least one day with a file edit;
- * `medianEngagedDays` is over the people who sent work counts, null when nobody did. Part of `tiles` and of a group row.
+ * Work counts of a group's people over the window, added up, without lines of code. They are over the people who sent
+ * work counts: `senders` says how many did, so that nobody having sent (0) is told from nothing having been done.
+ * `engagedPeople` had at least one day with a file edit; `medianEngagedDays` is null when nobody sent. Part of a group
+ * row for name viewers.
  */
-export interface WorkTotals {
+export interface GroupWork {
   fileEdits: number;
+  sessions: number;
+  engagedPeople: number;
+  medianEngagedDays: number | null;
+  senders: number;
+}
+
+/** The team's work counts over the window: a group's counts and the lines of code. Part of `tiles`. */
+export interface WorkTotals extends GroupWork {
   linesAdded: number;
   /** The part of `linesAdded` that went into files that were there already. */
   linesAddedExisting: number;
   linesRemoved: number;
-  sessions: number;
-  engagedPeople: number;
-  medianEngagedDays: number | null;
 }
 
 /** One agent's model in the window, with its share of the window's tokens (0 to 1). */
@@ -54,9 +61,13 @@ export interface CompanyTiles {
   tokensByAgent: Array<{ agent: string; tokens: number }>;
   /** Most tokens first; the shares add up to 1. Empty when the window holds no tokens. */
   modelMix: ModelShare[];
-  /** Of the active days of people who sent work counts, the share that had a file edit; null when they had no active day. */
+  /**
+   * Over the people who sent work counts: their days with a file edit ÷ their days with a session or a file edit, in
+   * the window. Null when they had no such day, and for an asker who may not see names while fewer than 3 people sent.
+   */
   engagedShare: number | null;
-  work: WorkTotals;
+  /** Null for an asker who may not see names while fewer than 3 people sent work counts: it would be their own counts. */
+  work: WorkTotals | null;
 }
 
 /** One calendar month of the trend: the stages for the 28 days ending on `to`. Same receivers as `tiles`. */
@@ -69,10 +80,10 @@ export interface TrendColumn {
 }
 
 /**
- * One row per group. Same receivers as `tiles`; an asker who may not see names gets the rows in which small groups are
- * added together (`merged`). A null `groupId` without `merged` is the members without a group.
+ * One row per group, without work counts: what an asker who may not see names gets, with the small groups added
+ * together (`merged`). A null `groupId` without `merged` is the members without a group.
  */
-export interface GroupRow {
+export interface GroupCounts {
   groupId: number | null;
   name: string | null;
   /** True for the row that stands for several small groups. */
@@ -86,14 +97,18 @@ export interface GroupRow {
   stages: MemberStageCounts;
   /** Null without members. */
   medianScore: number | null;
-  work: WorkTotals;
+}
+
+/** One row per group with its work counts. Sent to name viewers only: a row's senders can be one person. */
+export interface GroupRow extends GroupCounts {
+  work: GroupWork;
 }
 
 /** How much of a person's usage the view holds. Part of a person's row. */
 export interface Completeness {
   /** The latest sync of any of the person's machines, an ISO time. */
   lastSyncAt: string | null;
-  /** False while the person's client has sent no work counts: their work counts are unknown, not zero. */
+  /** False while the person's client has sent no work counts in the six months read: their work counts are unknown, not zero. */
   sentWorkCounts: boolean;
   /** The share of the window's tokens (without cache reads, every account) that carries no account; null without tokens. */
   unlabelledShare: number | null;
@@ -113,7 +128,10 @@ export interface PersonRow {
   engagedDays: number | null;
   fileEdits: number | null;
   sessions: number | null;
-  /** The last day with any tokens in the six months read, `YYYY-MM-DD`. */
+  /**
+   * The last day with any tokens, `YYYY-MM-DD`. Null means none in the six months read, not never: usage older than
+   * that is not looked at.
+   */
   lastActiveDay: string | null;
   /** The plans seen in the window, as plan keys, most tokens first. */
   plans: string[];
@@ -123,6 +141,7 @@ export interface PersonRow {
 /** A person who has not been seen for a while. `lastSyncAt` tells "does not use" from "does not send". */
 export interface AttentionEntry {
   memberId: number;
+  /** Null means none in the six months read, not never. */
   lastActiveDay: string | null;
   lastSyncAt: string | null;
 }
@@ -198,7 +217,8 @@ export interface CompanyView {
   stages?: StageCounts;
   /** Six monthly columns, oldest first. */
   trend?: TrendColumn[];
-  groups?: GroupRow[];
+  /** With work counts for a name viewer; without them, and with the small groups merged, for anyone else. */
+  groups?: GroupRow[] | GroupCounts[];
   people?: PersonRow[];
   attention?: CompanyAttention;
   seats?: CompanySeats;

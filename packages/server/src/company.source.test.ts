@@ -19,6 +19,7 @@ test("the company view's reads write nothing: no statement that changes a row an
     "company-math.ts",
     "company-members.ts",
     "company-model.ts",
+    "company-plan-rows.ts",
     "company-rows.ts",
     "company-scores.ts",
     "company-seats.ts",

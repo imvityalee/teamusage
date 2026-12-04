@@ -2,12 +2,12 @@ import type { MemberStage } from "@teamusage/shared";
 import { expect, test } from "vitest";
 import { plan } from "./company-builders.fixture.js";
 import { memberPlans, seatMonth, seatsOf } from "./company-seats.js";
-import type { MemberPlanRow } from "./company-window.js";
+import type { SeatPlanRow } from "./company-plan-rows.js";
 import type { SeatPrice } from "./seat-prices.js";
 
 const NONE = { daily: 0, regular: 0, occasional: 0, not_started: 0 };
 const stages = (entries: [number, MemberStage][]) => new Map(entries);
-const seats = (rows: MemberPlanRow[], prices: SeatPrice[] = [], of: [number, MemberStage][] = []) => seatsOf("2026-11", rows, prices, stages(of));
+const seats = (rows: SeatPlanRow[], prices: SeatPrice[] = [], of: [number, MemberStage][] = []) => seatsOf("2026-11", rows, prices, stages(of));
 
 test("the seats' month is the last full calendar month before the date's month", () => {
   expect(seatMonth("2026-12-03")).toBe("2026-11");

@@ -1,15 +1,15 @@
 import { expect, test } from "vitest";
 import { activeDays, member, TO } from "./company-builders.fixture.js";
-import { indexByMemberAndDate } from "./company-math.js";
+import { indexByMemberAndDate, windowDates } from "./company-math.js";
 import { memberScores } from "./company-scores.js";
-import { tilesOf } from "./company-tiles.js";
+import { tilesOf, tilesWithoutNames } from "./company-tiles.js";
 import type { ModelTokensRow } from "./company-window.js";
 
-const WORK = { fileEdits: 1, linesAdded: 2, linesAddedExisting: 3, linesRemoved: 4, sessions: 5, engagedPeople: 6, medianEngagedDays: 7 };
+const WORK = { fileEdits: 1, linesAdded: 2, linesAddedExisting: 3, linesRemoved: 4, sessions: 5, engagedPeople: 6, medianEngagedDays: 7, senders: 8 };
 const model = (agent: string, name: string, total: number): ModelTokensRow => ({ agent, model: name, input: total, output: 0, cacheCreate: 0, cacheRead: 0, total });
 const scoresOf = (counts: number[]) => {
   const members = counts.map((_, i) => member(i + 1));
-  return [...memberScores(members, indexByMemberAndDate(counts.flatMap((count, i) => activeDays(i + 1, count))), TO).values()];
+  return [...memberScores(members, indexByMemberAndDate(counts.flatMap((count, i) => activeDays(i + 1, count))), windowDates(TO)).values()];
 };
 const tiles = (over: Partial<Parameters<typeof tilesOf>[0]> = {}) => tilesOf({ scores: [], coverage: null, modelTokens: [], engagedShare: null, work: WORK, ...over });
 
@@ -24,6 +24,18 @@ test("an empty team has tiles: nobody, no median, no tokens, no mix", () => {
 
 test("coverage, the engaged share and the work totals are carried as they were found", () => {
   expect(tiles({ coverage: 0.4, engagedShare: 0.75 })).toMatchObject({ coverage: 0.4, engagedShare: 0.75, work: WORK });
+});
+
+test("an asker without names gets the work totals and the engaged share when three people or more sent work counts", () => {
+  const three = tiles({ coverage: 0.4, engagedShare: 0.75, work: { ...WORK, senders: 3 } });
+  expect(tilesWithoutNames(three)).toEqual(three);
+});
+
+test("with two senders or fewer the work totals and the engaged share are those people's own: the asker without names gets neither", () => {
+  for (const senders of [2, 1, 0]) {
+    const found = tiles({ scores: scoresOf([22, 8]), coverage: 0.4, engagedShare: 0.75, work: { ...WORK, senders } });
+    expect(tilesWithoutNames(found)).toEqual({ ...found, engagedShare: null, work: null });
+  }
 });
 
 test("the window's tokens, split by agent, most first", () => {

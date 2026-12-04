@@ -1,5 +1,5 @@
 import { expect, test } from "vitest";
-import { addMonths, dayOf, daysFrom, indexByMemberAndDate, median, monthOf, monthRange, sum, windowDates, windowRange } from "./company-math.js";
+import { addMonths, datesOf, dayOf, daysFrom, earliestLocalDayOf, indexByMemberAndDate, latestLocalDayOf, median, monthOf, monthRange, sum, windowDates, windowRange } from "./company-math.js";
 
 test("the median is the middle value, the mean of the middle two of an even count, and null of nothing", () => {
   expect(median([9, 1, 5])).toBe(5);
@@ -43,6 +43,18 @@ test("the days from one date to another, and the day of a time", () => {
   expect(daysFrom("2026-12-31", "2027-01-01")).toBe(1);
   expect(daysFrom("2026-12-03", "2026-12-01")).toBe(-2);
   expect(dayOf("2026-10-01T23:59:59.000Z")).toBe("2026-10-01");
+});
+
+test("the days of a range, both ends inside, across a month's edge; one day is a range", () => {
+  expect(datesOf({ from: "2026-11-29", to: "2026-12-02" })).toEqual(["2026-11-29", "2026-11-30", "2026-12-01", "2026-12-02"]);
+  expect(datesOf({ from: "2026-12-03", to: "2026-12-03" })).toEqual(["2026-12-03"]);
+  expect(datesOf({ from: "2026-07-01", to: "2026-12-31" })).toHaveLength(184);
+});
+
+test("a time is stored in UTC and a usage day is local: the local day of a time is its UTC day, the day before or the day after", () => {
+  expect(earliestLocalDayOf("2026-11-01T02:00:00.000Z")).toBe("2026-10-31");
+  expect(latestLocalDayOf("2026-11-05T20:00:00.000Z")).toBe("2026-11-06");
+  expect(latestLocalDayOf("2026-12-31T00:00:00.000Z")).toBe("2027-01-01");
 });
 
 test("rows are found by member and date", () => {

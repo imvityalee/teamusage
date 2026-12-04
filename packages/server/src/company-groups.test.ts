@@ -1,5 +1,5 @@
 import { expect, test } from "vitest";
-import { coverageOf, groupMembers, groupRow, type GroupMember } from "./company-groups.js";
+import { coverageOf, groupCounts, groupMembers, groupRow, type GroupMember } from "./company-groups.js";
 import type { Group } from "./groups.js";
 
 const NONE = { daily: 0, regular: 0, occasional: 0, not_started: 0 };
@@ -35,10 +35,19 @@ test("a member whose group the team does not hold is counted without a group", (
   expect(rows([group(5)], [person(99)]).map((row) => [row.groupId, row.connected])).toEqual([[5, 0], [null, 1]]);
 });
 
-test("a group's work counts are added up from its members who sent them", () => {
-  const sent = { engagedDays: 3, fileEdits: 40, linesAdded: 500, linesAddedExisting: 60, linesRemoved: 7, sessions: 8 };
+test("a group's work counts are added up from its members who sent them, with how many did; lines are never part of them", () => {
+  const sent = { engagedDays: 3, workedDays: 3, fileEdits: 40, linesAdded: 500, linesAddedExisting: 60, linesRemoved: 7, sessions: 8 };
   const [row] = rows([group(5)], [{ ...person(5), work: sent }, { ...person(5), work: { ...sent, engagedDays: 0, fileEdits: 0 } }, person(5)]);
-  expect(row!.work).toEqual({ fileEdits: 40, linesAdded: 1000, linesAddedExisting: 120, linesRemoved: 14, sessions: 16, engagedPeople: 1, medianEngagedDays: 1.5 });
+  expect(row!.work).toEqual({ fileEdits: 40, sessions: 16, engagedPeople: 1, medianEngagedDays: 1.5, senders: 2 });
+});
+
+test("the row for an asker without names is the group's row without any work counts: the field is not there", () => {
+  const sent = { engagedDays: 3, workedDays: 3, fileEdits: 40, linesAdded: 500, linesAddedExisting: 60, linesRemoved: 7, sessions: 8 };
+  const [members] = groupMembers([group(5, 9)], [{ ...person(5, 70, "daily"), work: sent }, person(5)]);
+  const { work, ...counts } = groupRow(members!);
+  expect(work.senders).toBe(1);
+  expect(groupCounts(members!)).toEqual(counts);
+  expect(Object.keys(groupCounts(members!)).sort()).toEqual(["connected", "groupId", "headcount", "headcountAt", "medianScore", "merged", "name", "notConnected", "stages"]);
 });
 
 test("coverage is the connected people over the headcounts' sum; a group nobody joined yet counts with its headcount", () => {

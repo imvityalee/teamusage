@@ -1,30 +1,24 @@
 import { expect, test } from "vitest";
-import { day, member, TO } from "./company-builders.fixture.js";
-import { DAY_BEFORE, WINDOW } from "./company.fixture.js";
+import { member, plan } from "./company-builders.fixture.js";
 import { completenessOf } from "./company-completeness.js";
-import { indexByMemberAndDate, windowDates } from "./company-math.js";
-import type { CompanyMember } from "./company-members.js";
-import type { MemberDayRow } from "./company-rows.js";
-
-const of = (who: CompanyMember, rows: MemberDayRow[]) => completenessOf(who, indexByMemberAndDate(rows).get(who.id), windowDates(TO));
 
 test("completeness carries the member's last sync and whether work counts were sent", () => {
-  expect(of(member(7, { lastSyncAt: "2026-12-01T07:00:00.000Z" }), [])).toEqual({ lastSyncAt: "2026-12-01T07:00:00.000Z", sentWorkCounts: true, unlabelledShare: null });
-  expect(of(member(7, { lastSyncAt: null, sentWorkCounts: false }), [])).toMatchObject({ lastSyncAt: null, sentWorkCounts: false });
+  expect(completenessOf(member(7, { lastSyncAt: "2026-12-01T07:00:00.000Z" }), [])).toEqual({ lastSyncAt: "2026-12-01T07:00:00.000Z", sentWorkCounts: true, unlabelledShare: null });
+  expect(completenessOf(member(7, { lastSyncAt: null, sentWorkCounts: false }), [])).toMatchObject({ lastSyncAt: null, sentWorkCounts: false });
 });
 
-test("the unlabelled share is the window's unlabelled tokens over its tokens of every account, whatever the score counts", () => {
-  const rows = [
-    day(7, WINDOW.from, 0, { allScoreTokens: 600, unlabelledScoreTokens: 150 }),
-    day(7, TO, 200, { allScoreTokens: 400, unlabelledScoreTokens: 100 }),
-    day(8, TO, 0, { allScoreTokens: 9000, unlabelledScoreTokens: 9000 }),
+test("the unlabelled share is the score tokens of the window's accounts without a kind over those of every account", () => {
+  const accounts = [
+    plan(7, { kind: null, org: null, plan: null, scoreTokens: 150, tokens: 9000 }),
+    plan(7, { agent: "codex", kind: null, org: null, plan: null, scoreTokens: 100 }),
+    plan(7, { plan: null, scoreTokens: 400 }),
+    plan(7, { kind: "personal", org: null, plan: "max_5x", scoreTokens: 350 }),
   ];
-  expect(of(member(7), rows).unlabelledShare).toBe(250 / 1000);
-  expect(of(member(8), rows).unlabelledShare).toBe(1);
+  expect(completenessOf(member(7), accounts).unlabelledShare).toBe(250 / 1000);
+  expect(completenessOf(member(7), accounts.slice(0, 2)).unlabelledShare).toBe(1);
+  expect(completenessOf(member(7), accounts.slice(2)).unlabelledShare).toBe(0);
 });
 
-test("days outside the window are not part of the share, and there is no share without tokens", () => {
-  const rows = [day(7, DAY_BEFORE, 0, { allScoreTokens: 500, unlabelledScoreTokens: 500 }), day(7, TO, 0, { allScoreTokens: 100, unlabelledScoreTokens: 0 })];
-  expect(of(member(7), rows).unlabelledShare).toBe(0);
-  expect(of(member(7), [day(7, TO, 0, { allTokens: 50, allScoreTokens: 0 })]).unlabelledShare).toBeNull();
+test("there is no share without tokens the score counts", () => {
+  expect(completenessOf(member(7), [plan(7, { kind: null, tokens: 50, scoreTokens: 0 })]).unlabelledShare).toBeNull();
 });

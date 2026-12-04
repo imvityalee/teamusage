@@ -11,7 +11,7 @@ import { memberScores } from "./company-scores.js";
 
 const DATES = windowDates(TO);
 function evidence(who: CompanyMember, days: MemberDayRow[], rows: WorkDayRow[] = []) {
-  const score = memberScores([who], indexByMemberAndDate(days), TO).get(who.id)!;
+  const score = memberScores([who], indexByMemberAndDate(days), DATES).get(who.id)!;
   return evidenceOf(who, score, indexByMemberAndDate(rows).get(who.id), DATES);
 }
 

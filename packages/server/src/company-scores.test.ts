@@ -1,11 +1,12 @@
 import { expect, test } from "vitest";
 import { ACTIVE, activeDays, day, member, TO } from "./company-builders.fixture.js";
 import { DAY_BEFORE, WINDOW } from "./company.fixture.js";
-import { indexByMemberAndDate } from "./company-math.js";
+import { addDays } from "@teamusage/shared";
+import { indexByMemberAndDate, windowDates } from "./company-math.js";
 import { countStages, isActiveDay, memberScores } from "./company-scores.js";
 import type { MemberDayRow } from "./company-rows.js";
 
-const scoresOf = (members: Parameters<typeof memberScores>[0], rows: MemberDayRow[], to = TO) => memberScores(members, indexByMemberAndDate(rows), to);
+const scoresOf = (members: Parameters<typeof memberScores>[0], rows: MemberDayRow[], to = TO) => memberScores(members, indexByMemberAndDate(rows), windowDates(to));
 
 test("a member's 28 values are the window's days, oldest first, with zeros where there is no row", () => {
   const rows = [day(7, WINDOW.from, 111), day(7, TO, 999), day(7, DAY_BEFORE, 5_000_000), day(8, TO, 444)];
@@ -33,11 +34,14 @@ test("a day is active from the formula's token count on", () => {
   expect([isActiveDay(ACTIVE), isActiveDay(ACTIVE - 1), isActiveDay(0)]).toEqual([true, false, false]);
 });
 
-test("a member is new when the join date is inside the window: its first day is, the day before is not", () => {
-  const joined = (date: string) => member(7, { joinedAt: `${date}T23:30:00.000Z` });
-  expect(scoresOf([joined(WINDOW.from)], []).get(7)!.isNew).toBe(true);
-  expect(scoresOf([joined(TO)], []).get(7)!.isNew).toBe(true);
-  expect(scoresOf([joined(DAY_BEFORE)], []).get(7)!.isNew).toBe(false);
+test("a member is new when they may have joined inside the window: a join at 20:00 UTC on the day before it is the window's first day east of UTC", () => {
+  const isNew = (joinedAt: string) => scoresOf([member(7, { joinedAt })], []).get(7)!.isNew;
+  expect(isNew(`${WINDOW.from}T20:00:00.000Z`)).toBe(true);
+  expect(isNew(`${TO}T20:00:00.000Z`)).toBe(true);
+  expect(isNew(`${DAY_BEFORE}T20:00:00.000Z`)).toBe(true);
+  expect(isNew(`${DAY_BEFORE}T00:00:00.000Z`)).toBe(true);
+  expect(isNew(`${addDays(DAY_BEFORE, -1)}T20:00:00.000Z`)).toBe(false);
+  expect(isNew(`${addDays(DAY_BEFORE, -1)}T23:59:59.999Z`)).toBe(false);
 });
 
 test("the window moves with the date asked for", () => {

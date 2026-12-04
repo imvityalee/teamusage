@@ -1,6 +1,6 @@
 import type { Db } from "./db.js";
 import type { DateRange } from "./company-rows.js";
-import { COMPANY_BOUNDS, readWithin, type CompanyBounds } from "./stats-bounds.js";
+import { COMPANY_BOUNDS, COMPANY_TOO_LARGE, readWithin, type CompanyBounds } from "./stats-bounds.js";
 
 /** One member's work counts on one day. `linesAddedExisting` is the part of `linesAdded` that went into files that were there already. */
 export type WorkDayRow = {
@@ -28,5 +28,5 @@ export function workDayRows(db: Db, teamId: number, range: DateRange, bounds: Co
      group by a.date, a.member_id
      limit @limit`,
   );
-  return readWithin(bounds.workDays, (limit) => statement.all({ teamId, ...range, limit }) as WorkDayRow[]);
+  return readWithin(bounds.workDays, (limit) => statement.all({ teamId, ...range, limit }) as WorkDayRow[], COMPANY_TOO_LARGE);
 }

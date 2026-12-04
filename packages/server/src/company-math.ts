@@ -26,8 +26,20 @@ export function windowDates(to: string): string[] {
   return Array.from({ length: WINDOW_DAYS }, (_, i) => addDays(to, i - (WINDOW_DAYS - 1)));
 }
 
-/** The calendar day of an ISO time, in UTC, as the usage dates of the server are. */
+/** Every day of `range`, oldest first. */
+export function datesOf(range: DateRange): string[] {
+  return Array.from({ length: daysFrom(range.from, range.to) + 1 }, (_, i) => addDays(range.from, i));
+}
+
+/**
+ * The calendar day of an ISO time, in UTC. A usage date is the day of the machine that sent it, in its own time zone,
+ * so the day a person saw when the time was stored is this day, the day before it or the day after it.
+ */
 export const dayOf = (isoTime: string): string => isoTime.slice(0, 10);
+
+/** The earliest and the latest local day an ISO time can have been, anywhere. */
+export const earliestLocalDayOf = (isoTime: string): string => addDays(dayOf(isoTime), -1);
+export const latestLocalDayOf = (isoTime: string): string => addDays(dayOf(isoTime), 1);
 
 /** The month of a date, `YYYY-MM`. */
 export const monthOf = (date: string): string => date.slice(0, 7);

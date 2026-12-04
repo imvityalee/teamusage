@@ -1,7 +1,7 @@
 import { expect, test } from "vitest";
 import { workDayRows, type WorkDayRow } from "./activity-rows.js";
 import { addWork, DAY_AFTER, DAY_BEFORE, limitOf, MID_DAY, statementsOn, twoTeams, WINDOW, WORK } from "./company.fixture.js";
-import { StatsTooLargeError, type CompanyBounds } from "./stats-bounds.js";
+import { COMPANY_TOO_LARGE, StatsTooLargeError, type CompanyBounds } from "./stats-bounds.js";
 
 const small: CompanyBounds = { memberDays: 3, workDays: 2, windowGroups: 5, memberPlans: 4 };
 
@@ -60,6 +60,7 @@ test("two member days of work are read; a third is too much; days outside the ra
   expect(workDayRows(db, B, WINDOW, small)).toHaveLength(2);
   addWork(db, B, bob, WINDOW.to);
   expect(() => workDayRows(db, B, WINDOW, small)).toThrow(StatsTooLargeError);
+  expect(() => workDayRows(db, B, WINDOW, small)).toThrow(COMPANY_TOO_LARGE);
 });
 
 test("one covering range of activity_by_day for the team's dates, in the index's order, stopped at the bound plus one", () => {

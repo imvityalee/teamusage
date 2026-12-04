@@ -1,4 +1,5 @@
 import type { CompanyTiles, ModelShare, WorkTotals } from "@teamusage/shared";
+import { MIN_PEOPLE_DESCRIBED } from "./company-groups.js";
 import { median, sum } from "./company-math.js";
 import type { MemberScore } from "./company-scores.js";
 import type { ModelTokensRow } from "./company-window.js";
@@ -18,6 +19,9 @@ function modelMix(rows: readonly ModelTokensRow[], tokens: number): ModelShare[]
     .sort((a, b) => b.tokens - a.tokens || (`${a.agent} ${a.model}` < `${b.agent} ${b.model}` ? -1 : 1));
 }
 
+/** The team's tiles with everything in them, as a name viewer gets them. */
+export type TeamTiles = CompanyTiles & { work: WorkTotals };
+
 /**
  * The team's tiles. `scores` holds one score a member; `modelTokens` the window's tokens per agent and model. The
  * coverage, the engaged share and the work totals are found by their own builders and carried here.
@@ -28,7 +32,7 @@ export function tilesOf(parts: {
   modelTokens: readonly ModelTokensRow[];
   engagedShare: number | null;
   work: WorkTotals;
-}): CompanyTiles {
+}): TeamTiles {
   const tokens = sum(parts.modelTokens.map((row) => row.total));
   return {
     connected: parts.scores.length,
@@ -41,4 +45,12 @@ export function tilesOf(parts: {
     engagedShare: parts.engagedShare,
     work: parts.work,
   };
+}
+
+/**
+ * The tiles for an asker who may not see names. The work totals and the engaged share are over the people who sent
+ * work counts; while fewer than `MIN_PEOPLE_DESCRIBED` did, they are those people's own numbers and are left out.
+ */
+export function tilesWithoutNames(tiles: TeamTiles): CompanyTiles {
+  return tiles.work.senders >= MIN_PEOPLE_DESCRIBED ? tiles : { ...tiles, engagedShare: null, work: null };
 }
