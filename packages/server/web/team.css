@@ -38,6 +38,8 @@
 /* Admins and viewers: a row for each person and each pending invite; its buttons move under the text when narrow */
 .cards .card h2 .n { font-weight: 400; color: var(--muted); font-variant-numeric: tabular-nums; }
 .roles-list, .groups-list { list-style: none; margin: 0; padding: 0; min-width: 0; }
+/* Fifty groups would push the form that adds one thousands of pixels down: the list scrolls inside a height of its own. */
+.groups-list { max-height: min(60vh, 420px); overflow-y: auto; overscroll-behavior: contain; }
 .role-row { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px 14px; min-width: 0;
   padding: 10px 4px; border-top: 1px solid var(--hairline); }
 .role-who { display: flex; align-items: center; gap: 10px; flex: 1 1 260px; min-width: 0; }

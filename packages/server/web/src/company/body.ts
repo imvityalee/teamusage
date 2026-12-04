@@ -45,7 +45,7 @@ export function drawBody(doc: Document, lang: Lang, view: CompanyView, slots: Sl
   put(slots["own-evidence"], view.me === undefined ? null : ownEvidence(doc, lang, view.me.evidence));
   put(slots.tiles, empty ? null : tiles(doc, lang, view));
   put(slots.stages, empty || stages === undefined ? null : stageSection(doc, lang, stages));
-  put(slots.trend, empty || trend === undefined ? null : trendSection(doc, lang, trend));
+  put(slots.trend, empty || trend === undefined || trend.length === 0 ? null : trendSection(doc, lang, trend));
   put(slots.groups, empty || view.groups === undefined ? null : groupsSection(doc, lang, view.groups));
   put(slots.people, empty ? null : people);
   put(slots.attention, empty ? null : attentionSection(doc, lang, view));

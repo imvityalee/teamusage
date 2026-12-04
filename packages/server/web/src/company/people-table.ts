@@ -1,6 +1,6 @@
 import type { CompanyView, PersonRow } from "@teamusage/shared";
 import { h } from "../dom.js";
-import { full, longDate } from "../format.js";
+import { count, longDate, NO_VALUE } from "../format.js";
 import { locale, type Lang } from "../lang.js";
 import { markSorted, plainHead, pressedColumn, sortHead } from "../site/sort-head.js";
 import { clientOf, dayOfTime, groupNames, groupOf, plansText } from "./people-data.js";
@@ -17,7 +17,6 @@ import { tc, type CompanyKey } from "./strings.js";
 export type PeopleState = { sort: PeopleSort };
 export type PeopleHandlers = { open(person: PersonRow, opener: HTMLElement): void };
 
-const NO_VALUE = "—";
 
 const COLUMNS: readonly { by: PeopleBy; label: CompanyKey; left: boolean }[] = [
   { by: "name", label: "colName", left: true },
@@ -39,7 +38,8 @@ function head(doc: Document, lang: Lang): HTMLElement {
   return h(doc, "thead", {}, h(doc, "tr", {}, ...heads, plainHead(doc, tc(lang, "colData"))));
 }
 
-const count = (n: number | null): string => (n === null ? NO_VALUE : full(n));
+/** A count, or a dash for one that was never sent. */
+const figure = (lang: Lang, n: number | null): string => (n === null ? NO_VALUE : count(lang, n));
 
 function nameCell(doc: Document, lang: Lang, person: PersonRow): HTMLElement {
   const cell = h(doc, "th", { scope: "row", class: "l" }, h(doc, "button", { type: "button", class: "person-name", dir: "auto", "aria-haspopup": "dialog" }, person.name));
@@ -67,7 +67,7 @@ function dataCell(doc: Document, lang: Lang, view: CompanyView, person: PersonRo
 }
 
 function row(doc: Document, lang: Lang, view: CompanyView, names: ReadonlyMap<number, string>, person: PersonRow): HTMLElement {
-  const num = (n: number | null): HTMLElement => h(doc, "td", { class: "num" }, count(n));
+  const num = (n: number | null): HTMLElement => h(doc, "td", { class: "num" }, figure(lang, n));
   const lastActive = person.lastActiveDay === null ? NO_VALUE : longDate(person.lastActiveDay, locale(lang));
   return h(
     doc,

@@ -22,11 +22,17 @@ describe("the table", () => {
       ["Usage without a plan", "—", "Daily 0, Regular 1, Occasional 0, Not started 0", "—", "—", "$100.00"],
     ]);
     expect(section.querySelectorAll("tbody .stage-bar.thin")).toHaveLength(3);
+    expect(section.querySelector("tbody tr td:nth-child(3)")?.getAttribute("title")).toBe("Daily 1, Regular 1, Occasional 1, Not started 0");
   });
 
   test("names its month with the year and says the usage at API prices is an estimate, and that a seat nobody connected cannot be seen", () => {
     const notes = [...(seatsSection(doc, "en", seats()) as HTMLElement).querySelectorAll(".block-note")].map((p) => p.textContent);
     expect(notes).toEqual(["Nov 2026. Usage at API prices is an estimate.", "A seat that nobody connected cannot be seen here, so seats that are paid for and unused are not in this table."]);
+  });
+
+  test("in Russian, the month note has one full stop and starts with «За»", () => {
+    const note = (seatsSection(doc, "ru", seats()) as HTMLElement).querySelector(".block-note")?.textContent;
+    expect(note).toBe("За нояб. 2026 г.: использование по ценам API — оценка.");
   });
 
   test("in Russian", () => {

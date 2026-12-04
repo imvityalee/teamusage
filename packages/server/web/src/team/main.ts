@@ -85,7 +85,7 @@ function mountCards(githubId: number): void {
   const today = () => localIsoDate(new Date());
   removal = removalFlow(ctx, { today, members: () => members, code: () => code });
   // Each card that reads starts its reading when it is made, so the order here is the order of the requests.
-  const prices = ctx.team().role === "owner" ? [seatPricesCard(ctx, today)] : [];
+  const prices = ctx.team().role === "owner" ? [seatPricesCard(ctx)] : [];
   const groups = groupsStore(ctx);
   const groupsList = groupsCard(ctx, groups);
   void groups.read();

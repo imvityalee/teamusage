@@ -12,11 +12,8 @@ export const BACKEND = group(12, "Backend");
 
 export const groupsReply = (groups: Group[] = [MOBILE, BACKEND], memberGroups: MemberGroup[] = []) => json({ groups, memberGroups });
 
-export const pricesReply = (prices: SeatPrice[] = []) => json({ prices });
-
-/** The answer of `/api/company` as far as the page reads it: the plans of last month's seats. */
-export const companyReply = (planKeys: string[] = ["claude:team_premium", "claude:team_standard"]) =>
-  json({ to: "2026-12-03", seats: { month: "2026-11", plans: planKeys.map((planKey) => ({ planKey, seats: 3 })), unlabelled: null } });
+/** The answer of the seat prices route: the prices set, and the plans the team's usage names. */
+export const pricesReply = (prices: SeatPrice[] = [], plans: string[] = ["claude:team_premium", "claude:team_standard"]) => json({ prices, plans });
 
 /** The answers a page of `role` gets for the cards that read groups and prices, in the order of the requests. */
-export const groupsAndPricesReplies = (role: TeamInfo["role"]) => [...(role === "owner" ? [pricesReply(), companyReply()] : []), groupsReply()];
+export const groupsAndPricesReplies = (role: TeamInfo["role"]) => [...(role === "owner" ? [pricesReply()] : []), groupsReply()];

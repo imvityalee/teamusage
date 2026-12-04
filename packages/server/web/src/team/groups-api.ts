@@ -1,4 +1,5 @@
 import { request, type ApiResult } from "../site/http.js";
+import { isRecord } from "../site/is-record.js";
 import { teamApi } from "./api.js";
 
 /** The group requests of the team page: one function for each route of `src/routes-team-groups.ts`. `team` is a checked public id. */
@@ -12,7 +13,6 @@ export type MemberGroup = { memberId: number; groupId: number | null };
 /** The most a headcount may be (`MAX_HEADCOUNT` in `src/groups.ts`, which a test compares). */
 export const MAX_HEADCOUNT = 100_000;
 
-const isRecord = (v: unknown): v is Record<string, unknown> => typeof v === "object" && v !== null && !Array.isArray(v);
 const isId = (v: unknown): v is number => Number.isSafeInteger(v) && (v as number) > 0;
 
 export const isGroup = (v: unknown): v is Group =>

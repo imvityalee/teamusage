@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, test } from "vitest";
 import { json, type Page } from "../site/page.fixture.js";
-import { BACKEND, groupsReply, MOBILE } from "./groups.fixture.js";
+import { BACKEND, group, groupsReply, MOBILE } from "./groups.fixture.js";
 import { bodyOf, bootManaged, refusal, textsOf } from "./groups-page.fixture.js";
 import { loadRequests, T, teamInfo } from "./page.fixture.js";
 
@@ -40,6 +40,14 @@ describe("who gets the choice", () => {
   });
 });
 
+describe("the order of the groups", () => {
+  test("groups are listed by the language's own order: small letters with capitals, Ё after Е, not by code unit", async () => {
+    const names = ["Zeta", "Ёлка", "alpha", "Яр", "Бета"];
+    page = await bootManaged(teamInfo("admin"), { groups: groupsReply(names.map((name, i) => group(20 + i, name)), []) });
+    expect(optionsOf(1).map(([, name]) => name)).toEqual(["No group", "alpha", "Zeta", "Бета", "Ёлка", "Яр"]);
+  });
+});
+
 describe("choosing a group", () => {
   test("the choice is saved with the member's PATCH and kept; focus stays on the list", async () => {
     page = await bootManaged(teamInfo("admin"), inMobile(), json({ member: { id: 1, groupId: 12 } }));
@@ -66,7 +74,7 @@ describe("choosing a group", () => {
     [403, "your role does not allow this", "Your role does not allow this.", "Ваша роль этого не позволяет."],
   ])("a refusal (%i, %s) is said in the card, in either language, and the old group is back in the list", async (status, error, en, ru) => {
     for (const [lang, text] of [["en", en], ["ru", ru]] as const) {
-      page = await bootManaged(teamInfo("admin"), inMobile(), refusal(status, error));
+      page = await bootManaged(teamInfo("admin"), inMobile(), refusal(status, error), inMobile().groups);
       page.$(`#lang button[data-lang='${lang}']`).click();
       choose(2, "12");
       await page.flush();
@@ -100,5 +108,27 @@ describe("choosing a group", () => {
     expect(optionsOf(1).map(([value]) => value)).toEqual(["", "12"]);
     expect(selectOf(2).value).toBe("");
     expect(textsOf(page, ".group-select option").length).toBe(6);
+  });
+});
+
+describe("a group list that was drawn again while the save was out", () => {
+  test("the answer of a save that worked is shown, though the list it was made in is gone", async () => {
+    let answer!: (r: Response) => void;
+    page = await bootManaged(teamInfo("admin"), inMobile(), new Promise<Response>((resolve) => (answer = resolve)));
+    choose(2, "12");
+    page.$("#lang button[data-lang='ru']").click(); // the members table is drawn again: a new list, still holding the old group
+    expect(selectOf(2).value).toBe("11");
+    answer(json({ member: { id: 2, groupId: 12 } }));
+    await page.flush();
+    expect(selectOf(2).value).toBe("12");
+  });
+
+  test("a group that is gone is said, and the list is read again", async () => {
+    page = await bootManaged(teamInfo("admin"), inMobile(), refusal(404, "group not found"), groupsReply([BACKEND], [{ memberId: 2, groupId: null }]));
+    choose(2, "11");
+    await page.flush();
+    expect(page.calls[next() + 1]?.url).toBe(`/api/teams/${T}/groups`);
+    expect(optionsOf(2).map(([value]) => value)).toEqual(["", "12"]);
+    expect(page.$("#member-group-error").textContent).toBe("This group no longer exists. The list is up to date now.");
   });
 });

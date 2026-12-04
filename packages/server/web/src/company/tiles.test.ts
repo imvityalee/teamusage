@@ -82,7 +82,7 @@ describe("tiles the answer holds no figure of", () => {
   test("no seat tile when the answer holds no seats; seat prices not set say so", () => {
     expect(keys({ ...fullView(), seats: undefined })).not.toContain("seats");
     const unpriced = { ...fullView().seats!, plans: [{ ...fullView().seats!.plans[1]! }], unlabelled: null };
-    expect(tile({ ...fullView(), seats: unpriced }, "seats")?.notes).toEqual(["Estimate", "No seat prices set"]);
+    expect(tile({ ...fullView(), seats: unpriced }, "seats")?.notes).toEqual(["Estimate", "No seat prices set for Nov 2026"]);
   });
 
   test("a view without tiles draws none", () => {
@@ -94,8 +94,10 @@ describe("in Russian", () => {
   test("every label and note reads in Russian", () => {
     expect(tile(fullView(), "coverage", "ru")?.label).toBe("Охват");
     expect(tile(fullView(), "lines", "ru")?.label).toBe("Строки в применённых правках");
-    expect(tile(fullView(), "lines", "ru")?.notes).toEqual(["30,000 — в уже существовавших файлах", "У 9 из 12 был день с применённой правкой"]);
+    expect(tile(fullView(), "lines", "ru")?.notes).toEqual(["30\u00a0000 — в уже существовавших файлах", "У 9 из 12 был день с применённой правкой"]);
     expect(tile(fullView(), "seats", "ru")?.notes[0]).toBe("Оценка");
+    expect(tile(fullView(), "seats", "ru")?.notes[1]).toBe("Стоимость подписок за нояб. 2026 г.: $450.00");
+    expect(tile({ ...fullView(), seats: { ...fullView().seats!, plans: [], unlabelled: null } }, "seats", "ru")?.notes[1]).toBe("Цены подписок за нояб. 2026 г. не заданы");
   });
 });
 

@@ -15,7 +15,7 @@ export const en = {
 
 export const ru: Record<keyof typeof en, string> = {
   seatsTitle: "Подписки",
-  seatsMonthNote: "{month}. Использование по ценам API — оценка.",
+  seatsMonthNote: "За {month}: использование по ценам API — оценка.",
   seatsUnused: "Подписку, к которой никто не подключился, здесь не видно, поэтому оплаченные, но неиспользуемые подписки в таблицу не попадают.",
   colPlan: "Тариф",
   colSeats: "Подписки",

@@ -58,6 +58,8 @@ describe("renaming a group and changing its headcount", () => {
     await page.flush();
     expect(names()).toEqual(["Backend"]);
     expect(page.doc.querySelector("#groups-card .group-form [role=alert]:not([hidden])")).toBeNull();
+    expect(page.$("#groups-notice").hidden).toBe(false);
+    expect(page.$("#groups-notice").textContent).toBe("This group no longer exists. The list is up to date now.");
   });
 });
 

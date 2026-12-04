@@ -1,6 +1,6 @@
 import type { AttentionEntry, CompanyView } from "@teamusage/shared";
 import { h } from "../dom.js";
-import { full, longDate } from "../format.js";
+import { count, longDate } from "../format.js";
 import { locale, type Lang } from "../lang.js";
 import { pluralKey } from "../site/plural-key.js";
 import { dayOfTime } from "./people-data.js";
@@ -35,8 +35,8 @@ export function attentionSection(doc: Document, lang: Lang, view: CompanyView): 
   if (view.attentionCounts === undefined) return null;
   const { notSeen7, notSeen30 } = view.attentionCounts;
   const items = [
-    h(doc, "li", {}, tc(lang, pluralKey(lang, "count7", notSeen7), { n: full(notSeen7) })),
-    h(doc, "li", {}, tc(lang, pluralKey(lang, "count30", notSeen30), { n: full(notSeen30) })),
+    h(doc, "li", {}, tc(lang, pluralKey(lang, "count7", notSeen7), { n: count(lang, notSeen7) })),
+    h(doc, "li", {}, tc(lang, pluralKey(lang, "count30", notSeen30), { n: count(lang, notSeen30) })),
   ];
   return h(doc, "section", { class: "block attention" }, title, h(doc, "ul", { class: "attention-list counts" }, ...items));
 }

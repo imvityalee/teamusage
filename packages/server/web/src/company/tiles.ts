@@ -1,7 +1,7 @@
 import type { CompanySeats, CompanyView } from "@teamusage/shared";
 import { agentName } from "../agents.js";
 import { h } from "../dom.js";
-import { compact, full, usd } from "../format.js";
+import { compact, count, percentOf, usd } from "../format.js";
 import type { Lang } from "../lang.js";
 import { monthLabel } from "./months.js";
 import { tc } from "./strings.js";
@@ -14,12 +14,12 @@ type Tile = { key: string; label: string; value?: string; notes: string[] };
 type Totals = NonNullable<CompanyView["tiles"]>;
 type Maker = (lang: Lang, totals: Totals) => Tile | null;
 
-const percent = (share: number): string => `${Math.round(share * 100)}%`;
+const percent = (share: number): string => `${percentOf(share)}%`;
 
 const coverage: Maker = (lang, t) =>
   t.coverage === null ? null : { key: "coverage", label: tc(lang, "tileCoverage"), value: percent(t.coverage), notes: [tc(lang, "coverageNote")] };
 
-const active: Maker = (lang, t) => ({ key: "active", label: tc(lang, "tileActive"), value: full(t.activePeople), notes: [tc(lang, "connectedNote", { n: full(t.connected) })] });
+const active: Maker = (lang, t) => ({ key: "active", label: tc(lang, "tileActive"), value: count(lang, t.activePeople), notes: [tc(lang, "connectedNote", { n: count(lang, t.connected) })] });
 
 const median: Maker = (lang, t) =>
   t.medianScore === null ? null : { key: "median", label: tc(lang, "tileMedian"), value: String(t.medianScore), notes: [tc(lang, "medianNote")] };
@@ -29,10 +29,10 @@ const lines: Maker = (lang, t) => {
   const { work } = t;
   if (work === null || work.senders === 0) return null;
   const notes = [
-    tc(lang, "linesExisting", { n: full(work.linesAddedExisting) }),
-    tc(lang, "linesPeople", { n: full(work.engagedPeople), m: full(work.senders) }),
+    tc(lang, "linesExisting", { n: count(lang, work.linesAddedExisting) }),
+    tc(lang, "linesPeople", { n: count(lang, work.engagedPeople), m: count(lang, work.senders) }),
   ];
-  return { key: "lines", label: tc(lang, "tileLines"), value: full(work.linesAdded), notes };
+  return { key: "lines", label: tc(lang, "tileLines"), value: count(lang, work.linesAdded), notes };
 };
 
 const tokens: Maker = (lang, t) => ({
@@ -50,7 +50,7 @@ const models: Maker = (lang, t) => {
   if (t.modelMix.length === 0) return null;
   const notes = t.modelMix.slice(0, MODELS_SHOWN).map((m) => `${m.model} ${percent(m.share)}`);
   const rest = t.modelMix.length - MODELS_SHOWN;
-  if (rest > 0) notes.push(tc(lang, "modelsMore", { n: full(rest) }));
+  if (rest > 0) notes.push(tc(lang, "modelsMore", { n: count(lang, rest) }));
   return { key: "models", label: tc(lang, "tileModels"), notes };
 };
 
@@ -59,8 +59,9 @@ function seatsTile(lang: Lang, seats: CompanySeats): Tile {
   const apiCost = seats.plans.reduce((sum, plan) => sum + plan.apiCost, seats.unlabelled?.apiCost ?? 0);
   const priced = seats.plans.filter((plan) => plan.seatCost !== null);
   const seatCost = priced.reduce((sum, plan) => sum + (plan.seatCost ?? 0), 0);
+  const month = monthLabel(lang, seats.month, true);
   const notes = [tc(lang, "seatsEstimate")];
-  notes.push(priced.length === 0 ? tc(lang, "seatsNoPrice") : tc(lang, "seatsCost", { month: monthLabel(lang, seats.month, true), cost: usd(seatCost) }));
+  notes.push(priced.length === 0 ? tc(lang, "seatsNoPrice", { month }) : tc(lang, "seatsCost", { month, cost: usd(seatCost) }));
   if (priced.length > 0 && priced.length < seats.plans.length) notes.push(tc(lang, "seatsPartial"));
   return { key: "seats", label: tc(lang, "tileSeats"), value: usd(apiCost), notes };
 }

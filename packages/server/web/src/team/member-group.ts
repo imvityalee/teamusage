@@ -2,7 +2,7 @@ import { h } from "../dom.js";
 import type { Lang } from "../lang.js";
 import type { TeamContext } from "./card.js";
 import { isPlacement, setMemberGroup } from "./groups-api.js";
-import { groupFailureText } from "./groups-failure.js";
+import { groupFailureText, GROUP_GONE } from "./groups-failure.js";
 import type { GroupsStore } from "./groups-store.js";
 import { tt } from "./strings.js";
 
@@ -26,20 +26,23 @@ function nameChosen(select: HTMLSelectElement): void {
 
 /**
  * Saves the group `select` shows for `memberId`. The list is held while the request is out (and gets focus back after it); a refusal
- * puts the old group back and is told to `report`, which is given null once a save works.
+ * puts the old group back and is told to `report`, which is given null once a save works. A table drawn anew meanwhile holds another
+ * list, so the answer is drawn again; a group that is gone is a reason to read the list again.
  */
 export async function saveMemberGroup(ctx: TeamContext, store: GroupsStore, memberId: number, select: HTMLSelectElement, report: (text: string | null) => void): Promise<void> {
   const wanted = select.value === "" ? null : Number(select.value);
   select.disabled = true;
   const result = await setMemberGroup(ctx.team().id, memberId, wanted);
   select.disabled = false;
-  select.focus();
+  if (select.isConnected) select.focus();
   if (result.kind === "unauthorized") return ctx.signedOut();
   if (result.kind === "ok" && isPlacement(result.value?.member)) {
     store.place(memberId, wanted);
+    if (!select.isConnected) store.redraw();
     return report(null);
   }
   select.value = String(store.groupOf(memberId) ?? "");
   nameChosen(select);
   report(result.kind === "ok" ? tt(ctx.lang(), "unreadable") : groupFailureText(ctx.lang(), result));
+  if (result.kind === "refused" && result.error === GROUP_GONE) void store.read();
 }

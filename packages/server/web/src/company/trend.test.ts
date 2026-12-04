@@ -30,6 +30,17 @@ test("has a text alternative: a table of the months and the stages, and the bars
   expect(section.querySelector(".trend-bars")?.getAttribute("aria-hidden")).toBe("true");
 });
 
+test("a column's tooltip gives its month and its counts, so a bar can be read without its colours", () => {
+  const col = trendSection(doc, "en", TREND).querySelectorAll(".trend-col")[5];
+  expect(col?.getAttribute("title")).toBe("Dec 2026: Daily 9, Regular 6, Occasional 3, Not started 0");
+});
+
+test("draws the columns it gets: fewer than six, as the server leaves out the months with fewer than three people", () => {
+  const section = trendSection(doc, "en", TREND.slice(3));
+  expect(section.querySelectorAll(".trend-col")).toHaveLength(3);
+  expect(section.querySelectorAll(".sr table tbody tr")).toHaveLength(3);
+});
+
 test("labels the months in the page's language", () => {
   expect([...trendSection(doc, "ru", TREND).querySelectorAll(".trend-label")].map((l) => l.textContent)).toEqual(["июль", "авг.", "сент.", "окт.", "нояб.", "дек."]);
 });

@@ -41,6 +41,19 @@ describe("what each asker sees", () => {
     expect(page.calls.map((c) => c.url).filter((u) => u.includes("evidence"))).toEqual([]);
   });
 
+  test("a member's answer with no trend columns draws no trend block, and one with no tiles shows the own score with the sentence", async () => {
+    page = await bootCompany(asMember(), json({ ...nameless(), trend: [] }));
+    expect(blocks()).not.toContain("#trend");
+    await page.close();
+    page = await bootCompany(asMember(), json(onlyMe()));
+    expect(page.$("#own-score .own-only").textContent).toBe("No figures of the team are shown to you. They appear once at least three people are connected, if your team shows them to members.");
+  });
+
+  test("a member who arrives with names=off has no switch: it would show the same page", async () => {
+    page = await bootCompany(asMember(), json(nameless()), "&names=off");
+    expect(slotText("names-slot")).toBe("");
+  });
+
   test("a member of a team limited to admins: only their own score and its evidence, no report, no switch; the 'how this is counted' link stays", async () => {
     page = await bootCompany(asMember(), json(onlyMe()));
     expect(blocks()).toEqual(["#own-score", "#own-evidence"]);

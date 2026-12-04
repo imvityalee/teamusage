@@ -4,7 +4,7 @@ import { MAX_SEAT_USD_MONTH as SERVER_MAX_SEAT_USD_MONTH } from "../../../src/se
 import { GROUP_NOT_FOUND, MEMBER_NOT_FOUND } from "../../../src/routes-team-groups.js";
 import { addGroup, changeGroup, getGroups, MAX_HEADCOUNT, removeGroup, setMemberGroup } from "./groups-api.js";
 import { GROUP_REFUSALS, MAX_GROUPS } from "./groups-failure.js";
-import { getSeatPlanKeys, getSeatPrices, MAX_SEAT_USD_MONTH, putSeatPrices } from "./prices-api.js";
+import { getSeatPrices, MAX_SEAT_USD_MONTH, putSeatPrices } from "./prices-api.js";
 import { json } from "../site/page.fixture.js";
 
 const T = "5a5a5a5a5a5a5a5a";
@@ -26,7 +26,6 @@ describe("each request sends its method, path and body, same-origin", () => {
     ["setMemberGroup", () => setMemberGroup(T, 4, null), `/api/teams/${T}/members/4`, "PATCH", { groupId: null }],
     ["getSeatPrices", () => getSeatPrices(T), `/api/teams/${T}/seat-prices`, "GET", undefined],
     ["putSeatPrices", () => putSeatPrices(T, [{ planKey: "claude:pro", usdMonth: 20 }]), `/api/teams/${T}/seat-prices`, "PUT", { prices: [{ planKey: "claude:pro", usdMonth: 20 }] }],
-    ["getSeatPlanKeys", () => getSeatPlanKeys(T, "2026-12-03"), `/api/company?team=${T}&to=2026-12-03`, "GET", undefined],
   ] as const)("%s", async (_name, call, url, method, body) => {
     const fetchStub = stubFetch(() => json({ seats: { plans: [] } }));
     await call();
@@ -40,16 +39,8 @@ describe("each request sends its method, path and body, same-origin", () => {
     expect(() => changeGroup(T, -1, {})).toThrow(RangeError);
     expect(() => setMemberGroup(T, 0, null)).toThrow(RangeError);
     expect(() => getGroups("../x")).toThrow(RangeError);
-    await expect(getSeatPlanKeys("x", "2026-12-03")).rejects.toThrow(RangeError);
     expect(fetchStub).not.toHaveBeenCalled();
   });
-});
-
-test("the plan keys are the seats' plans of the company answer, and nothing else of it", async () => {
-  stubFetch(() => json({ seats: { plans: [{ planKey: "claude:pro" }, { planKey: "none" }, { planKey: "x:y" }, { planKey: "codex:plus" }] }, members: ["private"] }));
-  expect(await getSeatPlanKeys(T, "2026-12-03")).toEqual({ kind: "ok", value: ["claude:pro", "codex:plus"] });
-  stubFetch(() => json({ to: "2026-12-03" }));
-  expect(await getSeatPlanKeys(T, "2026-12-03")).toEqual({ kind: "failed" });
 });
 
 describe("what the page holds equal to the server's", () => {

@@ -22,6 +22,11 @@ describe("groups that came full", () => {
     expect(section.querySelector(".groups-merged")).toBeNull();
   });
 
+  test("the stages of a thin bar are also its tooltip, so a bar can be read without its colours", () => {
+    const cell = sectionOf("en", GROUP_ROWS).querySelector("tbody tr td:nth-child(3)");
+    expect(cell?.getAttribute("title")).toBe("Daily 4, Regular 3, Occasional 2, Not started 0, Not connected 3");
+  });
+
   test("says when the headcount was set, in the page's language", () => {
     expect(sectionOf("en", GROUP_ROWS).querySelector("tbody tr .headcount-at")?.textContent).toBe("headcount of Nov 20, 2026");
     expect(sectionOf("ru", GROUP_ROWS).querySelector("tbody tr .headcount-at")?.textContent).toMatch(/^численность на 20 нояб\./);

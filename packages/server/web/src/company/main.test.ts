@@ -31,7 +31,7 @@ describe("what each asker sees", () => {
   test("a member of a team limited to admins: only their own block", async () => {
     page = await bootCompany(asMember(), json(onlyMe()));
     expect(blocks()).toEqual(["#own-score", "#own-evidence"]);
-    expect(text("#own-score .own-only")).toBe("Your team shows its figures to admins only. This is your own score.");
+    expect(text("#own-score .own-only")).toBe("No figures of the team are shown to you. They appear once at least three people are connected, if your team shows them to members.");
   });
 
   test("a team without members and groups: an empty state that says what to do, not a blank page", async () => {
@@ -82,7 +82,7 @@ describe("the language", () => {
     expect(page.doc.documentElement.lang).toBe("ru");
     expect(text("#own-score .own-value")).toBe("Ежедневно · 83");
     expect(text("#stages h2")).toBe("Участники по стадиям");
-    expect(text("#purpose")).toBe("Эти цифры показывают, как команда пользуется ИИ-агентами. По ним не оценивают работу сотрудников.");
+    expect(text("#purpose")).toBe("Эти цифры показывают, как команда пользуется ИИ-агентами. По ним не оценивают работу участников.");
     expect(text("#company-accounts")).toBe("Учитываются только корпоративные аккаунты");
     expect(page.doc.title).toBe("Acme Engineering · обзор по компании · teamusage");
     expect(page.doc.body.innerHTML).not.toMatch(/proficien/i);
@@ -113,11 +113,19 @@ describe("a page that could not open", () => {
     expect(page.shownViews()).toEqual(["notFound"]);
   });
 
-  test("an answer too large is said in place, as a sentence with the server's words as text", async () => {
+  test("an answer too large has a sentence of the page's own, in both languages, and no Try again, which cannot help", async () => {
     page = await bootCompany(asUser("owner"), json({ error: "this team's usage is too large to answer <b>once</b>", limit: "stats" }, 409));
     expect(page.shownViews()).toEqual(["failed"]);
-    expect(text("#failed-text")).toBe("The server refused this request: this team's usage is too large to answer <b>once</b>");
+    expect(text("#failed-text")).toBe("This team is too large for the company view to show.");
     expect(page.$("#failed-text b")).toBeNull();
+    expect(page.$<HTMLButtonElement>("#retry").hidden).toBe(true);
+    page.$('#lang [data-lang="ru"]').click();
+    expect(text("#failed-text")).toBe("Команда слишком велика, чтобы обзор по компании мог её показать.");
+  });
+
+  test("another refusal keeps Try again and says what the server said", async () => {
+    page = await bootCompany(asUser("owner"), json({ error: "boom" }, 500));
+    expect(page.$<HTMLButtonElement>("#retry").hidden).toBe(false);
   });
 
   test("a failure shows the error with Try again, which asks both again", async () => {

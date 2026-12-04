@@ -52,7 +52,7 @@ describe("the list", () => {
 
   test("no groups: the card says what a group is for and keeps the form", async () => {
     page = await bootManaged(teamInfo("owner"), { groups: groupsReply([], []) });
-    expect(page.$("#groups-empty").textContent).toBe("No groups yet. Add one for a department or a project, then pick it for its members in the table below: the company page shows each group's stages.");
+    expect(page.$("#groups-empty").textContent).toBe("No groups yet. Add one for a department or a project, then pick it for its members in the table below: the company view shows each group's stages.");
     page.$("#lang button[data-lang='ru']").click();
     expect(page.$("#groups-empty").textContent).toContain("Групп пока нет.");
     expect(visible(page, "#groups-card form")).toBe(true);

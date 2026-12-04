@@ -1,4 +1,4 @@
-import type { CompanyView, EvidenceDay, MachineClient, MemberEvidence, PersonRow } from "@teamusage/shared";
+import { scoreOf, type CompanyView, type EvidenceDay, type MachineClient, type MemberEvidence, type PersonRow } from "@teamusage/shared";
 import { fullView } from "./company.fixture.js";
 
 /** People, evidence and the answers that hold them, as an owner receives them (tests only). */
@@ -30,10 +30,12 @@ export function days28(work: Partial<EvidenceDay> = {}): EvidenceDay[] {
   }));
 }
 
-/** Regularity 25 + consistency 20 + depth 10.5 = 55.5, the 14 active days of `days28`. */
-export const evidenceOf = (over: Partial<MemberEvidence> = {}): MemberEvidence => ({
-  memberId: 1, version: 1, score: 56, stage: "occasional", parts: { regularity: 25, consistency: 20, depth: 10.5 }, days: days28(), ...over,
-});
+/** The score of the days by the formula (`scoreOf`; a window that is not 28 days long, as a test may pass, takes the score of `days28`): for `days28`, 43.75 + 20 + 3.01 = 66.76, so 67 and Regular. */
+export function evidenceOf(over: Partial<MemberEvidence> = {}): MemberEvidence {
+  const days = over.days ?? days28();
+  const { version, score, stage, parts } = scoreOf((days.length === 28 ? days : days28()).map((d) => d.scoreTokens));
+  return { memberId: 1, version, score, stage, parts, days, ...over };
+}
 
 /** What an owner receives when names are shown: the people, the two lists of attention and the clients. */
 export const ownerView = (): CompanyView => ({

@@ -13,8 +13,11 @@ import { reportButton } from "./report-button.js";
 
 const slot = (doc: Document, id: string): HTMLElement => doc.getElementById(id) as HTMLElement;
 
-/** Whether the person can use the names switch: the answer holds people, or they arrived with names off and may want them back. */
-const hasNamesChoice = (view: CompanyView, search: string): boolean => view.people !== undefined || namesOff(search);
+/**
+ * Whether the person can use the names switch: the answer holds people, or they arrived with names off and are a name viewer
+ * (the answer then holds the two counts of attention) who may want them back. Anyone else would reload into the same page.
+ */
+const hasNamesChoice = (view: CompanyView, search: string): boolean => view.people !== undefined || (namesOff(search) && view.attentionCounts !== undefined);
 
 /** The report holds the summary, so an answer with no tile and a team with nobody in it have none. */
 const hasReport = (view: CompanyView): boolean => view.tiles !== undefined && !isEmptyTeam(view);

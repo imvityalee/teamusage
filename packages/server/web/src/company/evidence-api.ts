@@ -1,10 +1,9 @@
 import type { MemberEvidence } from "@teamusage/shared";
 import { request, type ApiResult } from "../site/http.js";
+import { isRecord } from "../site/is-record.js";
 import { isTeamId } from "../site/team-param.js";
 
 /** The request for another member's evidence: `GET /api/company/evidence` (src/routes-company.ts). */
-
-const isRecord = (v: unknown): v is Record<string, unknown> => typeof v === "object" && v !== null && !Array.isArray(v);
 
 /** Enough of the answer's shape to draw it: the score, its version, its parts and its days. */
 export const isEvidence = (v: unknown): v is MemberEvidence =>

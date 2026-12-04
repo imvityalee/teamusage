@@ -1,7 +1,7 @@
 import type { CompanySeats, MemberStageCounts } from "@teamusage/shared";
 import { planName } from "../accounts.js";
 import { h } from "../dom.js";
-import { full, usd } from "../format.js";
+import { count, NO_VALUE, usd } from "../format.js";
 import type { Lang } from "../lang.js";
 import { monthLabel } from "./months.js";
 import { segmentBar } from "./stage-bar.js";
@@ -10,16 +10,14 @@ import { tc } from "./strings.js";
 
 /** Seats (role holders): the last full month per plan, with the stages of the people on it, the seat price and the usage at API prices (an estimate). */
 
-const NO_VALUE = "—";
-
 type Line = { plan: string; seats: string; stages: MemberStageCounts; price: string; cost: string; api: string };
 
 const money = (amount: number | null): string => (amount === null ? NO_VALUE : usd(amount));
 
-/** The small bar and the same counts in words for a screen reader. */
+/** The small bar and the same counts in words: for a screen reader, and as the cell's tooltip for anyone who cannot tell the colours apart. */
 function stagesCell(doc: Document, lang: Lang, stages: MemberStageCounts): HTMLElement {
-  const words = MEMBER_STAGES.map((stage) => `${stageLabel(lang, stage)} ${full(stages[stage])}`).join(", ");
-  return h(doc, "td", {}, segmentBar(doc, withNotConnected(stages, 0), "thin"), h(doc, "span", { class: "sr" }, words));
+  const words = MEMBER_STAGES.map((stage) => `${stageLabel(lang, stage)} ${count(lang, stages[stage])}`).join(", ");
+  return h(doc, "td", { title: words }, segmentBar(doc, withNotConnected(stages, 0), "thin"), h(doc, "span", { class: "sr" }, words));
 }
 
 function row(doc: Document, lang: Lang, line: Line): HTMLElement {
@@ -38,7 +36,7 @@ function row(doc: Document, lang: Lang, line: Line): HTMLElement {
 
 function linesOf(lang: Lang, seats: CompanySeats): Line[] {
   const plans = seats.plans.map((p): Line => ({
-    plan: planName(p.planKey, lang), seats: full(p.seats), stages: p.stages, price: p.priceSet ? money(p.usdMonth) : tc(lang, "priceNotSet"), cost: money(p.seatCost), api: usd(p.apiCost),
+    plan: planName(p.planKey, lang), seats: count(lang, p.seats), stages: p.stages, price: p.priceSet ? money(p.usdMonth) : tc(lang, "priceNotSet"), cost: money(p.seatCost), api: usd(p.apiCost),
   }));
   const { unlabelled } = seats;
   if (unlabelled === null) return plans;

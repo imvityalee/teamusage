@@ -29,7 +29,7 @@ describe("what is drawn", () => {
     expect([...section.querySelectorAll("thead th")].map((th) => th.querySelector("button[data-sort]")?.getAttribute("data-sort") ?? "-")).toEqual(["name", "group", "score", "activeDays", "engagedDays", "fileEdits", "sessions", "lastActive", "-"]);
     expect([...section.querySelectorAll("thead button[data-sort]")].every((b) => b.getAttribute("type") === "button")).toBe(true);
     expect(section.querySelector("h2")?.textContent).toBe("People");
-    expect(section.querySelector(".block-note")?.textContent).toBe("Sorted by name. Press a column heading to sort by it. Nobody is ranked.");
+    expect(section.querySelector(".block-note")?.textContent).toBe("Press a column heading to sort by it. Nobody is ranked.");
   });
 
   test("by name at first, from A, with the sorted head marked", () => {
@@ -62,7 +62,7 @@ describe("what is drawn", () => {
 
   test("in Russian: the heads, the stage and the plan name in Russian, the names as they are", () => {
     const section = draw("ru");
-    expect([...section.querySelectorAll("thead th button[data-sort]")].map((b) => b.firstChild?.textContent)).toEqual(["Имя", "Группа", "Стадия · балл", "Активные дни", "Дни с правками", "Правки файлов", "Сессии", "Последний активный день"]);
+    expect([...section.querySelectorAll("thead th button[data-sort]")].map((b) => b.firstChild?.textContent)).toEqual(["Имя", "Группа", "Стадия · балл", "Активные дни", "Дни с правками", "Правки файлов", "Сессии", "Последнее использование"]);
     expect(cells(section.querySelector("tbody tr") as Element)[2]).toBe("Ежедневно · 83Claude Team Premium");
     expect(names(section)).toEqual(["Aibek Sadykov", "Ali", "Zhanna Omar"]);
   });

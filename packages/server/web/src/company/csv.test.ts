@@ -23,12 +23,18 @@ describe("one cell", () => {
     expect(csvCell('=HYPERLINK("x","y")')).toBe(`"'=HYPERLINK(""x"",""y"")"`);
   });
 
+  test("the separator decides what is quoted: with a semicolon a comma stays as it is and a semicolon is quoted", () => {
+    expect([csvCell("a;b", ";"), csvCell("a,b", ";"), csvCell('say "hi"', ";"), csvCell("a\nb", ";")]).toEqual(['"a;b"', "a,b", '"say ""hi"""', '"a\nb"']);
+    expect(csvCell("a;b", ",")).toBe("a;b");
+  });
+
   test("a text with a formula character inside, or after a space, is left alone", () => {
     expect([csvCell("a=b"), csvCell(" =b"), csvCell("e-mail")]).toEqual(["a=b", " =b", "e-mail"]);
   });
 });
 
 test("a file starts with a byte-order mark and every row ends with a carriage return and a line feed", () => {
-  expect(BOM).toBe("﻿");
-  expect(csvText([["a", "b"], [], ["c", 1]])).toBe("﻿a,b\r\n\r\nc,1\r\n");
+  expect(BOM).toBe("\uFEFF");
+  expect(csvText([["a", "b"], [], ["c", 1]], ",")).toBe("\uFEFFa,b\r\n\r\nc,1\r\n");
+  expect(csvText([["a", "b;c"], [], ["d", 1]], ";")).toBe('\uFEFFa;"b;c"\r\n\r\nd;1\r\n');
 });

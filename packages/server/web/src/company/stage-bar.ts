@@ -1,6 +1,6 @@
 import type { StageCounts } from "@teamusage/shared";
 import { h } from "../dom.js";
-import { full } from "../format.js";
+import { count } from "../format.js";
 import type { Lang } from "../lang.js";
 import { STAGE_ORDER, stageClass, stageLabel } from "./stages.js";
 import { svgEl } from "./svg.js";
@@ -31,13 +31,13 @@ export function segmentBar(doc: Document, counts: StageCounts, size: "wide" | "t
 
 function legend(doc: Document, lang: Lang, counts: StageCounts): HTMLElement {
   const items = STAGE_ORDER.map((stage) =>
-    h(doc, "li", { "data-stage": stage }, h(doc, "span", { class: `swatch ${stageClass(stage)}` }), h(doc, "span", { class: "legend-name" }, stageLabel(lang, stage)), h(doc, "span", { class: "legend-count" }, full(counts[stage]))),
+    h(doc, "li", { "data-stage": stage }, h(doc, "span", { class: `swatch ${stageClass(stage)}` }), h(doc, "span", { class: "legend-name" }, stageLabel(lang, stage)), h(doc, "span", { class: "legend-count" }, count(lang, counts[stage]))),
   );
   return h(doc, "ul", { class: "legend", "aria-hidden": "true" }, ...items);
 }
 
 function screenReaderTable(doc: Document, lang: Lang, counts: StageCounts): HTMLElement {
-  const rows = STAGE_ORDER.map((stage) => h(doc, "tr", {}, h(doc, "th", { scope: "row" }, stageLabel(lang, stage)), h(doc, "td", {}, full(counts[stage]))));
+  const rows = STAGE_ORDER.map((stage) => h(doc, "tr", {}, h(doc, "th", { scope: "row" }, stageLabel(lang, stage)), h(doc, "td", {}, count(lang, counts[stage]))));
   return h(
     doc,
     "table",

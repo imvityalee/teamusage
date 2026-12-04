@@ -1,3 +1,4 @@
+import { locale } from "../lang.js";
 import type { ApiResult } from "../site/http.js";
 import type { TeamContext } from "./card.js";
 import { getGroups, isGroup, isMemberGroup, type Group } from "./groups-api.js";
@@ -20,11 +21,11 @@ export type GroupsStore = {
   drop(id: number): void;
   /** Notes a member's new group; nothing is told to the listeners, for the list that made the change already shows it. */
   place(memberId: number, groupId: number | null): void;
+  /** Tells the listeners to draw again, for a list that was drawn anew while a change was out and holds the old group. */
+  redraw(): void;
   /** Called after every change of what the store holds. */
   onChange(listener: () => void): void;
 };
-
-const byName = (a: Group, b: Group): number => (a.name < b.name ? -1 : a.name > b.name ? 1 : a.id - b.id);
 
 export function groupsStore(ctx: TeamContext): GroupsStore {
   let groups: Group[] = [];
@@ -33,6 +34,8 @@ export function groupsStore(ctx: TeamContext): GroupsStore {
   let problem: ApiResult<unknown> | null = null;
   let reading = 0;
   const listeners: (() => void)[] = [];
+  /** The language's own order of names: small letters with capitals, «Ё» after «Е». */
+  const byName = (a: Group, b: Group): number => new Intl.Collator(locale(ctx.lang())).compare(a.name, b.name) || a.id - b.id;
   const changed = (): void => listeners.forEach((listener) => listener());
 
   async function read(): Promise<void> {
@@ -71,6 +74,7 @@ export function groupsStore(ctx: TeamContext): GroupsStore {
       if (groupId === null) placed.delete(memberId);
       else placed.set(memberId, groupId);
     },
+    redraw: changed,
     onChange: (listener) => void listeners.push(listener),
   };
 }

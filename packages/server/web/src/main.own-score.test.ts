@@ -64,6 +64,15 @@ test("a member's own page shows 'stage · score' with a link to the company page
   expect(page.$(".own-score a").textContent).toBe("Как это считается");
 });
 
+test("an answer that gave no score is asked again with the next load of the page", async () => {
+  page = await bootDashboard(`/dashboard?team=${T}#/member/${OWN_ID}`, member("Acme"), ownStats(), json({ error: "busy" }, 500), ownStats(), company("daily", 83));
+  expect(ownBlock(page)).toBeNull();
+  page.press('#range button[data-days="30"]');
+  await page.flush();
+  expect(companyCalls(page)).toHaveLength(2);
+  expect(page.$(".own-score .own-value").textContent).toBe("Daily · 83");
+});
+
 test("a member in an admins-only team still sees their own score: the answer holds nothing else", async () => {
   page = await bootDashboard(`/dashboard?team=${T}#/member/${OWN_ID}`, member("Acme"), ownStats(), company("not_started", 0));
   expect(page.$(".own-score .own-value").textContent).toBe("Not started · 0");

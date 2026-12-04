@@ -1,122 +1,33 @@
 import { checkRange, localIsoDate, MAX_RANGE_DAYS, presetRange, type Stats } from "@teamusage/shared";
 import { fetchStats } from "./api.js";
 import { busyRetry } from "./dashboard/busy-retry.js";
-import type { Chrome } from "./dashboard/chrome.js";
 import { ownScore as ownScoreReader, renderOwnScore } from "./dashboard/own-score.js";
-import { dashboardFrame, type View } from "./dashboard/frame.js";
-import { sourceOf, type Source } from "./dashboard/source.js";
+import { dashboardFrame } from "./dashboard/frame.js";
+import { wireFilters } from "./dashboard/filter-wiring.js";
+import { rememberFocus, restoreFocus } from "./dashboard/focus.js";
+import { applyMemberSearch } from "./dashboard/members-panel.js";
+import { newState, type Message, type Preset } from "./dashboard/state.js";
 import { dashboardStart } from "./dashboard/start.js";
 import type { Text } from "./dashboard/strings.js";
-import { FILTER_TEXT, fitPopover, renderChips, renderFilterControls, type FilterBarHandlers } from "./filterbar.js";
-import {
-  anyFilterEmptied,
-  availableTotal,
-  equalFilters,
-  isActive,
-  LIMITS,
-  NO_FILTERS,
-  prune,
-  toggleAgent,
-  toggleKey,
-  toggleModel,
-  type FilterKind,
-  type Filters,
-  type Toggled,
-} from "./filters.js";
+import { ui } from "./dashboard/ui.js";
+import { fitPopover, renderChips, renderFilterControls } from "./filterbar.js";
+import { anyFilterEmptied, availableTotal, isActive, prune, type Filters } from "./filters.js";
 import { rangeText } from "./format.js";
-import { loadLang, pickLang, saveLang, t, type Lang, type MessageKey } from "./i18n.js";
-import { applyMemberSearch, newTable, type MembersTable } from "./dashboard/members-panel.js";
+import { saveLang, t, type MessageKey } from "./i18n.js";
 import { applyStaticText, renderBackLink, renderMember, renderMemberHead, renderNotFound, renderStats } from "./render.js";
-import { parseRoute, type Route } from "./route.js";
+import { parseRoute } from "./route.js";
 
 /** Wires state and events. The source is chosen once at start; all drawing goes through `paint()`, so a language switch re-renders everything. */
 
-type Preset = 30 | 90 | 180;
-type Message = { key: MessageKey; vars?: Record<string, string | number> };
 const say = (key: MessageKey, vars?: Message["vars"]): Text => (lang) => t(lang, key, vars);
-/**
- * What `#stats` shows: the answer for the route and filters it was loaded for, which may lag the URL and the
- * filter bar while loading.
- */
-type Shown =
-  | { kind: "team"; stats: Stats; filters: Filters }
-  | { kind: "member"; id: number; stats: Stats; filters: Filters }
-  | { kind: "notFound" };
+const state = newState();
 
 const PRESETS: readonly Preset[] = [30, 90, 180];
 const NOTHING: Stats["available"] = { agents: [], models: [], accounts: [], plans: [] };
 
-function byId<T extends HTMLElement = HTMLElement>(id: string): T {
-  const el = document.getElementById(id);
-  if (!el) throw new Error(`missing #${id}`);
-  return el as T;
-}
-
-const ui = {
-  sub: byId("sub"),
-  range: byId("range"),
-  from: byId<HTMLInputElement>("from"),
-  to: byId<HTMLInputElement>("to"),
-  rangeMsg: byId("range-msg"),
-  lang: byId("lang"),
-  status: byId("status"),
-  statusText: byId("status-text"),
-  stats: byId("stats"),
-  pageHead: byId("page-head"),
-  filterbar: byId("filterbar"),
-  filterControls: byId("filter-controls"),
-  chips: byId("chips"),
-};
-
-const state: {
-  lang: Lang;
-  preset: Preset | null;
-  from: string;
-  to: string;
-  view: View;
-  source: Source;
-  /** The header; null until the session is read. */
-  chrome: Chrome | null;
-  route: Route;
-  shown: Shown | null;
-  /** The member search text. It lives only here and in the input: never sent, stored or put in the URL. */
-  query: string;
-  /** The members table's order and page; kept here so a repaint of the same statistics gives them back. */
-  members: MembersTable;
-  /** The agent, model, account and plan filters. Only here: sent as query parameters, never stored or put in the URL. */
-  filters: Filters;
-  open: FilterKind | null;
-  /** The models search text: a plain substring match on the rows already drawn; never sent or stored. */
-  modelQuery: string;
-  note: Message | null;
-  /** The team's unfiltered total for the last team period loaded, for "N% of the team's tokens". */
-  team: { from: string; to: string; tokens: number } | null;
-  request: AbortController | null;
-  status: Text | null;
-  rangeMsg: Message | null;
-} = {
-  lang: pickLang(loadLang(), navigator.language),
-  preset: null,
-  from: "",
-  to: "",
-  view: "waiting",
-  source: sourceOf(location),
-  chrome: null,
-  route: parseRoute(location.hash),
-  shown: null,
-  query: "",
-  members: newTable(),
-  filters: NO_FILTERS,
-  open: null,
-  modelQuery: "",
-  note: null,
-  team: null,
-  request: null,
-  status: null,
-  rangeMsg: null,
-};
-
 const today = () => localIsoDate(new Date());
+
+const handlers = wireFilters({ state, ui, load: () => void load(), paintFilters });
 
 /** The member's own "stage · score", read once for each own page; a score that arrives is drawn at once. */
 const ownScore = ownScoreReader(() => paint());
@@ -124,46 +35,6 @@ const ownScore = ownScoreReader(() => paint());
 function showMessage(el: HTMLElement, msg: Message | null): void {
   el.hidden = msg === null;
   el.textContent = msg === null ? "" : t(state.lang, msg.key, msg.vars);
-}
-
-/** Which button or field had focus inside a re-drawn area, so the same one gets it back. */
-type FocusMemo = { zone: HTMLElement; index: number; id: string; selection: [number | null, number | null] | null } | null;
-const FOCUSABLE = "button, input";
-
-function rememberFocus(zones: HTMLElement[]): FocusMemo {
-  const active = document.activeElement as HTMLElement | null;
-  if (!active) return null;
-  const zone = zones.find((z) => z.contains(active));
-  if (!zone) return null;
-  const input = active as HTMLInputElement;
-  return {
-    zone,
-    index: [...zone.querySelectorAll(FOCUSABLE)].indexOf(active),
-    id: active.id,
-    selection: active.tagName === "INPUT" && input.type === "search" ? [input.selectionStart, input.selectionEnd] : null,
-  };
-}
-
-/** True while the page itself moves focus, so that move is not taken for the user leaving a popover. */
-let movingFocus = false;
-
-function focusQuietly(el: HTMLElement | null | undefined): void {
-  if (!el) return;
-  movingFocus = true;
-  try {
-    el.focus();
-  } finally {
-    movingFocus = false;
-  }
-}
-
-function restoreFocus(memo: FocusMemo): void {
-  if (memo === null) return;
-  const all = [...memo.zone.querySelectorAll<HTMLElement>(FOCUSABLE)];
-  const target = (memo.id ? document.getElementById(memo.id) : null) ?? all[Math.min(memo.index, all.length - 1)] ?? document.getElementById("agents-btn");
-  if (!target) return;
-  focusQuietly(target);
-  if (memo.selection && target instanceof HTMLInputElement) target.setSelectionRange(memo.selection[0], memo.selection[1]);
 }
 
 function availableShown(): Stats["available"] {
@@ -317,64 +188,6 @@ function keepFiltersOfShown(): void {
   if (shown !== null && shown.kind !== "notFound") state.filters = shown.filters;
 }
 
-/** A new filter applies at once: one request, with the usual abort of the one before. */
-function setFilters(next: Filters): void {
-  state.note = null;
-  if (equalFilters(next, state.filters)) {
-    paintFilters();
-    return;
-  }
-  state.filters = next;
-  paintFilters();
-  void load();
-}
-
-function applyToggle(result: Toggled, kind: FilterKind): void {
-  if (result.limited) {
-    state.note = { key: FILTER_TEXT[kind].limit, vars: { n: LIMITS[kind] } };
-    paintFilters();
-    return;
-  }
-  setFilters(result.filters);
-}
-
-function closePopover(focusButton: boolean): void {
-  const kind = state.open;
-  if (kind === null) return;
-  state.open = null;
-  state.note = null;
-  state.modelQuery = "";
-  paintFilters();
-  if (focusButton) focusQuietly(document.getElementById(`${kind}-btn`));
-}
-
-const handlers: FilterBarHandlers = {
-  toggleOpen(kind) {
-    if (state.open === kind) {
-      closePopover(false);
-      return;
-    }
-    state.open = kind;
-    state.note = null;
-    state.modelQuery = "";
-    paintFilters();
-    // Focus stays on the button that opened it; Tab then moves into the popover.
-    focusQuietly(document.getElementById(`${kind}-btn`));
-  },
-  toggleAgent: (id) => applyToggle(toggleAgent(state.filters, id), "agents"),
-  toggleModel: (ref) => applyToggle(toggleModel(state.filters, ref), "models"),
-  toggleKey: (kind, key) => applyToggle(toggleKey(state.filters, kind, key), kind),
-  showAll: (kind) => setFilters({ ...state.filters, [kind]: [] }),
-  modelQuery: (query) => {
-    state.modelQuery = query;
-  },
-  clear: () => {
-    state.open = null;
-    state.modelQuery = "";
-    setFilters(NO_FILTERS);
-  },
-};
-
 function selectPreset(days: Preset): void {
   const r = presetRange(days, today());
   state.preset = days;
@@ -430,25 +243,6 @@ ui.stats.addEventListener("input", (e) => {
 ui.stats.addEventListener("click", (e) => {
   if ((e.target as Element | null)?.closest?.("#empty-clear")) handlers.clear();
 });
-
-// Popovers: Escape closes and gives focus back to the button; a click or focus outside closes.
-document.addEventListener("keydown", (e) => {
-  if (e.key !== "Escape" || state.open === null) return;
-  e.preventDefault();
-  closePopover(true);
-});
-function closeIfOutside(e: Event): void {
-  if (state.open === null || movingFocus) return;
-  const target = e.target as Node | null;
-  // A target that is no longer in the page was inside a part that was just re-drawn.
-  if (!target || !target.isConnected) return;
-  const wrapper = document.getElementById(`${state.open}-btn`)?.parentElement;
-  if (wrapper?.contains(target)) return;
-  closePopover(false);
-}
-document.addEventListener("click", closeIfOutside);
-document.addEventListener("focusin", closeIfOutside);
-window.addEventListener("resize", () => fitPopover(ui.filterControls));
 
 // Member links, the back link and the browser's Back arrive here (a reload reads the fragment at start).
 // The fragment is parsed into a route, never used as is.

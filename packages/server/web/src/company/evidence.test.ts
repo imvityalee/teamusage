@@ -1,3 +1,4 @@
+import { scoreOf } from "@teamusage/shared";
 import { Window } from "happy-dom";
 import { afterAll, describe, expect, test } from "vitest";
 import { evidenceBody, ownEvidence } from "./evidence.js";
@@ -12,26 +13,54 @@ const body = (lang: "en" | "ru" = "en", over = {}, completeness: Parameters<type
 const rowsOf = (el: Element, selector: string) => [...el.querySelectorAll(`${selector} tr`)].map((tr) => [...tr.children].map((c) => c.textContent));
 
 describe("the sum", () => {
-  test("the three parts to two decimals, their sum, and the score rounded once: the column adds up", () => {
+  test("the page's own fixture adds up by the formula: 14 active days of 200,000 tokens in all four blocks give 67, Regular", () => {
+    expect(scoreOf(days28().map((d) => d.scoreTokens))).toMatchObject({ score: 67, stage: "regular" });
+    expect(evidenceOf()).toMatchObject({ score: 67, stage: "regular" });
+  });
+
+  test("the three parts to three decimals, their sum, and the score rounded once: the printed column adds up", () => {
     const el = body();
-    expect(el.querySelector(".evidence-head")?.textContent).toBe("Occasional · 56, formula version 1");
-    expect(rowsOf(el, ".evidence-sum")).toEqual([["Part", "Points"], ["Regularity", "25.00"], ["Consistency", "20.00"], ["Depth", "10.50"], ["Sum", "55.50"], ["Score, rounded", "56"]]);
-    expect(el.querySelector(".evidence-active")?.textContent).toBe("Active days in the window: 14");
+    expect(el.querySelector(".evidence-head")?.textContent).toBe("Regular · 67, formula version 1");
+    expect(rowsOf(el, ".evidence-sum")).toEqual([["Part", "Points"], ["Regularity", "43.750"], ["Consistency", "20.000"], ["Depth", "3.010"], ["Sum", "66.760"], ["Score, rounded", "67"]]);
+    expect(el.querySelector(".evidence-active")?.textContent).toBe("Active days in the window: 14 of 28");
+  });
+
+  test("the sum is the sum of the parts as printed, and rounds to the score even a hair under a half", () => {
+    const small = body("en", { score: 16, parts: { regularity: 3.125, consistency: 5, depth: 7.4659 } });
+    expect(rowsOf(small, ".evidence-sum").slice(1)).toEqual([["Regularity", "3.125"], ["Consistency", "5.000"], ["Depth", "7.465"], ["Sum", "15.590"], ["Score, rounded", "16"]]);
+    const edge = body("en", { score: 72, parts: { regularity: 43.75, consistency: 20, depth: 8.74996 } });
+    expect(rowsOf(edge, ".evidence-sum").slice(1)).toEqual([["Regularity", "43.750"], ["Consistency", "20.000"], ["Depth", "8.749"], ["Sum", "72.499"], ["Score, rounded", "72"]]);
   });
 
   test("a score of 0 and of 100, with parts that are not round", () => {
     const zero = body("en", { score: 0, stage: "not_started", parts: { regularity: 0, consistency: 0, depth: 0 }, days: days28({ scoreTokens: 0, active: false }) });
-    expect(rowsOf(zero, ".evidence-sum").slice(-2)).toEqual([["Sum", "0.00"], ["Score, rounded", "0"]]);
+    expect(rowsOf(zero, ".evidence-sum").slice(-2)).toEqual([["Sum", "0.000"], ["Score, rounded", "0"]]);
     const top = body("en", { score: 100, stage: "daily", parts: { regularity: 50, consistency: 20, depth: 30 } });
-    expect(rowsOf(top, ".evidence-sum").slice(-2)).toEqual([["Sum", "100.00"], ["Score, rounded", "100"]]);
+    expect(rowsOf(top, ".evidence-sum").slice(-2)).toEqual([["Sum", "100.000"], ["Score, rounded", "100"]]);
     const odd = body("en", { parts: { regularity: 43.75, consistency: 15, depth: 12.3456 } });
-    expect(rowsOf(odd, ".evidence-sum")[4]).toEqual(["Sum", "71.10"]);
+    expect(rowsOf(odd, ".evidence-sum")[4]).toEqual(["Sum", "71.095"]);
+  });
+
+  test("a line gives the median of the active days' tokens, so that the auditor need not find it among 28 numbers", () => {
+    const tokens = (...active: number[]) => days28({ scoreTokens: 0, active: false }).map((d, i) => (active[i] === undefined ? d : { ...d, scoreTokens: active[i]!, active: true }));
+    const median = (days: ReturnType<typeof tokens>, lang: "en" | "ru" = "en") => body(lang, { days }).querySelector(".evidence-median")?.textContent;
+    expect(median(tokens(150_000, 250_000, 900_000))).toBe("Median active day: 250,000 tokens.");
+    expect(median(tokens(150_000, 250_000))).toBe("Median active day: 200,000 tokens, the mean of the two middle days.");
+    expect(median(tokens(150_000, 250_000), "ru")).toBe("Медианный активный день: 200\u00a0000 токенов — среднее двух средних дней.");
+    expect(median(tokens())).toBeUndefined();
   });
 
   test("in Russian", () => {
     const el = body("ru");
-    expect(el.querySelector(".evidence-head")?.textContent).toBe("Изредка · 56, версия формулы 1");
-    expect(rowsOf(el, ".evidence-sum")[1]).toEqual(["Регулярность", "25.00"]);
+    expect(el.querySelector(".evidence-head")?.textContent).toBe("Регулярно · 67, версия формулы 1");
+    expect(rowsOf(el, ".evidence-sum")[1]).toEqual(["Регулярность", "43.750"]);
+    expect(el.querySelector(".evidence-active")?.textContent).toBe("Активных дней в окне: 14 из 28");
+  });
+
+  test("the two tables carry a label of their own", () => {
+    const el = body();
+    expect(el.querySelector(".evidence-sum")?.getAttribute("aria-label")).toBe("How the score is added up");
+    expect(el.querySelector(".evidence-days")?.getAttribute("aria-label")).toBe("The 28 days");
   });
 });
 

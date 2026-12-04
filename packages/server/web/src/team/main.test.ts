@@ -14,7 +14,7 @@ describe("who sees what", () => {
   test("an owner sees the header, the heading and every card of this task", async () => {
     page = await bootTeam(teamInfo("owner"));
     expect(page.shownViews()).toEqual(["page"]);
-    expect(urls()).toEqual(["/api/me", `/api/teams/${T}`, `/api/teams/${T}/roles`, `/api/teams/${T}/invites`, `/api/teams/${T}/seat-prices`, "/api/company?team=" + T + "&to=2026-11-27", `/api/teams/${T}/groups`, `/api/teams/${T}/members`]);
+    expect(urls()).toEqual(["/api/me", `/api/teams/${T}`, `/api/teams/${T}/roles`, `/api/teams/${T}/invites`, `/api/teams/${T}/seat-prices`, `/api/teams/${T}/groups`, `/api/teams/${T}/members`]);
     expect(page.$("#team-title").textContent).toBe("Acme Engineering");
     expect(page.doc.title).toBe("Acme Engineering · teamusage");
     for (const sel of ["#code-card", "#invite-card", "#access-card", "#access-change", "#roles-card", "#roles-invite", "#prices-card", "#groups-card", "#members-card", "#delete-card", "#rename"]) expect(visible(page, sel), sel).toBe(true);

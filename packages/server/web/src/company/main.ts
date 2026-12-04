@@ -13,7 +13,7 @@ import { failureText, type Failure } from "../team/failure.js";
 import { namesOff, pageDate } from "./address.js";
 import { getCompany } from "./api.js";
 import { drawBody, slotsOf } from "./body.js";
-import { accessOf, answerView, type Access, type PageView } from "./page-view.js";
+import { accessOf, answerView, isTooLarge, type Access, type PageView } from "./page-view.js";
 import { strings, tc } from "./strings.js";
 import { paintTools } from "./title-tools.js";
 import { paintTitleRow } from "./title-row.js";
@@ -68,7 +68,8 @@ function paint(): void {
   showView(ui.views, view === "busy" ? "loading" : view);
   ui.status.hidden = waiting === null || view !== "busy";
   ui.status.textContent = waiting !== null && view === "busy" ? waiting(lang) : "";
-  ui.failedText.textContent = waiting !== null && view === "failed" ? waiting(lang) : failureText(lang, failure);
+  ui.failedText.textContent = waiting !== null && view === "failed" ? waiting(lang) : isTooLarge(failure) ? tc(lang, "tooLarge") : failureText(lang, failure);
+  ui.retry.hidden = isTooLarge(failure);
   ui.retry.disabled = retrying;
   paintAccount(document, view === "signedOut" ? null : login);
   signOut.paint();

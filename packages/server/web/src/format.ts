@@ -1,11 +1,24 @@
-/** Number, money, date and name formatting. Numbers always use the English grouping, as in the mockup. */
+import { locale, type Lang } from "./lang.js";
+
+/** Number, money, date and name formatting. The dashboard's figures use the English grouping, as in the mockup; `count` follows the page's language. */
 
 const DAY_MS = 86_400_000;
+
+/** What a table cell shows for a figure that is not known. */
+export const NO_VALUE = "—";
 
 /** 2936526460 → "2,936,526,460" */
 export function full(n: number): string {
   return Math.round(n).toLocaleString("en-US");
 }
+
+/** A whole number as the page's language writes it: 100000 → "100,000" in English, "100 000" (a no-break space) in Russian. */
+export function count(lang: Lang, n: number): string {
+  return Math.round(n).toLocaleString(locale(lang));
+}
+
+/** A share between 0 and 1 as a whole number of percent. */
+export const percentOf = (share: number): number => Math.round(share * 100);
 
 interface Unit {
   suffix: string;

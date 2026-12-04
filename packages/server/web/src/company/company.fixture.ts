@@ -11,7 +11,7 @@ const evidence: MemberEvidence = {
   version: 1,
   score: 83,
   stage: "daily",
-  parts: { regularity: 40, consistency: 25, depth: 18 },
+  parts: { regularity: 50, consistency: 20, depth: 13 },
   days: [],
 };
 

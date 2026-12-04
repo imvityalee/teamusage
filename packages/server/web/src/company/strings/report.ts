@@ -14,7 +14,7 @@ export const en = {
   reportHeadcount: "Headcount",
   reportPlans: "Plans",
   reportPluginVersion: "Plugin version",
-  reportUnlabelled: "Tokens without an account (%)",
+  reportUnlabelled: "Tokens without an account label (%)",
   namesHide: "Hide names",
   namesShow: "Show names",
 };
@@ -33,7 +33,7 @@ export const ru: Record<keyof typeof en, string> = {
   reportHeadcount: "Численность",
   reportPlans: "Тарифы",
   reportPluginVersion: "Версия плагина",
-  reportUnlabelled: "Токены без аккаунта (%)",
+  reportUnlabelled: "Токены без метки аккаунта (%)",
   namesHide: "Скрыть имена",
   namesShow: "Показать имена",
 };

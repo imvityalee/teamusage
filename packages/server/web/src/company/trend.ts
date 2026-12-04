@@ -1,6 +1,6 @@
 import type { TrendColumn } from "@teamusage/shared";
 import { h } from "../dom.js";
-import { full } from "../format.js";
+import { count } from "../format.js";
 import type { Lang } from "../lang.js";
 import { monthLabel } from "./months.js";
 import { MEMBER_STAGES, stageClass, stageLabel } from "./stages.js";
@@ -30,14 +30,20 @@ function columnBars(doc: Document, column: TrendColumn, tallest: number): SVGEle
 
 function screenReaderTable(doc: Document, lang: Lang, trend: readonly TrendColumn[]): HTMLElement {
   const head = h(doc, "tr", {}, h(doc, "th", { scope: "col" }, tc(lang, "monthCol")), ...MEMBER_STAGES.map((stage) => h(doc, "th", { scope: "col" }, stageLabel(lang, stage))));
-  const rows = trend.map((c) => h(doc, "tr", {}, h(doc, "th", { scope: "row" }, monthLabel(lang, c.month, true)), ...MEMBER_STAGES.map((stage) => h(doc, "td", {}, full(c.stages[stage])))));
+  const rows = trend.map((c) => h(doc, "tr", {}, h(doc, "th", { scope: "row" }, monthLabel(lang, c.month, true)), ...MEMBER_STAGES.map((stage) => h(doc, "td", {}, count(lang, c.stages[stage])))));
   return h(doc, "table", {}, h(doc, "caption", {}, tc(lang, "trendTitle")), h(doc, "thead", {}, head), h(doc, "tbody", {}, ...rows));
+}
+
+/** A column's month and counts in words, as its tooltip: the bar alone is read by its colours. */
+function columnTitle(lang: Lang, column: TrendColumn): string {
+  const counts = MEMBER_STAGES.map((stage) => `${stageLabel(lang, stage)} ${count(lang, column.stages[stage])}`).join(", ");
+  return `${monthLabel(lang, column.month, true)}: ${counts}`;
 }
 
 export function trendSection(doc: Document, lang: Lang, trend: readonly TrendColumn[]): HTMLElement {
   const tallest = Math.max(1, ...trend.map(totalOf));
   const columns = trend.map((c) =>
-    h(doc, "div", { class: "trend-col", "data-month": c.month }, columnBars(doc, c, tallest), h(doc, "span", { class: "trend-label" }, monthLabel(lang, c.month, false))),
+    h(doc, "div", { class: "trend-col", "data-month": c.month, title: columnTitle(lang, c) }, columnBars(doc, c, tallest), h(doc, "span", { class: "trend-label" }, monthLabel(lang, c.month, false))),
   );
   return h(
     doc,

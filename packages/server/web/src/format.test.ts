@@ -1,6 +1,13 @@
 import { describe, expect, test } from "vitest";
-import { compact, daysSince, full, initials, rangeText, shortDate, usd } from "./format.js";
+import { compact, count, daysSince, full, initials, rangeText, shortDate, usd } from "./format.js";
 import { agentName } from "./agents.js";
+
+describe("count", () => {
+  test("a whole number in the page's language: a comma between thousands in English, a no-break space in Russian", () => {
+    expect([count("en", 100_000), count("ru", 100_000)]).toEqual(["100,000", "100\u00a0000"]);
+    expect([count("en", 1234.6), count("ru", 0), count("ru", 1234)]).toEqual(["1,235", "0", "1\u00a0234"]);
+  });
+});
 
 describe("full", () => {
   test("groups thousands", () => {

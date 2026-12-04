@@ -17,7 +17,7 @@ describe("who gets the settings", () => {
     page = await bootTeam(teamInfo("owner"));
     expect(page.$("#access-card #company-settings")).not.toBeNull();
     expect(page.$(`${setting("stageNames")} h3`).textContent).toBe("Who sees stages by name");
-    expect(page.$(`${setting("scoreAccounts")} h3`).textContent).toBe("Counted accounts");
+    expect(page.$(`${setting("scoreAccounts")} h3`).textContent).toBe("Which accounts count");
     expect(visible(page, "#company-settings")).toBe(true);
   });
 
@@ -30,7 +30,7 @@ describe("who gets the settings", () => {
 
 describe("what each choice says", () => {
   test.each([
-    ["admins", "Admins only", "Members see only their own stage and usage score. The owner, admins and viewers see everyone's, by name."],
+    ["admins", "Admins only", "Members see only their own stage and usage score. The owner, admins and viewers see everyone's, by name. Members still see everyone's token usage by name on the dashboard, unless the dashboard is limited to admins."],
     ["members", "Members too", "Members see everyone's stage and usage score by name, as the owner, admins and viewers do."],
   ] as const)("names: %s", async (value, name, text) => {
     page = await bootTeam(teamInfo("owner", { stageNames: value }));
@@ -43,6 +43,12 @@ describe("what each choice says", () => {
   ] as const)("accounts: %s", async (value, name, text) => {
     page = await bootTeam(teamInfo("owner", { scoreAccounts: value }));
     expect([pressed("scoreAccounts"), sentence("scoreAccounts")]).toEqual([[name], text]);
+  });
+
+  test("in Russian the admins-only text says the same, with the dashboard's names", async () => {
+    page = await bootTeam(teamInfo("owner", { stageNames: "admins" }));
+    page.$("#lang button[data-lang='ru']").click();
+    expect(sentence("stageNames")).toBe("Участники видят только свою стадию и свой балл использования. Владелец, администраторы и наблюдатели видят стадии всех по именам. Расход токенов по именам участники по-прежнему видят на дашборде, если он не ограничен администраторами.");
   });
 
   test("in Russian", async () => {

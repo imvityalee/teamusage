@@ -7,13 +7,14 @@ import { askToDeleteGroup } from "./group-delete.js";
 import { groupForm, type GroupFields, type GroupForm } from "./group-form.js";
 import { groupRow } from "./group-row.js";
 import { addGroup, changeGroup, isGroup, type Group } from "./groups-api.js";
-import { groupFailureText } from "./groups-failure.js";
+import { groupFailureText, GROUP_GONE } from "./groups-failure.js";
 import type { GroupsStore } from "./groups-store.js";
 import { tt } from "./strings.js";
 
 /**
  * The Groups card, for the owner and the admins: the team's groups, each with its headcount and "Edit" and "Delete", and a form
- * that adds one. Every refusal of the server is said in the form it came from, in the page's language; the list is the store's.
+ * that adds one. Every refusal of the server is said in the form it came from, in the page's language, except that a group
+ * which is gone is said in the card's own notice, for the form is closed as the list is read again; the list is the store's.
  */
 export function groupsCard(ctx: TeamContext, store: GroupsStore): Card {
   const { doc } = ctx;
@@ -22,12 +23,15 @@ export function groupsCard(ctx: TeamContext, store: GroupsStore): Card {
   const loading = h(doc, "p", { class: "card-note" });
   const problem = h(doc, "p", { id: "groups-error", class: "notice warn", role: "alert", hidden: "" });
   const retry = h(doc, "button", { type: "button", id: "groups-retry", class: "btn quiet compact", hidden: "" }) as HTMLButtonElement;
+  /** Said when the group being changed was deleted meanwhile; the form it came from is gone by then. */
+  const gone = h(doc, "p", { id: "groups-notice", class: "notice warn", role: "status", hidden: "" });
   const empty = h(doc, "p", { id: "groups-empty", class: "card-note", role: "status" });
   const list = h(doc, "ul", { class: "roles-list groups-list" });
   const adding = newForm();
-  const element = h(doc, "section", { id: "groups-card", class: "card", "aria-labelledby": "groups-title" }, title, loading, problem, retry, empty, list, adding.element);
+  const element = h(doc, "section", { id: "groups-card", class: "card", "aria-labelledby": "groups-title" }, title, loading, problem, retry, gone, empty, list, adding.element);
   /** The group being edited, and its form. */
   let editing: { id: number; form: GroupForm } | null = null;
+  let wasGone = false;
 
   function newForm(): GroupForm {
     const form: GroupForm = groupForm(doc, {
@@ -46,9 +50,14 @@ export function groupsCard(ctx: TeamContext, store: GroupsStore): Card {
       ctx.signedOut();
       return null;
     }
-    if (result.kind === "ok" && isGroup(result.value?.group)) return result.value.group;
-    form.error(() => (result.kind === "ok" ? tt(lang(), "unreadable") : groupFailureText(lang(), result)));
-    if (result.kind === "refused" && result.error === "group not found") void store.read().then(() => stopEditing());
+    if (result.kind === "ok" && isGroup(result.value?.group)) {
+      wasGone = false;
+      return result.value.group;
+    }
+    if (result.kind === "refused" && result.error === GROUP_GONE) {
+      wasGone = true;
+      void store.read().then(() => stopEditing());
+    } else form.error(() => (result.kind === "ok" ? tt(lang(), "unreadable") : groupFailureText(lang(), result)));
     return null;
   }
 
@@ -119,6 +128,8 @@ export function groupsCard(ctx: TeamContext, store: GroupsStore): Card {
     problem.hidden = retry.hidden = failed === null;
     problem.textContent = failed === null ? "" : `${tt(l, "groupsLoadFailed")} ${failureText(l, failed)}`;
     retry.textContent = tt(l, "tryAgain");
+    gone.hidden = !wasGone;
+    gone.textContent = tt(l, "groupErrGone");
     empty.textContent = store.loaded() && groups.length === 0 ? tt(l, "groupsEmpty") : "";
     list.replaceChildren(...rows());
     adding.element.hidden = !store.loaded();

@@ -2,7 +2,7 @@
 
 export const en = {
   groupsTitle: "Groups",
-  groupsEmpty: "No groups yet. Add one for a department or a project, then pick it for its members in the table below: the company page shows each group's stages.",
+  groupsEmpty: "No groups yet. Add one for a department or a project, then pick it for its members in the table below: the company view shows each group's stages.",
   groupsLoading: "Loading the groups…",
   groupsLoadFailed: "Could not load the groups.",
   groupNameLabel: "Group name",
@@ -35,7 +35,7 @@ export const en = {
 
 export const ru: Record<keyof typeof en, string> = {
   groupsTitle: "Группы",
-  groupsEmpty: "Групп пока нет. Добавьте группу для отдела или проекта и выберите её участникам в таблице ниже: на странице компании видны стадии каждой группы.",
+  groupsEmpty: "Групп пока нет. Добавьте группу для отдела или проекта и выберите её участникам в таблице ниже: в обзоре по компании видны стадии каждой группы.",
   groupsLoading: "Загружаем группы…",
   groupsLoadFailed: "Не удалось загрузить группы.",
   groupNameLabel: "Название группы",

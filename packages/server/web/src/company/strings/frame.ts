@@ -11,6 +11,7 @@ export const en = {
   signOut: "Sign out",
   signOutFailed: "Could not sign out. Try again.",
   failedTitle: "Could not open the company view",
+  tooLarge: "This team is too large for the company view to show.",
   tryAgain: "Try again",
   signedOutTitle: "Sign in to see the company view",
   signInGithub: "Sign in with GitHub",
@@ -36,6 +37,7 @@ export const ru: Record<keyof typeof en, string> = {
   signOut: "Выйти",
   signOutFailed: "Не удалось выйти. Попробуйте ещё раз.",
   failedTitle: "Не удалось открыть обзор по компании",
+  tooLarge: "Команда слишком велика, чтобы обзор по компании мог её показать.",
   tryAgain: "Повторить",
   signedOutTitle: "Войдите, чтобы открыть обзор по компании",
   signInGithub: "Войти через GitHub",
@@ -46,6 +48,6 @@ export const ru: Record<keyof typeof en, string> = {
   window: "28 дней по {date}",
   accountsCompany: "Учитываются только корпоративные аккаунты",
   accountsAll: "Учитываются все аккаунты",
-  purpose: "Эти цифры показывают, как команда пользуется ИИ-агентами. По ним не оценивают работу сотрудников.",
+  purpose: "Эти цифры показывают, как команда пользуется ИИ-агентами. По ним не оценивают работу участников.",
   dayNote: "День считается по местному времени человека.",
 };

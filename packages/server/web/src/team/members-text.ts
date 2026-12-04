@@ -1,4 +1,5 @@
-import { locale, type Lang } from "../lang.js";
+import { count } from "../format.js";
+import type { Lang } from "../lang.js";
 import { pluralKey, type PluralKey } from "../site/plural-key.js";
 import { tt } from "./strings.js";
 
@@ -8,7 +9,7 @@ type Counted = "memberCount" | "notSyncing" | "moreMachines" | "syncDaysAgo" | "
 
 /** "21 участник", "2 участника", "5 участников": the sentence of `prefix` for `n`, with `n` written the language's way ("2,000", "2 000"). */
 export const countText = (lang: Lang, prefix: Counted, n: number): string =>
-  tt(lang, pluralKey(lang, prefix, n) satisfies PluralKey<Counted>, { n: new Intl.NumberFormat(locale(lang)).format(n) });
+  tt(lang, pluralKey(lang, prefix, n) satisfies PluralKey<Counted>, { n: count(lang, n) });
 
 /** "today", "yesterday", "41 days ago" or "never": how long ago a sync was, from `days` (null when it never happened). */
 export function syncText(lang: Lang, days: number | null): string {

@@ -1,7 +1,7 @@
 import { CLAUDE_PLANS, CODEX_PLANS } from "@teamusage/shared";
 import { afterEach, describe, expect, test } from "vitest";
 import { json, type Page } from "../site/page.fixture.js";
-import { companyReply, pricesReply } from "./groups.fixture.js";
+import { pricesReply } from "./groups.fixture.js";
 import { bodyOf, bootManaged, fill, refusal, textsOf } from "./groups-page.fixture.js";
 import { loadRequests, T, teamInfo, visible } from "./page.fixture.js";
 
@@ -23,7 +23,7 @@ describe("who gets the card", () => {
     page = await bootManaged(teamInfo("owner"));
     expect(labels()).toEqual(["Claude Team Premium", "Claude Team Standard"]);
     expect(textsOf(page, "#prices-card .price-unit")).toEqual(["US dollars a month", "US dollars a month"]);
-    expect(page.$("#prices-card .card-note").textContent).toContain("The owner types the prices in");
+    expect(page.$("#prices-card .card-note").textContent).toContain("Type in what the team pays a month for a seat on each plan");
     expect(page.$("#prices-card .card-note").textContent).toContain("estimate");
     expect(inputs().map((input) => input.placeholder)).toEqual(["Not set", "Not set"]);
   });
@@ -39,7 +39,7 @@ describe("who gets the card", () => {
     page.$("#lang button[data-lang='ru']").click();
     expect(page.$("#prices-title").textContent).toBe("Цены подписок");
     expect(textsOf(page, "#prices-card .price-unit")[0]).toBe("долларов США в месяц");
-    expect(page.$("#prices-card .card-note").textContent).toContain("Цены вводит владелец");
+    expect(page.$("#prices-card .card-note").textContent).toContain("Введите, сколько команда платит в месяц");
     expect(page.$<HTMLButtonElement>("#prices-card button[type=submit]").textContent).toBe("Сохранить цены");
   });
 });
@@ -52,25 +52,25 @@ describe("the rows", () => {
   });
 
   test("13 plans are 13 rows, each with its own field", async () => {
-    page = await bootManaged(teamInfo("owner"), { company: companyReply(ALL_PLANS) });
+    page = await bootManaged(teamInfo("owner"), { prices: pricesReply([], ALL_PLANS) });
     expect(inputs()).toHaveLength(13);
     expect(new Set(inputs().map((input) => input.id)).size).toBe(13);
   });
 
   test("no plans at all: the card says so and has no form", async () => {
-    page = await bootManaged(teamInfo("owner"), { company: companyReply([]) });
-    expect(page.$("#prices-empty").textContent).toBe("No plans yet. A plan appears here once usage arrives on it.");
+    page = await bootManaged(teamInfo("owner"), { prices: pricesReply([], []) });
+    expect(page.$("#prices-empty").textContent).toBe("No plans yet. A plan appears here the month after usage first arrives on it.");
     expect(visible(page, "#prices-card form")).toBe(false);
   });
 
-  test("plans that cannot be read: the priced plans are listed alone, and the card says so", async () => {
-    page = await bootManaged(teamInfo("owner"), { prices: pricesReply([{ planKey: "claude:pro", usdMonth: 20 }]), company: json({}, 500) });
+  test("an answer without plans lists the priced plans alone; the plans come from the prices route and the card asks nothing else", async () => {
+    page = await bootManaged(teamInfo("owner"), { prices: json({ prices: [{ planKey: "claude:pro", usdMonth: 20 }] }) });
     expect(labels()).toEqual(["Claude Pro"]);
-    expect(page.$("#prices-card").textContent).toContain("Could not load the plans the team uses.");
+    expect(page.calls.some((c) => c.url.includes("/api/company"))).toBe(false);
   });
 
-  test("prices that cannot be read: an alert and Try again, which reads both again", async () => {
-    page = await bootManaged(teamInfo("owner"), { prices: refusal(403, "your role does not allow this") }, pricesReply(), companyReply());
+  test("prices that cannot be read: an alert and Try again, which reads them again", async () => {
+    page = await bootManaged(teamInfo("owner"), { prices: refusal(403, "your role does not allow this") }, pricesReply());
     expect(page.$("#prices-error").textContent).toBe("Could not load the prices. The server refused this request: your role does not allow this");
     page.press("#prices-retry");
     await page.flush();
@@ -91,7 +91,7 @@ describe("saving", () => {
   });
 
   test("a price of 0 and one of 100,000 are sent; a comma is a decimal point", async () => {
-    page = await bootManaged(teamInfo("owner"), { company: companyReply(["claude:pro", "claude:max_5x", "claude:max_20x"]) }, pricesReply());
+    page = await bootManaged(teamInfo("owner"), { prices: pricesReply([], ["claude:pro", "claude:max_5x", "claude:max_20x"]) }, pricesReply());
     type(0, "0");
     type(1, "100000");
     type(2, "12,5");

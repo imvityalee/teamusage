@@ -1,4 +1,5 @@
 import type { CompanyView, GroupCounts, PersonRow } from "@teamusage/shared";
+import { percentOf } from "../format.js";
 import type { Lang } from "../lang.js";
 import type { Cell } from "./csv.js";
 import { clientOf, groupNames, groupOf, plansText } from "./people-data.js";
@@ -6,8 +7,6 @@ import { STAGE_ORDER, MEMBER_STAGES, stageLabel } from "./stages.js";
 import { tc, type CompanyKey } from "./strings.js";
 
 /** The parts of the report file after its rules: each is a blank row, its title and its rows, or nothing when the answer does not hold it. */
-
-const percent = (share: number): number => Math.round(share * 100);
 
 /** The stages, then each figure of the tiles the answer holds. */
 export function summaryRows(lang: Lang, view: CompanyView): Cell[][] {
@@ -17,12 +16,12 @@ export function summaryRows(lang: Lang, view: CompanyView): Cell[][] {
   const rows: Cell[][] = stages === undefined ? [] : STAGE_ORDER.map((stage) => [stageLabel(lang, stage), stages[stage]]);
   if (tiles !== undefined) {
     rows.push([t("reportConnected"), tiles.connected]);
-    if (tiles.coverage !== null) rows.push([`${t("tileCoverage")} (%)`, percent(tiles.coverage)]);
+    if (tiles.coverage !== null) rows.push([`${t("tileCoverage")} (%)`, percentOf(tiles.coverage)]);
     rows.push([t("tileActive"), tiles.activePeople]);
     if (tiles.medianScore !== null) rows.push([t("tileMedian"), tiles.medianScore]);
     rows.push([t("tileTokens"), tiles.tokens]);
     if (tiles.work !== null && tiles.work.senders > 0) rows.push([t("tileLines"), tiles.work.linesAdded], [t("colLinesExisting"), tiles.work.linesAddedExisting]);
-    if (tiles.engagedShare !== null) rows.push([`${t("tileEngaged")} (%)`, percent(tiles.engagedShare)]);
+    if (tiles.engagedShare !== null) rows.push([`${t("tileEngaged")} (%)`, percentOf(tiles.engagedShare)]);
   }
   return [[], [t("reportSummary")], ...rows];
 }
@@ -42,7 +41,7 @@ function personRow(lang: Lang, view: CompanyView, groups: ReadonlyMap<number, st
   return [
     p.name, groupOf(p, groups), plansText(lang, p), stageLabel(lang, p.stage), p.score, p.isNew ? tc(lang, "newMark") : null, p.activeDays, p.engagedDays, p.fileEdits, p.sessions,
     p.lastActiveDay, completeness.lastSyncAt, tc(lang, completeness.sentWorkCounts ? "yes" : "no"), clientOf(view.clients, p.memberId)?.version ?? null,
-    completeness.unlabelledShare === null ? null : percent(completeness.unlabelledShare),
+    completeness.unlabelledShare === null ? null : percentOf(completeness.unlabelledShare),
   ];
 }
 

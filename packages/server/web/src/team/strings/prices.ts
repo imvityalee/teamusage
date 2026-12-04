@@ -2,11 +2,10 @@
 
 export const en = {
   pricesTitle: "Seat prices",
-  pricesNote: "The owner types the prices in; they are not taken from the plans. The company page compares them with usage at API prices, and that comparison is an estimate.",
-  pricesEmpty: "No plans yet. A plan appears here once usage arrives on it.",
+  pricesNote: "Type in what the team pays a month for a seat on each plan; prices are not taken from a price list. The company view compares them with usage at API prices, and that comparison is an estimate.",
+  pricesEmpty: "No plans yet. A plan appears here the month after usage first arrives on it.",
   pricesLoading: "Loading the plans…",
   pricesLoadFailed: "Could not load the prices.",
-  pricesPlansUnknown: "Could not load the plans the team uses. Only the plans with a price are listed.",
   priceUnit: "US dollars a month",
   priceNotSet: "Not set",
   pricesSave: "Save prices",
@@ -16,11 +15,10 @@ export const en = {
 
 export const ru: Record<keyof typeof en, string> = {
   pricesTitle: "Цены подписок",
-  pricesNote: "Цены вводит владелец: из тарифов они не берутся. Страница компании сравнивает их с расходом по ценам API, и это сравнение приблизительное.",
-  pricesEmpty: "Тарифов пока нет. Тариф появится здесь, когда по нему придёт расход.",
+  pricesNote: "Введите, сколько команда платит в месяц за подписку на каждом тарифе: цены ниоткуда не подставляются. Обзор по компании сравнивает их с расходом по ценам API, и это сравнение приблизительное.",
+  pricesEmpty: "Тарифов пока нет. Тариф появится здесь в месяце, следующем за первым расходом по нему.",
   pricesLoading: "Загружаем тарифы…",
   pricesLoadFailed: "Не удалось загрузить цены.",
-  pricesPlansUnknown: "Не удалось загрузить тарифы, которыми пользуется команда. Показаны только тарифы с ценой.",
   priceUnit: "долларов США в месяц",
   priceNotSet: "Не задана",
   pricesSave: "Сохранить цены",

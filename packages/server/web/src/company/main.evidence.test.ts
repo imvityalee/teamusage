@@ -20,7 +20,7 @@ describe("another person's evidence", () => {
     await page.flush();
     expect(page.calls[2]?.url).toBe(`/api/company/evidence?team=${T}&to=${TO}&member=2`);
     expect(dialog()?.querySelector("h2")?.textContent).toBe("How Zhanna Omar's score is added up");
-    expect(dialog()?.querySelector(".evidence-head")?.textContent).toBe("Occasional · 56, formula version 1");
+    expect(dialog()?.querySelector(".evidence-head")?.textContent).toBe("Regular · 67, formula version 1");
     expect(dialog()?.querySelectorAll(".day-cell")).toHaveLength(28);
     expect(dialog()?.querySelector(".completeness")?.textContent).toContain("Last sync Dec 3, 2026 · Work counts sent");
   });
@@ -50,7 +50,7 @@ describe("another person's evidence", () => {
     page = await boot(new Response(JSON.stringify({ error: "busy" }), { status: 429, headers: { "Retry-After": "3", "Content-Type": "application/json" } }));
     nameButton("Ali").click();
     await page.flush();
-    expect(dialog()?.querySelector("[role=alert]")?.textContent).toBe("The server is busy. Try again in a moment.");
+    expect(dialog()?.querySelector("[role=alert]")?.textContent).toBe("The server is busy. Try again in a minute.");
     (dialog()?.querySelector("[data-action=close]") as HTMLElement).click();
     expect(dialog()).toBeNull();
   });
@@ -75,9 +75,12 @@ describe("another person's evidence", () => {
     page = await boot(new Promise<Response>((resolve) => (answer = resolve)));
     nameButton("Ali").click();
     await page.flush();
+    const slot = dialog()?.querySelector(".evidence-slot") as HTMLElement;
     (dialog()?.querySelector("[data-action=close]") as HTMLElement).click();
     answer(json(evidenceOf()));
     await page.flush();
     expect(dialog()).toBeNull();
+    expect(slot.querySelector(".evidence-sum")).toBeNull();
+    expect(slot.textContent).toBe("Opening the figures…");
   });
 });

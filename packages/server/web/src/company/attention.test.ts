@@ -15,7 +15,7 @@ describe("the two lists", () => {
     const section = attentionSection(doc, "en", ownerView()) as HTMLElement;
     expect(section.querySelector("h2")?.textContent).toBe("Needs attention");
     expect(lists(section)).toEqual([
-      ["Not seen for more than 7 days", ["Zhanna OmarLast active Dec 1, 2026 · Last sync Dec 2, 2026"]],
+      ["Not seen for more than 7 days", ["Zhanna OmarLast usage Dec 1, 2026 · Last sync Dec 2, 2026"]],
       ["Not seen for more than 30 days", ["AliNo usage in the last six months · No sync yet"]],
     ]);
     expect(section.querySelector(".block-note")?.textContent).toBe("A person who has not synced may still be working, so look at the last sync before asking.");
@@ -33,7 +33,7 @@ describe("the two lists", () => {
 
   test("in Russian", () => {
     const section = attentionSection(doc, "ru", ownerView()) as HTMLElement;
-    expect(lists(section)[0]).toEqual(["Не появлялись больше 7 дней", ["Zhanna OmarПоследний активный день: 1 дек. 2026 г. · Последняя отправка: 2 дек. 2026 г."]]);
+    expect(lists(section)[0]).toEqual(["Не появлялись больше 7 дней", ["Zhanna OmarПоследнее использование: 1 дек. 2026 г. · Последняя отправка: 2 дек. 2026 г."]]);
   });
 });
 

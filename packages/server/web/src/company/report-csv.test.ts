@@ -22,7 +22,7 @@ const RULES = [
   '"An active day is a day with at least 100,000 tokens: input, output and cache writes. Cache reads are not counted."',
   '"Regularity: 50 × (active days ÷ 16), at most 50 points."',
   "Consistency: 5 points for each of the 4 blocks of 7 days that holds an active day.",
-  '"Depth: 10 points for each tenfold that the median active day is above 100,000 tokens, at most 30 points."',
+  '"Depth: 10 points each time the median active day is ten times larger, starting from 100,000 tokens; at most 30 points."',
   "Not started: fewer than 2 active days.",
   '"Daily: at least 15 active days, with an active day in every block."',
   '"Regular: at least 8 active days, with an active day in at least 3 blocks."',
@@ -40,23 +40,46 @@ const GROUPS = ["", "Groups", "Group,People connected,Headcount,Daily,Regular,Oc
 const PEOPLE_ROWS = [
   "",
   "People",
-  "Name,Group,Plans,Stage,Score,New,Active days,Engaged days,File edits,Sessions,Last active,Last sync,Work counts sent,Plugin version,Tokens without an account (%)",
+  "Name,Group,Plans,Stage,Score,New,Active days,Engaged days,File edits,Sessions,Last usage,Last sync,Work counts sent,Plugin version,Tokens without an account label (%)",
   "'=cmd|' /C calc'!A0,Mobile,Claude Team Premium,Daily,83,,20,15,300,40,2026-12-03,2026-12-03T10:00:00.000Z,Yes,0.5.0,0",
   '"Ann ""Bo"", Иванова",,Claude Max 5x,Regular,61,New,9,,,,,,No,,',
 ];
-const file = (...lines: string[][]): string => "﻿" + lines.flat().join("\r\n") + "\r\n";
+const RU_HEAD = ["Отчёт по компании", "Команда;Acme Engineering", "Последний день окна;2026-12-04", "Версия формулы;1", "Какие аккаунты учитываются;Учитываются только корпоративные аккаунты", "", "Правила"];
+const RU_RULES = [
+  "Активный день — день, в который использовано не меньше 100\u00a0000 токенов: входных, выходных и записи в кеш. Чтение из кеша не считается.",
+  "Регулярность: 50 × (активные дни ÷ 16), не больше 50 баллов.",
+  "Постоянство: 5 баллов за каждый из 4 блоков по 7 дней, в котором был активный день.",
+  '"Глубина: 10 баллов за каждое увеличение медианы активного дня в десять раз, начиная с 100\u00a0000 токенов; не больше 30 баллов."',
+  "Не начато: меньше 2 активных дней.",
+  "Ежедневно: не меньше 15 активных дней, и активный день есть в каждом блоке.",
+  "Регулярно: не меньше 8 активных дней, и активный день есть хотя бы в 3 блоках.",
+  "Изредка: все остальные.",
+  "Участники, подключившиеся меньше 28 дней назад, помечены словом «Недавно»: в их окне есть дни до подключения.",
+  "День с правками — день, в который применена хотя бы одна правка файла.",
+  '"Строки в применённых правках — строки, которые Claude Code записал в применённых правках; последующие удаления не учитываются. Строки в существующих файлах — те из них, что добавлены в файлы, которые уже были; новые файлы сюда не входят."',
+
+  '"Сессия — один разговор с Claude Code. После очистки контекста начинается новая, поэтому один длинный разговор и восемь коротких могут быть одной и той же работой. Число показано, чтобы сверить его с дашбордом Claude; в балл оно не входит, и людей по нему не сравнивают."',
+
+  "Из-за пробелов в данных цифры занижаются, но не завышаются.",
+];
+const RU_SUMMARY = ["", "Сводка", "Ежедневно;1", "Регулярно;1", "Изредка;0", "Не начато;0", "Нет подключения;0", "Подключено участников;2", "Участники с активным днём;2", "Медианный балл;60", "Токены за 28 дней;1000"];
+const RU_GROUPS = ["", "Группы", "Группа;Подключено участников;Численность;Ежедневно;Регулярно;Изредка;Не начато;Нет подключения;Медианный балл", "Mobile;9;12;4;3;2;0;3;70"];
+const RU_PEOPLE = [
+  "",
+  "Участники",
+  "Имя;Группа;Тарифы;Стадия;Балл;Недавно;Активные дни;Дни с правками;Правки файлов;Сессии;Последнее использование;Последняя отправка;Показатели работы отправляются;Версия плагина;Токены без метки аккаунта (%)",
+  "'=cmd|' /C calc'!A0;Mobile;Claude Team Premium;Ежедневно;83;;20;15;300;40;2026-12-03;2026-12-03T10:00:00.000Z;Да;0.5.0;0",
+  '"Ann ""Bo"", Иванова";;Claude Max 5x;Регулярно;61;Недавно;9;;;;;;Нет;;',
+];
+const file = (...lines: string[][]): string => "\uFEFF" + lines.flat().join("\r\n") + "\r\n";
 
 describe("the report of a name viewer, byte for byte", () => {
   test("the rules, the summary, the groups and the people rows, with a formula-like name made harmless and a quoted one escaped", () => {
     expect(reportCsv("en", "Acme Engineering", view())).toBe(file(HEAD, RULES, SUMMARY, GROUPS, PEOPLE_ROWS));
   });
 
-  test("the same file in Russian: the labels and the rules in Russian, the names as they are", () => {
-    const text = reportCsv("ru", "Acme Engineering", view());
-    expect(text.split("\r\n").slice(0, 7)).toEqual(["﻿Отчёт по компании", "Команда,Acme Engineering", "Последний день окна,2026-12-04", "Версия формулы,1", "Какие аккаунты учитываются,Учитываются только корпоративные аккаунты", "", "Правила"]);
-    expect(text).toContain("Сессия — один разговор с Claude Code.");
-    expect(text).toContain("Ежедневно,1");
-    expect(text).toContain('"Ann ""Bo"", Иванова"');
+  test("the same file in Russian: the labels and the rules in Russian, cells joined with semicolons, the names as they are", () => {
+    expect(reportCsv("ru", "Acme Engineering", view()).split("\r\n")).toEqual(file(RU_HEAD, RU_RULES, RU_SUMMARY, RU_GROUPS, RU_PEOPLE).split("\r\n"));
   });
 });
 

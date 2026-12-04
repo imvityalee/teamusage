@@ -1,10 +1,9 @@
 import type { CompanyView } from "@teamusage/shared";
 import { request, type ApiResult } from "../site/http.js";
+import { isRecord } from "../site/is-record.js";
 import { isTeamId } from "../site/team-param.js";
 
 /** The company page's request: `GET /api/company` (src/routes-company.ts). */
-
-const isRecord = (v: unknown): v is Record<string, unknown> => typeof v === "object" && v !== null && !Array.isArray(v);
 
 /** Enough of the answer's shape to draw it: a date and the accounts counted. The parts are read as the server sends them. */
 export const isCompanyView = (v: unknown): v is CompanyView =>

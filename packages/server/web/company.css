@@ -1,13 +1,13 @@
 /* `/company`: the company view. Loads after site.css. */
 
 /* The stage colours, defined once: one ordered blue scale from Daily (the most) to Not started, and a neutral grey for
-   Not connected. Light and dark each hold their own steps from the same ramp, checked for contrast and distance (the
-   numbers are in the task's evidence). Colour is never the only carrier: every stage is named in a legend and a table. */
+   Not connected. Light and dark each hold their own steps from the same ramp: every step is at least 3:1 against the card
+   and the steps stay apart (the numbers are in the task's evidence, `contrast.md`). Colour is never the only carrier: every stage is named in a legend and a table. */
 :root {
-  --stage-daily: #0f4a96; --stage-regular: #2370cd; --stage-occasional: #519ced; --stage-not-started: #84b9f3; --stage-not-connected: #a1a1a6;
+  --stage-daily: #104784; --stage-regular: #1660b5; --stage-occasional: #1c78e0; --stage-not-started: #4e96e9; --stage-not-connected: #a1a1a6;
 }
 @media (prefers-color-scheme: dark) {
-  :root { --stage-daily: #84b9f3; --stage-regular: #519ced; --stage-occasional: #2370cd; --stage-not-started: #1757ac; --stage-not-connected: #8e8e93; }
+  :root { --stage-daily: #95c0f2; --stage-regular: #5d9feb; --stage-occasional: #3084e5; --stage-not-started: #1867c2; --stage-not-connected: #8e8e93; }
 }
 .stage-daily { fill: var(--stage-daily); background: var(--stage-daily); }
 .stage-regular { fill: var(--stage-regular); background: var(--stage-regular); }

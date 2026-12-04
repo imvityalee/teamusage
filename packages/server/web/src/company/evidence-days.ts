@@ -1,13 +1,11 @@
 import type { EvidenceDay } from "@teamusage/shared";
 import { h } from "../dom.js";
-import { full, shortDate } from "../format.js";
+import { count, NO_VALUE, shortDate } from "../format.js";
 import { locale, type Lang } from "../lang.js";
 import { sessionsNoteButton } from "./sessions-note.js";
 import { tc, type CompanyKey } from "./strings.js";
 
 /** The 28 days of a person's evidence: a strip of 28 cells with a text alternative, and the same days as a table with its totals. */
-
-const NO_VALUE = "—";
 
 type Counted = "sessions" | "fileEdits" | "linesAdded" | "linesAddedExisting" | "linesRemoved";
 const COUNTED: readonly { field: Counted; label: CompanyKey }[] = [
@@ -34,11 +32,12 @@ function totalOf(days: readonly EvidenceDay[], field: Counted): number | null {
   return sent.length === 0 ? null : sent.reduce((a, b) => a + b, 0);
 }
 
-const count = (n: number | null): string => (n === null ? NO_VALUE : full(n));
+/** A count, or a dash for one that was never sent. */
+const figure = (lang: Lang, n: number | null): string => (n === null ? NO_VALUE : count(lang, n));
 
 function dayRow(doc: Document, lang: Lang, day: EvidenceDay): HTMLElement {
-  const counts = COUNTED.map(({ field }) => h(doc, "td", { class: "num" }, count(day[field])));
-  return h(doc, "tr", {}, h(doc, "th", { scope: "row", class: "l" }, shortDate(day.date, locale(lang))), h(doc, "td", { class: "num" }, full(day.scoreTokens)), h(doc, "td", {}, tc(lang, day.active ? "yes" : "no")), ...counts);
+  const counts = COUNTED.map(({ field }) => h(doc, "td", { class: "num" }, figure(lang, day[field])));
+  return h(doc, "tr", {}, h(doc, "th", { scope: "row", class: "l" }, shortDate(day.date, locale(lang))), h(doc, "td", { class: "num" }, count(lang, day.scoreTokens)), h(doc, "td", {}, tc(lang, day.active ? "yes" : "no")), ...counts);
 }
 
 export function daysTable(doc: Document, lang: Lang, days: readonly EvidenceDay[]): HTMLElement {
@@ -53,9 +52,9 @@ export function daysTable(doc: Document, lang: Lang, days: readonly EvidenceDay[
     "tr",
     { class: "sum-row" },
     h(doc, "th", { scope: "row", class: "l" }, tc(lang, "totalRow")),
-    h(doc, "td", { class: "num" }, full(days.reduce((sum, d) => sum + d.scoreTokens, 0))),
+    h(doc, "td", { class: "num" }, count(lang, days.reduce((sum, d) => sum + d.scoreTokens, 0))),
     h(doc, "td", { class: "num" }, String(days.filter((d) => d.active).length)),
-    ...COUNTED.map(({ field }) => h(doc, "td", { class: "num" }, count(totalOf(days, field)))),
+    ...COUNTED.map(({ field }) => h(doc, "td", { class: "num" }, figure(lang, totalOf(days, field)))),
   );
-  return h(doc, "table", { class: "data-table evidence-days" }, h(doc, "thead", {}, h(doc, "tr", {}, ...heads)), h(doc, "tbody", {}, ...days.map((d) => dayRow(doc, lang, d))), h(doc, "tfoot", {}, totals));
+  return h(doc, "table", { class: "data-table evidence-days", "aria-label": tc(lang, "daysTitle") }, h(doc, "thead", {}, h(doc, "tr", {}, ...heads)), h(doc, "tbody", {}, ...days.map((d) => dayRow(doc, lang, d))), h(doc, "tfoot", {}, totals));
 }
