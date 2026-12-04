@@ -7,12 +7,14 @@ import { COMPANY_BOUNDS, StatsTooLargeError, type CompanyBounds } from "./stats-
 const small: CompanyBounds = { memberDays: 3, workDays: 2, windowGroups: 5, memberPlans: 4 };
 
 const sorted = (rows: MemberDayRow[]) => [...rows].sort((a, b) => a.memberId - b.memberId || (a.date < b.date ? -1 : 1));
-const row = (memberId: number, date: string, scoreTokens: number, allTokens: number, unlabelledScoreTokens = scoreTokens): MemberDayRow => ({
+/** A day whose usage, when nothing else is said, carries no account and is all counted by the score. */
+const row = (memberId: number, date: string, scoreTokens: number, allTokens: number, unlabelledScoreTokens = scoreTokens, allScoreTokens = scoreTokens): MemberDayRow => ({
   memberId,
   date,
   scoreTokens,
   allTokens,
   unlabelledScoreTokens,
+  allScoreTokens,
 });
 
 test("the bounds of the company view are the agreed values", () =>
@@ -55,7 +57,7 @@ test("with company accounts only, the score counts team and enterprise usage; al
   ]);
   store(db, B, bob, [usage(MID_DAY, { account: { kind: "personal" } })]);
   expect(sorted(memberDayRows(db, B, WINDOW, "all"))).toEqual([row(bea.memberId, MID_DAY, 54321, 54356, 50000), row(bob.memberId, MID_DAY, SCORE, ALL, 0)]);
-  expect(sorted(memberDayRows(db, B, WINDOW, "company"))).toEqual([row(bea.memberId, MID_DAY, 21, 54356, 50000), row(bob.memberId, MID_DAY, 0, ALL, 0)]);
+  expect(sorted(memberDayRows(db, B, WINDOW, "company"))).toEqual([row(bea.memberId, MID_DAY, 21, 54356, 50000, 54321), row(bob.memberId, MID_DAY, 0, ALL, 0, SCORE)]);
 });
 
 test("the other team's usage on the same days is not read", () => {
@@ -65,7 +67,7 @@ test("the other team's usage on the same days is not read", () => {
   store(db, A, abe, [usage(MID_DAY)]);
   store(db, B, bea, [usage(MID_DAY)]);
   expect(memberDayRows(db, B, WINDOW, "all")).toEqual([row(bea.memberId, MID_DAY, SCORE, ALL)]);
-  expect(memberDayRows(db, B, WINDOW, "company")).toEqual([row(bea.memberId, MID_DAY, 0, ALL, SCORE)]);
+  expect(memberDayRows(db, B, WINDOW, "company")).toEqual([row(bea.memberId, MID_DAY, 0, ALL, SCORE, SCORE)]);
 });
 
 test("three member days are read; a fourth is too much; days outside the range and the other team's do not count", () => {

@@ -9,9 +9,16 @@ export type DateRange = { from: string; to: string };
 /**
  * One member's tokens on one day. `scoreTokens` is what the score counts: input, output and cache writes, without
  * cache reads. `allTokens` holds the cache reads too. `unlabelledScoreTokens` is the input, output and cache writes of
- * the usage that carries no account.
+ * the usage that carries no account, and `allScoreTokens` those of every account, whatever the score counts.
  */
-export type MemberDayRow = { memberId: number; date: string; scoreTokens: number; allTokens: number; unlabelledScoreTokens: number };
+export type MemberDayRow = {
+  memberId: number;
+  date: string;
+  scoreTokens: number;
+  allTokens: number;
+  unlabelledScoreTokens: number;
+  allScoreTokens: number;
+};
 
 const SCORE_TOKENS = "u.input + u.output + u.cache_create";
 const KIND_PARAMS: Record<string, string> = Object.fromEntries(COMPANY_KINDS.map((kind, i) => [`kind${i}`, kind]));
@@ -31,7 +38,8 @@ const SCORED: Record<ScoreAccounts, string> = {
 export function memberDayRows(db: Db, teamId: number, range: DateRange, accounts: ScoreAccounts, bounds: CompanyBounds = COMPANY_BOUNDS): MemberDayRow[] {
   const statement = db.prepare(
     `select u.member_id as memberId, u.date as date, total(${SCORED[accounts]}) as scoreTokens, total(u.total) as allTokens,
-       total(case when u.account_kind is null then ${SCORE_TOKENS} else 0 end) as unlabelledScoreTokens
+       total(case when u.account_kind is null then ${SCORE_TOKENS} else 0 end) as unlabelledScoreTokens,
+       total(${SCORE_TOKENS}) as allScoreTokens
      from usage u indexed by usage_by_day
      where u.team_id = @teamId and u.date between @from and @to
      group by u.member_id, u.date
