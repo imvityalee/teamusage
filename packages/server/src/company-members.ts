@@ -1,3 +1,4 @@
+import type { MachineClient } from "@teamusage/shared";
 import type { DateRange } from "./company-rows.js";
 import type { Db } from "./db.js";
 
@@ -36,4 +37,19 @@ export function companyMembers(db: Db, teamId: number, sentIn: DateRange): Compa
     )
     .all({ teamId, ...sentIn }) as (Omit<CompanyMember, "sentWorkCounts"> & { sentWorkCounts: number })[];
   return rows.map((row) => ({ ...row, sentWorkCounts: row.sentWorkCounts === 1 }));
+}
+
+/**
+ * The client of every machine of team `teamId` that has synced, by member and latest sync first, in one statement
+ * over the team's machines. A machine that never synced has no client to name.
+ */
+export function machineClients(db: Db, teamId: number): MachineClient[] {
+  return db
+    .prepare(
+      `select member_id as memberId, client_version as version, last_sync_at as lastSyncAt
+       from machines
+       where team_id = ? and last_sync_at is not null
+       order by member_id, last_sync_at desc, id`,
+    )
+    .all(teamId) as MachineClient[];
 }

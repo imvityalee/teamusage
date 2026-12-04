@@ -167,6 +167,19 @@ export interface SeatPlan {
   stages: MemberStageCounts;
 }
 
+/** How many people are in each list of `CompanyAttention`: what a name viewer gets of it in a view without names. */
+export interface AttentionCounts {
+  notSeen7: number;
+  notSeen30: number;
+}
+
+/** The client of one machine that has synced: whose it is, the version its last sync named (null when it named none), and when that was. */
+export interface MachineClient {
+  memberId: number;
+  version: string | null;
+  lastSyncAt: string;
+}
+
 /** The last full calendar month, per plan. Sent to owner, admin and viewer only. */
 export interface CompanySeats {
   /** `YYYY-MM`. */
@@ -221,5 +234,9 @@ export interface CompanyView {
   groups?: GroupRow[] | GroupCounts[];
   people?: PersonRow[];
   attention?: CompanyAttention;
+  /** In place of `attention` for a name viewer who asked for a view without names. */
+  attentionCounts?: AttentionCounts;
+  /** The clients of the people in `people`, by member and latest sync first. Sent with `people`. */
+  clients?: MachineClient[];
   seats?: CompanySeats;
 }

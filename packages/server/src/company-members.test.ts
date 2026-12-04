@@ -1,5 +1,5 @@
 import { expect, test } from "vitest";
-import { companyMembers } from "./company-members.js";
+import { companyMembers, machineClients } from "./company-members.js";
 import { addMachine, addWork, DAY_AFTER, JOINED_AT, statementsOn, store, twoTeams, usage, WINDOW } from "./company.fixture.js";
 import { addGroup } from "./groups.js";
 import { forTeam, setMemberGroupId } from "./team-data.js";
@@ -60,4 +60,18 @@ test("one statement: the team's members, each member's machines by the member in
   expect(plan).toContain("LIST SUBQUERY");
   expect(plan).not.toContain("CORRELATED LIST SUBQUERY");
   expect(plan).not.toContain("SCAN");
+});
+
+test("the clients of the second team's machines that have synced: by member, the latest sync first, the version each sync named", () => {
+  const { db, A, B, ann, bea, beaDesk, bob } = twoTeams();
+  forTeam(db, A, { clock: () => SYNC_2 }).upsertUsage(ann, [usage(WINDOW.to)], { clientVersion: "0.4.9" });
+  forTeam(db, B, { clock: () => SYNC_1 }).upsertUsage(bea, [usage(WINDOW.from)], { clientVersion: "0.5.0" });
+  expect(machineClients(db, B)).toEqual([{ memberId: bea.memberId, version: "0.5.0", lastSyncAt: SYNC_1 }]);
+  forTeam(db, B, { clock: () => SYNC_2 }).upsertUsage(beaDesk, [usage(WINDOW.to)]);
+  forTeam(db, B, { clock: () => SYNC_1 }).upsertUsage(bob, [usage(WINDOW.to)], { clientVersion: "0.5.1" });
+  expect(machineClients(db, B)).toEqual([
+    { memberId: bea.memberId, version: null, lastSyncAt: SYNC_2 },
+    { memberId: bea.memberId, version: "0.5.0", lastSyncAt: SYNC_1 },
+    { memberId: bob.memberId, version: "0.5.1", lastSyncAt: SYNC_1 },
+  ]);
 });

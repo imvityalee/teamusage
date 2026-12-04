@@ -7,6 +7,7 @@ import type { Db } from "./db.js";
 import { errorTrace, fail, isObject, MAX_BODY_BYTES, readJson, SESSION_COOKIE } from "./http.js";
 import { createLimiter } from "./limiter.js";
 import { authRoutes } from "./routes-auth.js";
+import { companyRoutes } from "./routes-company.js";
 import { dashboardRoutes } from "./routes-dashboard.js";
 import { demoRoutes } from "./routes-demo.js";
 import { machineRoutes } from "./routes-machines.js";
@@ -18,6 +19,7 @@ import { teamRolesRoutes } from "./routes-team-roles.js";
 import { teamSettingsRoutes } from "./routes-team-settings.js";
 import { teamRoutes } from "./routes-teams.js";
 import { findSession } from "./sessions.js";
+import { createStatsWork } from "./stats-request.js";
 import { forTeam } from "./team-data.js";
 import { REMOVAL_SLICE_ROWS } from "./team-removal.js";
 
@@ -95,9 +97,12 @@ export function createApp(db: Db, opts: AppOptions): Hono {
       daysKept: opts.limits?.usageDaysKept,
     });
   const removal = { sliceRows: opts.removal?.sliceRows ?? REMOVAL_SLICE_ROWS, pause: opts.removal?.pause ?? nextTurn };
-  const ctx: RouteContext = { db, opts, now, stopwatch, team, teamOfInvite, session: sessionOf, removal };
+  const statsWork = createStatsWork({ limits: opts.limits, now, stopwatch });
+  const ctx: RouteContext = { db, opts, now, stopwatch, team, teamOfInvite, session: sessionOf, removal, statsWork };
   machineRoutes(app, ctx);
   dashboardRoutes(app, ctx);
+  // The company view is a hosted team's: a self-hosted server has nobody who could set its groups and prices.
+  if (opts.hosted) companyRoutes(app, ctx);
   if (opts.hosted) demoRoutes(app, ctx);
   memberSignInRoutes(app, ctx);
   authRoutes(app, ctx);

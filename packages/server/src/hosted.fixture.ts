@@ -63,7 +63,7 @@ export function grantRole(db: Db, teamId: number, user: Person, role: Role): voi
  * settings (open to every account, with no contact, unless given: the tests of other rules need not be listed) and `status` is what GET /api/status
  * reports failing (nothing unless given).
  */
-export type HostedAppOptions = Pick<AppOptions, "clientKey" | "logError" | "now" | "stopwatch" | "removal"> & {
+export type HostedAppOptions = Pick<AppOptions, "clientKey" | "logError" | "now" | "stopwatch" | "removal" | "companyBounds"> & {
   limits?: AppOptions["limits"] | ((db: Db) => AppOptions["limits"]);
   maxTeams?: number;
   operators?: ReadonlySet<number>;
@@ -87,6 +87,7 @@ export function hostedApp(o: HostedAppOptions = {}) {
     now: o.now,
     stopwatch: o.stopwatch,
     removal: o.removal,
+    companyBounds: o.companyBounds,
     hosted: { github, publicUrl: PUBLIC, codeKey: o.codeKey ?? KEY, maxTeams: o.maxTeams ?? 200, operators: o.operators ?? new Set(), teamCreators: o.teamCreators ?? "anyone", betaContact: o.betaContact ?? null, status: o.status ?? (() => []) },
   });
   return { db, app, github };

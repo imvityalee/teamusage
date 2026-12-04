@@ -30,8 +30,8 @@ export function limitAnswer(c: Context, limit: RefusedLimit, team: TeamLimits, r
   return refusal(c, status, error(team), limit);
 }
 
-/** The answer to a stats request whose usage in scope is more than one answer may hold; in both modes. */
-export const statsTooLargeAnswer = (c: Context): Response => refusal(c, 409, STATS_TOO_LARGE, "stats");
+/** The answer to a stats request whose usage in scope is more than one answer may hold, with the text of the bound it passed; in both modes. */
+export const statsTooLargeAnswer = (c: Context, error: string = STATS_TOO_LARGE): Response => refusal(c, 409, error, "stats");
 
 /** The answer to a statistics request of a team whose minute's time is used up: 429, Retry-After, `limit: "team-stats"`. */
 export const teamStatsBusyAnswer = (c: Context, retryAfterSeconds: number): Response => {
