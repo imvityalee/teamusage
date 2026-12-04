@@ -14,7 +14,11 @@ beforeEach(() => {
 });
 afterEach(() => removeProjectsDir(dir));
 
-const collect = (over: Parameters<typeof collectActivity>[0] = {}) => collectActivity({ projectsDir: dir, logins: LOGINS, now: NOW, createdAt, ...over });
+/** The records and the files' counts; what was left out has its own tests. */
+async function collect(over: Parameters<typeof collectActivity>[0] = {}) {
+  const { records, files } = await collectActivity({ projectsDir: dir, logins: LOGINS, now: NOW, createdAt, ...over });
+  return { records, files };
+}
 const records = async () => (await collect()).records;
 type Counts = { sessions: number; edits: number; linesAdded: number; linesRemoved: number; linesAddedExisting?: number };
 /** A day of `account`; the lines added to files that were there already are all the added lines unless said. */

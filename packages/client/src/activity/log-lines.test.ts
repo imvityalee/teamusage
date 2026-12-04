@@ -30,3 +30,16 @@ test("a line longer than the limit is left out whole, in one chunk or in many, a
   expect(await lines(["1234", "5\n", "12345", "6\n", "x\n"], 5)).toEqual(["12345", "x"]);
   expect(await lines(["12345", "\nx\n"], 5)).toEqual(["12345", "x"]);
 });
+
+test("each line left out is told, once, at the end of the text too", async () => {
+  const tooLong = async (chunks: string[]) => {
+    let told = 0;
+    for await (const _line of splitLines(inChunks(chunks), 5, () => told++)) void _line;
+    return told;
+  };
+  expect(await tooLong(["12345\n1234\n"])).toBe(0);
+  expect(await tooLong(["123456\n1234\n1234567\n"])).toBe(2);
+  expect(await tooLong(["123", "456", "789\nab", "c\n"])).toBe(1);
+  expect(await tooLong(["abc\n123", "456"])).toBe(1);
+  expect(await tooLong(["abc\n123456"])).toBe(1);
+});

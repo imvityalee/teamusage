@@ -46,11 +46,33 @@ test("a log that names the given organisation and another login has every one of
   expect(await days()).toEqual([day(10), day(11), day(12), day(13)]);
 });
 
-test("the days of what a personal continuation copied from the organisation's session stay the organisation's", async () => {
+test("the days of what a personal continuation copied from the organisation's session are named too: the log does not say which entries are copies", async () => {
   const company = [said("s1", "m1", at(10, 9))];
   writeLog(dir, "s1", [owner("s1", SECRETS.acme), ...company, continuedIn("s1", "s2", at(11, 9))]);
   createdOn(writeLog(dir, "s2", [owner("s2", SECRETS.home), ...copiedInto("s2", company), said("s2", "m2", at(11, 10))]), at(11, 9));
-  expect(await days()).toEqual([day(11)]);
+  expect(await days()).toEqual([day(10), day(11)]);
+});
+
+test.each([
+  ["another organisation", SECRETS.globex],
+  ["a personal login", SECRETS.home],
+  ["a login without an organisation", undefined],
+])("a log of %s that is wholly older than its file (restored or copied) still names every one of its days", async (_name, organisation) => {
+  const entries = [owner("s1", organisation), said("s1", "m1", at(10, 9)), answered("s1", "a1", at(11, 9)), edited("s1", "e1", at(12, 9), ["+a"])];
+  createdOn(writeLog(dir, "s1", entries), at(20, 9));
+  expect(await days()).toEqual([day(10), day(11), day(12)]);
+});
+
+test("a log whose file has no creation time names its days as any other", async () => {
+  writeLog(dir, "s1", [owner("s1", SECRETS.home), said("s1", "m1", at(10, 9))]);
+  const sessions = await readSessions(dir, { read: 0, skipped: 0, unrecognised: 0 }, { createdAt: async () => 0 });
+  expect([...otherLoginDays([...sessions.values()].map((s) => s.reading), SECRETS.acme)]).toEqual([day(10)]);
+});
+
+test("a day is named by an entry whose time is not beside its id, and by one without an id", async () => {
+  const system = { type: "system", sessionId: "s1", uuid: "sys-1", level: "info", timestamp: at(12, 9) };
+  writeLog(dir, "s1", [owner("s1", SECRETS.home), said("s1", "m1", at(10, 9)), continuedIn("s1", "s2", at(11, 9)), system]);
+  expect(await days()).toEqual([day(10), day(11), day(12)]);
 });
 
 test("a log that could not be read or recognised says nothing, and no logs give no days", async () => {

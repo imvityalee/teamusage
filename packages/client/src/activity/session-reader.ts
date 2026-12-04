@@ -2,14 +2,27 @@ import { createReadStream, type ReadStream } from "node:fs";
 import { stat } from "node:fs/promises";
 import { localIsoDate } from "@teamusage/shared";
 import type { EditLines } from "./applied-edit.js";
+import { timeOfLine } from "./entry-time.js";
 import { classifyEntry, type LogEntry } from "./log-entry.js";
-import { MAX_LINE_CHARS, splitLines } from "./log-lines.js";
+import { MAX_LINE_CHARS, parseLine, splitLines } from "./log-lines.js";
 
 export interface LogMoment {
   uuid: string;
   day: string; // YYYY-MM-DD, the machine's local day
 }
 export interface LogEdit extends LogMoment, EditLines {}
+
+/** What a log held that was not counted, and why. The ids stay on this machine. */
+export interface NotCounted {
+  /** The file system gave no creation time for the file, so nothing in it was counted. */
+  noCreationTime: boolean;
+  /** The messages and edits before the log's first owner entry. */
+  beforeOwner: string[];
+  /** The messages and edits after it that are older than the file. */
+  olderThanFile: string[];
+  /** How many lines were too long to hold and were passed over. */
+  linesTooLong: number;
+}
 
 /** What one log holds for the work counts. The ids stay on this machine. */
 export interface SessionReading {
@@ -21,13 +34,14 @@ export interface SessionReading {
   messages: LogMoment[];
   /** The applied file edits that the log proves were written under its owner. */
   edits: LogEdit[];
-  /** The local days the log was written on, sorted: of every entry with a time that is not older than the file. */
+  /** The local days of every entry of the log that has a time, sorted: copied or not, whatever the file's creation time. */
   days: string[];
+  notCounted: NotCounted;
 }
 
 export type LogResult = { status: "read"; reading: SessionReading } | { status: "unrecognised" } | { status: "unreadable" };
 
-/** When a log file was created, in epoch milliseconds; not above 0 where the file system does not say. */
+/** When a log file was created, in epoch milliseconds; see `isKnown` for what the file system may give instead. */
 export type CreationTime = (file: string) => Promise<number>;
 export interface ReadOptions {
   createdAt: CreationTime;
@@ -37,6 +51,21 @@ export interface ReadOptions {
 const fileCreationTime: CreationTime = async (file) => (await stat(file)).birthtimeMs;
 
 /**
+ * Whether the file system said when the file was created. Where it keeps no creation time, Node gives 0 or, by its
+ * documentation, the time of the file's last change. With 0 (or anything that is not a moment after 1970) nothing
+ * from the file is counted. The time of the last change cannot be told from a creation time, and need not be: it is
+ * never before the creation, and a later time in its place only makes more entries "older than the file", so it
+ * loses counts and never adds one.
+ */
+const isKnown = (created: number): boolean => Number.isFinite(created) && created > 0;
+
+/**
+ * How much older than its file a log's first message may be. Claude Code creates the file just after the time it
+ * gives the first message: in the real logs seen, under 5 s after it, and no copied entry was that close to its file.
+ */
+export const FIRST_MESSAGE_GRACE_MS = 5_000;
+
+/**
  * A line is parsed only when it holds one of these, so the long lines of a log (the model's answers, tool output)
  * are passed over unparsed. Each kind of entry the reader uses has one: the two entry types by their name, an applied
  * edit by its patch or, in a notebook, its kind of change, a person's message by its origin.
@@ -44,22 +73,7 @@ const fileCreationTime: CreationTime = async (file) => (await stat(file)).birtht
 const MARKERS = ["session-owner", "continued-in", "structuredPatch", '"edit_mode"', '"human"'];
 const mayMatter = (line: string): boolean => MARKERS.some((marker) => line.includes(marker));
 
-/** An entry's time as Claude Code writes it, right after the entry's id; read without parsing the line. */
-const STAMP = /"uuid":"[^"]{1,64}","timestamp":"([^"]{1,40})"/;
-function timeOf(line: string): number {
-  const stamp = STAMP.exec(line);
-  return stamp ? Date.parse(stamp[1]!) : NaN;
-}
 const localDay = (time: number): string => localIsoDate(new Date(time));
-
-/** The line as JSON; undefined for a broken line (a half-written last line, for one). */
-function parse(line: string): unknown {
-  try {
-    return JSON.parse(line);
-  } catch {
-    return undefined;
-  }
-}
 
 class UnknownShape extends Error {}
 
@@ -68,30 +82,48 @@ class UnknownShape extends Error {}
  * under the new log's id and owner, and nothing in a copy says so; but a copy is older than the file it was copied
  * into, and an entry written when it happened is not. So an entry counts only when it is not older than the file, and
  * (in a session's log) comes after the log's first owner entry: what a log held before it named its owner may have
- * been written under another login. Without the file's creation time nothing is proven and nothing counts.
+ * been written under another login. Only the log's first message of a person may be older than the file, by the
+ * grace: an entry wrongly let in by it can add a session to a day, never an edit or a line. Without the file's
+ * creation time nothing is proven and nothing counts.
+ *
+ * The days are another matter: they say when the log has entries, not whose the entries are, and no rule of the above
+ * applies to them.
  */
 class LogReading {
-  readonly reading: SessionReading = { owners: [], continuedIn: [], messages: [], edits: [], days: [] };
+  private readonly reading: SessionReading;
   private readonly days = new Set<string>();
+  private noMessageYet = true;
 
   constructor(
     private readonly created: number,
     private readonly namesOwner: boolean,
-  ) {}
-
-  private get createdKnown(): boolean {
-    return this.created > 0;
-  }
-  private isCopy(time: number): boolean {
-    return this.createdKnown && time < this.created;
-  }
-  private isProven(time: number): boolean {
-    return this.createdKnown && !this.isCopy(time) && (!this.namesOwner || this.reading.owners.length > 0);
+  ) {
+    const notCounted = { noCreationTime: !isKnown(created), beforeOwner: [], olderThanFile: [], linesTooLong: 0 };
+    this.reading = { owners: [], continuedIn: [], messages: [], edits: [], days: [], notCounted };
   }
 
-  /** A day the log was written on. Where the creation time is not known, a copy's day cannot be told and is kept. */
+  /** The list an entry the log does not prove is its owner's is kept in, by the reason; undefined when it is proven. */
+  private unproven(time: number, graceMs: number): string[] | undefined {
+    const { owners, notCounted } = this.reading;
+    if (this.namesOwner && owners.length === 0) return notCounted.beforeOwner;
+    return time < this.created - graceMs ? notCounted.olderThanFile : undefined;
+  }
+
+  /** Whether the log proves the entry is its owner's; one that it does not is kept under the reason. */
+  private proves({ uuid, time }: { uuid: string; time: number }, graceMs = 0): boolean {
+    if (this.reading.notCounted.noCreationTime) return false;
+    const reason = this.unproven(time, graceMs);
+    reason?.push(uuid);
+    return reason === undefined;
+  }
+
+  /** The time of a line of the log: its day is one the log has entries on. */
   seen(time: number): void {
-    if (!Number.isNaN(time) && !this.isCopy(time)) this.days.add(localDay(time));
+    if (!Number.isNaN(time)) this.days.add(localDay(time));
+  }
+
+  lineTooLong(): void {
+    this.reading.notCounted.linesTooLong++;
   }
 
   add(entry: LogEntry): void {
@@ -103,12 +135,15 @@ class LogReading {
       case "continued":
         reading.continuedIn.push(entry.sessionId);
         return;
-      case "message":
-        if (this.isProven(entry.time)) reading.messages.push({ uuid: entry.uuid, day: localDay(entry.time) });
+      case "message": {
+        const graceMs = this.noMessageYet ? FIRST_MESSAGE_GRACE_MS : 0;
+        this.noMessageYet = false;
+        if (this.proves(entry, graceMs)) reading.messages.push({ uuid: entry.uuid, day: localDay(entry.time) });
         return;
+      }
       case "edit": {
         const { kind: _kind, time, ...edit } = entry;
-        if (this.isProven(time)) reading.edits.push({ ...edit, day: localDay(time) });
+        if (this.proves(entry)) reading.edits.push({ ...edit, day: localDay(time) });
         return;
       }
       case "unknown-shape":
@@ -128,12 +163,12 @@ async function readLog(file: string, sessionId: string, namesOwner: boolean, opt
     const log = new LogReading(await (options.createdAt ?? fileCreationTime)(file), namesOwner);
     input = createReadStream(file, { encoding: "utf8" });
     let first = true;
-    for await (const line of splitLines(input, options.maxLineChars ?? MAX_LINE_CHARS)) {
+    for await (const line of splitLines(input, options.maxLineChars ?? MAX_LINE_CHARS, () => log.lineTooLong())) {
       if (line.trim() === "") continue;
-      if (namesOwner) log.seen(timeOf(line));
+      if (namesOwner) log.seen(timeOfLine(line));
       if (!first && !mayMatter(line)) continue;
       first = false;
-      const parsed = parse(line);
+      const parsed = parseLine(line);
       if (parsed !== undefined) log.add(classifyEntry(parsed, sessionId));
     }
     return { status: "read", reading: log.finished() };

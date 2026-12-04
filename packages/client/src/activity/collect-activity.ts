@@ -4,14 +4,17 @@ import { sessionOfEachLog } from "./continuations.js";
 import { DayTotals } from "./day-totals.js";
 import { countFailed, noFiles, type FileCounts } from "./file-counts.js";
 import { rememberCurrentLogin } from "./known-logins.js";
+import { LeftOutTally, nothingLeftOut, type LeftOut } from "./left-out.js";
 import { claudeProjectsDir } from "./log-files.js";
 import { readSessions, type Session } from "./read-sessions.js";
 import { readSubagentLog, type LogMoment, type ReadOptions, type SessionReading } from "./session-reader.js";
 
-export type { FileCounts };
+export type { FileCounts, LeftOut };
+/** The records, and beside them how many files gave them and how much was left out: the records are a lower bound. */
 export interface ActivityResult {
   records: ActivityRecord[];
   files: FileCounts;
+  leftOut: LeftOut;
 }
 /** Where the logs are, whose they may be and what day it is; how a log is read can be set too (for tests). */
 export interface ActivityDeps extends Partial<ReadOptions> {
@@ -49,6 +52,7 @@ async function collect({ projectsDir, logins, now, ...options }: ActivityDeps): 
   const sessionOf = sessionOfEachLog(sessions);
   const counted = new Set<string>();
   const totals = new DayTotals();
+  const leftOut = new LeftOutTally();
 
   /** A sub-agent's log names no owner: its edits are its session's. It never adds a session. */
   async function addSubagents({ logs }: Session, login: AccountLabel): Promise<void> {
@@ -59,6 +63,7 @@ async function collect({ projectsDir, logins, now, ...options }: ActivityDeps): 
         continue;
       }
       files.read++;
+      leftOut.add(result.reading.notCounted);
       for (const edit of takeUncounted(result.reading.edits, counted)) totals.addEdit(login, edit.day, edit);
     }
   }
@@ -67,24 +72,27 @@ async function collect({ projectsDir, logins, now, ...options }: ActivityDeps): 
     const { logs, reading } = session;
     const login = companyOf(reading, logins);
     if (!login) {
+      if (reading.owners.length === 0) leftOut.fileWithoutOwner();
       files[reading.owners.length > 1 ? "unrecognised" : "skipped"]++;
       files.skipped += logs.subagents.length;
       continue;
     }
     files.read++;
+    leftOut.add(reading.notCounted);
     for (const message of takeUncounted(reading.messages, counted)) totals.addSession(login, message.day, sessionOf.get(log)!);
     for (const edit of takeUncounted(reading.edits, counted)) totals.addEdit(login, edit.day, edit);
     await addSubagents(session, login);
   }
   const records = totals.records(AGENT).filter((record) => typeof validateActivityRecord(record, now) !== "string");
-  return { records, files };
+  return { records, files, leftOut: leftOut.result(counted) };
 }
 
 /**
  * The work counts in Claude Code's session logs: for each local day and each company account, the sessions the person
  * wrote in, the applied file edits and their lines. Only sessions whose owner is an organisation in `logins` with a
  * team or enterprise label count, and of them only the entries their own log proves were written under that owner;
- * without `logins`, they are the remembered ones with the current login added.
+ * without `logins`, they are the remembered ones with the current login added. What that leaves out is counted in
+ * `leftOut`; a caller that wants the records alone takes `records`.
  * Never throws: whatever goes wrong, it returns what it has, or nothing.
  */
 export async function collectActivity(deps: Partial<ActivityDeps> = {}): Promise<ActivityResult> {
@@ -92,6 +100,6 @@ export async function collectActivity(deps: Partial<ActivityDeps> = {}): Promise
     const { projectsDir = claudeProjectsDir(process.env, os.homedir()), logins = rememberCurrentLogin(), now = new Date(), ...options } = deps;
     return await collect({ projectsDir, logins, now, ...options });
   } catch {
-    return { records: [], files: noFiles() };
+    return { records: [], files: noFiles(), leftOut: nothingLeftOut() };
   }
 }

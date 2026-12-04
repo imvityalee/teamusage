@@ -1,4 +1,5 @@
 import { appliedEdit, type EditLines } from "./applied-edit.js";
+import { instantOf } from "./entry-time.js";
 
 /**
  * What one line of a Claude Code session log means to the reader. Only the fields named here and in the applied edit
@@ -20,9 +21,9 @@ const isText = (v: unknown): v is string => typeof v === "string" && v !== "";
 const OTHER: LogEntry = { kind: "other" };
 const UNKNOWN_SHAPE: LogEntry = { kind: "unknown-shape" };
 
-/** The entry's id and its time; undefined when either is missing. */
+/** The entry's id and its time; undefined when either is missing, or the time is of a shape that is not accepted. */
 function moment(entry: Obj): { uuid: string; time: number } | undefined {
-  const time = typeof entry.timestamp === "string" ? Date.parse(entry.timestamp) : NaN;
+  const time = instantOf(entry.timestamp);
   return isText(entry.uuid) && !Number.isNaN(time) ? { uuid: entry.uuid, time } : undefined;
 }
 

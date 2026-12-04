@@ -1,4 +1,4 @@
-import { statSync, utimesSync, writeFileSync } from "node:fs";
+import { appendFileSync, chmodSync, statSync, utimesSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import { afterEach, beforeEach, describe, expect, test } from "vitest";
 import {
@@ -27,26 +27,23 @@ describe("an entry older than the log file was copied into it and is not counted
   const copies = copiedInto(S, [said("sess-source", "m1", at(10, 9)), edited("sess-source", "e1", at(10, 9, 30), ["+a"])]);
   const own = [said(S, "m2", at(10, 15, 1)), edited(S, "e2", at(11, 9), ["+a"])];
 
-  test("whatever the log's owner, and the days of the copies are not days the log was written on", async () => {
+  test("whatever the log's owner; the days of the log are those of all its entries, the copies' too", async () => {
     const got = await readingOf(createdOn(writeLog(dir, S, [owner(S, SECRETS.acme), ...copies, ...own]), at(10, 15)));
     expect(uuids(got)).toEqual(["m2", "e2"]);
     expect(got.days).toEqual([day(10), day(11)]);
     const later = await readingOf(createdOn(writeLog(dir, S, [owner(S, SECRETS.acme), ...copies, ...own]), at(10, 20)));
-    expect(later.days).toEqual([day(11)]);
+    expect(uuids(later)).toEqual(["e2"]);
+    expect(later.days).toEqual([day(10), day(11)]);
   });
   test("an entry written at the moment the file was created is the log's own; a second earlier it is a copy", async () => {
-    const entries = [owner(S, SECRETS.acme), said(S, "m1", "2026-11-10T03:00:00.000Z"), said(S, "m2", "2026-11-10T03:00:01.000Z")];
-    expect(uuids(await readingOf(createdOn(writeLog(dir, S, entries), "2026-11-10T03:00:01.000Z")))).toEqual(["m2"]);
-    expect(uuids(await readingOf(createdOn(writeLog(dir, S, entries), "2026-11-10T03:00:00.000Z")))).toEqual(["m1", "m2"]);
+    const entries = [owner(S, SECRETS.acme), edited(S, "e1", "2026-11-10T03:00:00.000Z", ["+a"]), edited(S, "e2", "2026-11-10T03:00:01.000Z", ["+a"])];
+    expect(uuids(await readingOf(createdOn(writeLog(dir, S, entries), "2026-11-10T03:00:01.000Z")))).toEqual(["e2"]);
+    expect(uuids(await readingOf(createdOn(writeLog(dir, S, entries), "2026-11-10T03:00:00.000Z")))).toEqual(["e1", "e2"]);
   });
   test("in a sub-agent's log too", async () => {
     const file = writeSubagentLog(dir, S, "one", [bySubagent(edited(S, "e1", at(10, 9), ["+a"])), bySubagent(edited(S, "e2", at(10, 16), ["+a"]))]);
     const result = await readSubagentLog(createdOn(file, at(10, 15)), S, { createdAt });
     expect(result).toMatchObject({ status: "read", reading: { edits: [{ uuid: "e2" }] } });
-  });
-  test.each([0, -1, Number.NaN])("when the file system does not say when the file was created (%d), nothing is counted and every day stays", async (unknown) => {
-    const got = await readingOf(writeLog(dir, S, [owner(S, SECRETS.acme), ...copies, ...own]), { createdAt: async () => unknown });
-    expect(got).toMatchObject({ owners: [SECRETS.acme], messages: [], edits: [], days: [day(10), day(11)] });
   });
   test("without a clock of the test's, the time is the file's own: an entry from before the file is a copy", async () => {
     const file = writeLog(dir, S, [owner(S, SECRETS.acme), said(S, "m1", "2001-01-01T12:00:00.000Z"), said(S, "m2", "2099-01-01T12:00:00.000Z")]);
@@ -55,6 +52,17 @@ describe("an entry older than the log file was copied into it and is not counted
     expect(uuids(await readingOf(file, { createdAt: undefined }))).toEqual(proven);
     const farFuture = new Date("2100-01-01T00:00:00.000Z");
     utimesSync(file, farFuture, farFuture); // the time of the last change is not the time of creation
+    expect(uuids(await readingOf(file, { createdAt: undefined }))).toEqual(proven);
+  });
+  test("a file changed after an entry was written is not younger for it: the entry still counts", async () => {
+    const file = writeLog(dir, S, [owner(S, SECRETS.acme)]);
+    await new Promise((done) => setTimeout(done, 20));
+    appendFileSync(file, JSON.stringify(edited(S, "e1", new Date().toISOString(), ["+a"])) + "\n");
+    await new Promise((done) => setTimeout(done, 20));
+    chmodSync(file, 0o600); // a change of the file's status, later than the entry
+    const { birthtimeMs, ctimeMs } = statSync(file);
+    // A file system that keeps no creation time gives 0 or the time of that change: then nothing is proven.
+    const proven = birthtimeMs > 0 && birthtimeMs < ctimeMs ? ["e1"] : [];
     expect(uuids(await readingOf(file, { createdAt: undefined }))).toEqual(proven);
   });
 });

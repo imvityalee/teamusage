@@ -20,6 +20,7 @@ async function reading(entries: Line[]): Promise<SessionReading> {
   if (result.status !== "read") throw new Error(`the log was ${result.status}`);
   return result.reading;
 }
+const ALL_COUNTED = { noCreationTime: false, beforeOwner: [], olderThanFile: [], linesTooLong: 0 };
 const unrecognised = async (entries: Line[]) => expect(await read(entries)).toEqual({ status: "unrecognised" });
 
 test("a log gives its owner's organisation, the days of the person's messages and the applied edits", async () => {
@@ -37,6 +38,7 @@ test("a log gives its owner's organisation, the days of the person's messages an
     messages: [{ uuid: "m1", day: day(10) }, { uuid: "m2", day: day(11) }],
     edits: [{ uuid: "e1", day: day(10), linesAdded: 2, linesAddedExisting: 2, linesRemoved: 1 }],
     days: [day(10), day(11)],
+    notCounted: ALL_COUNTED,
   });
 });
 
@@ -121,7 +123,7 @@ describe("an applied edit", () => {
     const file = writeSubagentLog(dir, S, "one", [bySubagent(said(S, "m1", at(10, 9))), bySubagent(edited(S, "e1", at(10, 9), ["+a"]))]);
     expect(await readSubagentLog(file, S, { createdAt })).toEqual({
       status: "read",
-      reading: { owners: [], continuedIn: [], messages: [], edits: [{ uuid: "e1", day: day(10), linesAdded: 1, linesAddedExisting: 1, linesRemoved: 0 }], days: [] },
+      reading: { owners: [], continuedIn: [], messages: [], edits: [{ uuid: "e1", day: day(10), linesAdded: 1, linesAddedExisting: 1, linesRemoved: 0 }], days: [], notCounted: ALL_COUNTED },
     });
   });
 });
@@ -168,7 +170,7 @@ describe("a log that is not whole", () => {
     expect(got.messages).toEqual([{ uuid: "m1", day: day(10) }]);
   });
   test("an empty log is read and holds nothing", async () =>
-    expect(await reading([])).toEqual({ owners: [], continuedIn: [], messages: [], edits: [], days: [] }));
+    expect(await reading([])).toEqual({ owners: [], continuedIn: [], messages: [], edits: [], days: [], notCounted: ALL_COUNTED }));
   test("a file that is missing is unreadable", async () =>
     expect(await readSessionLog(path.join(dir, "missing.jsonl"), S, { createdAt })).toEqual({ status: "unreadable" }));
 });
@@ -193,6 +195,9 @@ describe("a file of a shape the reader does not know gives nothing", () => {
   });
   test("a message or an edit without its time or its id", async () => {
     await unrecognised([...good, said(S, "m2", "not a time")]);
+    await unrecognised([...good, said(S, "m2", "2026-11-10T09:00:00.000")]); // no zone: the machine's would decide the moment
+    await unrecognised([...good, edited(S, "e2", "2026-11-10", ["+a"])]);
+    await unrecognised([...good, said(S, "m2", at(10, 9), { timestamp: Date.parse(at(10, 9)) })]);
     await unrecognised([...good, said(S, "m2", at(10, 9), { timestamp: undefined })]);
     await unrecognised([...good, { ...edited(S, "e2", at(10, 9), ["+a"]), uuid: undefined }]);
     await unrecognised([...good, { ...said(S, "m2", at(10, 9)), uuid: 7 }]);
