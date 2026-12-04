@@ -1,3 +1,4 @@
+import { addDays } from "@teamusage/shared";
 import { expect, test } from "vitest";
 import { buildCompany, type CompanyModel } from "./company-model.js";
 import { addMachine, addWork, store, usage, WINDOW, type Person } from "./company.fixture.js";
@@ -77,4 +78,15 @@ test("the rows without names carry no work counts whoever sent: the team's total
 test("a group's work counts for those who see names never hold lines of code", () => {
   const { db, team } = rollout();
   for (const row of build(db, team).groups) expect(Object.keys(row.work).sort()).toEqual(["engagedPeople", "fileEdits", "medianEngagedDays", "senders", "sessions"]);
+});
+
+test("two who sent work counts 60 days ago and one who sent in the window: the totals are one person's, and the view without names has none", () => {
+  const { db, team, people } = rollout();
+  for (const name of ["Di", "Ed"]) addWork(db, team, people[name]!, addDays(TO, -60));
+  const company = build(db, team);
+  expect(company.tiles.work).toMatchObject({ fileEdits: BEAS.edits, senders: 3, engagedPeople: 1 });
+  expect(company.tilesWithoutNames).toMatchObject({ work: null, engagedShare: null });
+  addWork(db, team, people.Flo!, addDays(TO, -1), { edits: 0 });
+  addWork(db, team, people.Gus!, addDays(TO, -2));
+  expect(build(db, team).tilesWithoutNames.work).toMatchObject({ senders: 5 });
 });

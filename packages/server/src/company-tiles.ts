@@ -48,9 +48,18 @@ export function tilesOf(parts: {
 }
 
 /**
- * The tiles for an asker who may not see names. The work totals and the engaged share are over the people who sent
- * work counts; while fewer than `MIN_PEOPLE_DESCRIBED` did, they are those people's own numbers and are left out.
+ * The tiles of a name viewer's view without names. The work totals and the engaged share are about the `atWork` people
+ * with a day of work counts in the window (`peopleAtWork`); while fewer than `MIN_PEOPLE_DESCRIBED` are, they are
+ * those people's own numbers and are left out.
  */
-export function tilesWithoutNames(tiles: TeamTiles): CompanyTiles {
-  return tiles.work.senders >= MIN_PEOPLE_DESCRIBED ? tiles : { ...tiles, engagedShare: null, work: null };
+export function tilesWithoutNames(tiles: TeamTiles, atWork: number): CompanyTiles {
+  return atWork >= MIN_PEOPLE_DESCRIBED ? tiles : tilesWithoutWork(tiles);
+}
+
+/**
+ * The tiles for an asker who is not a name viewer: no work totals and no engaged share, however many people are at
+ * work. The totals of two dates subtract to the days between them, and one day can be one person's.
+ */
+export function tilesWithoutWork(tiles: TeamTiles): CompanyTiles {
+  return { ...tiles, engagedShare: null, work: null };
 }

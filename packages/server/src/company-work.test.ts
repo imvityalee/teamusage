@@ -5,7 +5,7 @@ import { member, TO, work } from "./company-builders.fixture.js";
 import { DAY_BEFORE, WINDOW } from "./company.fixture.js";
 import { indexByMemberAndDate, windowDates } from "./company-math.js";
 import type { CompanyMember } from "./company-members.js";
-import { engagedShare, groupWork, memberWork, workTotals, type MemberWork } from "./company-work.js";
+import { engagedShare, groupWork, memberWork, peopleAtWork, workTotals, type MemberWork } from "./company-work.js";
 
 const DATES = windowDates(TO);
 const workOf = (who: CompanyMember, rows: WorkDayRow[]) => memberWork(who, indexByMemberAndDate(rows).get(who.id), DATES);
@@ -74,4 +74,11 @@ test("no engaged share without a day with work of someone who sent work counts",
   expect(engagedShare([null, null])).toBeNull();
   expect(engagedShare([of(0, 0)])).toBeNull();
   expect(engagedShare([workOf(member(7), [])])).toBeNull();
+});
+
+test("the people at work in the window: a sender with a day of a session or an edit in it; a sender without one, or with a day of neither, is not", () => {
+  const sentBefore = workOf(member(7), [work(7, DAY_BEFORE)]);
+  const zeroDay = workOf(member(8), [work(8, TO, { edits: 0, sessions: 0 })]);
+  expect(peopleAtWork([of(1, 1), of(0, 2), sentBefore, zeroDay, null])).toBe(2);
+  expect(peopleAtWork([])).toBe(0);
 });

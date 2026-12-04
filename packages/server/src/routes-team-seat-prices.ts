@@ -4,6 +4,7 @@ import type { RouteContext } from "./app-context.js";
 import { crossSite, fail, isObject, readObject } from "./http.js";
 import { replaceSeatPrices, SeatPriceError, seatPrices, type SeatPrice } from "./seat-prices.js";
 import { githubSession, OWNER_ONLY, teamAccess } from "./team-access.js";
+import { usagePlanKeys } from "./team-data.js";
 
 /** Most entries one list of seat prices holds. */
 export const MAX_SEAT_PRICES = 20;
@@ -33,7 +34,10 @@ function parsePrices(body: Record<string, unknown>): SeatPrice[] | string {
   return list;
 }
 
-/** Reading a team's seat prices and replacing the whole list. Mounted only on a hosted server. */
+/**
+ * Reading a team's seat prices, with the plans its usage names (those a price can be typed for), and replacing the
+ * whole list. Mounted only on a hosted server.
+ */
 export function teamSeatPricesRoutes(app: Hono, ctx: RouteContext): void {
   const hosted = ctx.opts.hosted;
   if (hosted === undefined) return;
@@ -44,7 +48,7 @@ export function teamSeatPricesRoutes(app: Hono, ctx: RouteContext): void {
     if (user instanceof Response) return user;
     const access = teamAccess(ctx, c, user, OWNER_ONLY);
     if (access instanceof Response) return access;
-    return c.json({ prices: seatPrices(ctx.db, access.team.id) });
+    return c.json({ prices: seatPrices(ctx.db, access.team.id), plans: usagePlanKeys(ctx.db, access.team.id) });
   });
 
   app.put("/api/teams/:team/seat-prices", async (c) => {

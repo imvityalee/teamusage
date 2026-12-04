@@ -43,7 +43,10 @@ export interface ModelShare {
   share: number;
 }
 
-/** The team's totals. Sent to role holders, and to members when the dashboard is open to members. */
+/**
+ * The team's totals. Sent to role holders, and to members when the dashboard is open to members; to a member who is
+ * not a name viewer only while at least 3 people are connected.
+ */
 export interface CompanyTiles {
   /** Members of the team. */
   connected: number;
@@ -63,10 +66,14 @@ export interface CompanyTiles {
   modelMix: ModelShare[];
   /**
    * Over the people who sent work counts: their days with a file edit ÷ their days with a session or a file edit, in
-   * the window. Null when they had no such day, and for an asker who may not see names while fewer than 3 people sent.
+   * the window. Null when they had no such day, for an asker who is not a name viewer, and in a name viewer's view
+   * without names while fewer than 3 people have work counts in the window.
    */
   engagedShare: number | null;
-  /** Null for an asker who may not see names while fewer than 3 people sent work counts: it would be their own counts. */
+  /**
+   * Null for an asker who is not a name viewer (the totals of two dates would subtract to one day's), and in a name
+   * viewer's view without names while fewer than 3 people have work counts in the window: they would be their own.
+   */
   work: WorkTotals | null;
 }
 
@@ -228,7 +235,7 @@ export interface CompanyView {
   tiles?: CompanyTiles;
   /** The five counts; "not_connected" is the groups' people who are not members. Same receivers as `tiles`. */
   stages?: StageCounts;
-  /** Six monthly columns, oldest first. */
+  /** Six monthly columns, oldest first; for an asker who is not a name viewer only those that count at least 3 people. */
   trend?: TrendColumn[];
   /** With work counts for a name viewer; without them, and with the small groups merged, for anyone else. */
   groups?: GroupRow[] | GroupCounts[];

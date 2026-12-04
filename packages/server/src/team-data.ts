@@ -1,5 +1,5 @@
 import { randomBytes } from "node:crypto";
-import type { UsageRecord } from "@teamusage/shared";
+import { CLAUDE_PLANS, CODEX_PLANS, planKey, type UsageRecord } from "@teamusage/shared";
 import { dropMachineLink } from "./dashboard-links.js";
 import { now, sha256, writing, type Db } from "./db.js";
 import { endMachineSessions } from "./sessions.js";
@@ -23,6 +23,24 @@ export function memberGroups(db: Db, teamId: number): { memberId: number; groupI
   return db
     .prepare("select id as memberId, group_id as groupId from members where team_id = ? and group_id is not null order by id")
     .all(teamId) as { memberId: number; groupId: number }[];
+}
+
+/** Most plan keys there are: each plan of each agent that has plans. */
+const PLAN_KEYS = CLAUDE_PLANS.length + CODEX_PLANS.length;
+
+/**
+ * The plan keys (`planKey`) the usage of team `teamId` names, sorted; usage without a plan names none. One statement over
+ * the team's part of `usage_by_member`, which holds the agent and the plan, stopped at the number of keys there are.
+ */
+export function usagePlanKeys(db: Db, teamId: number): string[] {
+  const rows = db
+    .prepare(
+      `select distinct agent, account_plan as plan from usage indexed by usage_by_member
+       where team_id = ? and account_plan is not null
+       limit ?`,
+    )
+    .all(teamId, PLAN_KEYS) as { agent: string; plan: string }[];
+  return rows.map((row) => planKey(row.agent, row.plan)).sort();
 }
 
 /** Puts the team's member into the group, or into none with null; false when the team has no such member. The group is the caller's to check. */

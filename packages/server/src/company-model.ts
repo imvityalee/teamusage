@@ -13,7 +13,7 @@ import { tilesOf, tilesWithoutNames, type TeamTiles } from "./company-tiles.js";
 import { trendColumns, trendRange, wasThere } from "./company-trend.js";
 import { memberPlanRows, type SeatPlanRow, type WindowPlanRow } from "./company-plan-rows.js";
 import { modelTokenRows, type ModelTokensRow } from "./company-window.js";
-import { engagedShare, memberWork, workTotals, type MemberWork } from "./company-work.js";
+import { engagedShare, memberWork, peopleAtWork, workTotals, type MemberWork } from "./company-work.js";
 import type { Db } from "./db.js";
 import { listGroups, type Group } from "./groups.js";
 import type { ScoreAccounts } from "./hosted-teams.js";
@@ -24,10 +24,11 @@ export type CompanySettings = { scoreAccounts: ScoreAccounts };
 
 /**
  * The whole company view of one team for one date, unfiltered: every part is here, and the route leaves out the parts
- * its asker may not see (each part's type says who receives it). Two parts come in a second form for an asker who may
- * not see names, and the route sends that asker those: `groupsMerged` for `groups` (small groups added together, no
- * work counts on any row) and `tilesWithoutNames` for `tiles` (no work totals while fewer than three people sent
- * them). `evidenceFor` gives one member's evidence, null for anyone the view does not hold.
+ * its asker may not see (each part's type says who receives it). Two parts come in a second form for a view without
+ * names: `groupsMerged` for `groups` (small groups added together, no work counts on any row) and `tilesWithoutNames`
+ * for `tiles` (no work totals while fewer than three people have work counts in the window). The route sends an asker
+ * who is not a name viewer still less of them (`company-view.ts`). `evidenceFor` gives one member's evidence, null for
+ * anyone the view does not hold.
  */
 export type CompanyModel = {
   scoreVersion: number;
@@ -153,7 +154,7 @@ export function buildCompany(db: Db, teamId: number, to: string, settings: Compa
     to,
     scoreAccounts: settings.scoreAccounts,
     tiles,
-    tilesWithoutNames: tilesWithoutNames(tiles),
+    tilesWithoutNames: tilesWithoutNames(tiles, peopleAtWork([...works.values()])),
     stages: { ...countStages(stages.values()), not_connected: sum(groups.map((group) => group.notConnected ?? 0)) },
     trend: trendColumns(members, days, to),
     groups,

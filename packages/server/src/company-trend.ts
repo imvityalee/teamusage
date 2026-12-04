@@ -1,5 +1,6 @@
 import { scoreOf, type TrendColumn } from "@teamusage/shared";
-import { addMonths, dayOf, monthOf, monthRange, windowDates } from "./company-math.js";
+import { MIN_PEOPLE_DESCRIBED } from "./company-groups.js";
+import { addMonths, dayOf, monthOf, monthRange, sum, windowDates } from "./company-math.js";
 import type { CompanyMember } from "./company-members.js";
 import type { DateRange, MemberDayRow } from "./company-rows.js";
 import { countStages, scoreTokensOn, type DayIndex } from "./company-scores.js";
@@ -36,4 +37,12 @@ export function trendColumns(members: readonly CompanyMember[], days: DayIndex, 
  */
 export function wasThere(joinedDay: string, memberDays: Map<string, MemberDayRow> | undefined, end: string, dates: readonly string[]): boolean {
   return joinedDay <= end || dates.some((date) => (memberDays?.get(date)?.allTokens ?? 0) > 0);
+}
+
+/**
+ * The columns for an asker who is not a name viewer: those that count at least `MIN_PEOPLE_DESCRIBED` people. A month
+ * of fewer, the asker one of them, would show the others' stages.
+ */
+export function trendWithoutNames(columns: readonly TrendColumn[]): TrendColumn[] {
+  return columns.filter((column) => sum(Object.values(column.stages)) >= MIN_PEOPLE_DESCRIBED);
 }

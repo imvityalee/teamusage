@@ -43,7 +43,8 @@ export function companyRoutes(app: Hono, ctx: RouteContext): void {
   /** Who asks about which team and date; otherwise the answer that refuses the request. Never stored by a cache. */
   const asked = (c: Context): Asked | Response => {
     c.header("Cache-Control", "no-store");
-    const access = requestStatsAccess(ctx, c);
+    // A member's browser in a team limited to its admins reads its own score here, though not the dashboard's statistics.
+    const access = requestStatsAccess(ctx, c, { ownScoreSessions: true });
     if (!access.ok) return fail(c, access.status, access.error);
     const team = teamById(db, access.teamId);
     if (team === null) return fail(c, 404, TEAM_NOT_FOUND);

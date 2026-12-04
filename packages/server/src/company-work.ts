@@ -41,6 +41,12 @@ export function memberWork(member: CompanyMember, memberDays: Map<string, WorkDa
 
 const senders = (works: readonly (MemberWork | null)[]): MemberWork[] => works.filter((work) => work !== null);
 
+/**
+ * How many people the window's work counts are about: those with a day with a session or a file edit in it. A sender
+ * whose counts are all from before the window adds nothing to its totals, so is not one of them.
+ */
+export const peopleAtWork = (works: readonly (MemberWork | null)[]): number => senders(works).filter((work) => work.workedDays > 0).length;
+
 /** The work of a group's people added up, without lines; those who sent no work counts (null) add nothing and are not in the median. */
 export function groupWork(works: readonly (MemberWork | null)[]): GroupWork {
   const sent = senders(works);

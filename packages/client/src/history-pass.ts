@@ -16,7 +16,8 @@ export const claudeHistoryExcept = (days: ReadonlySet<string>): HistoryScope => 
 /**
  * Whether this sync should label the Claude history by itself: once for a config, unless --label-history already
  * labelled it. A config without a successful sync runs it whatever its flags say: its sync state was forgotten
- * because the server may have lost this machine's rows, the labels with them. Only a sync that waits for the server
+ * because the server may have lost this machine's rows, the labels with them (a machine that registered again also
+ * forgets its flags, so the sync after the one that resent everything labels the history). Only a sync that waits for the server
  * runs it (the history pass doubles the requests, and a sync that does not wait would fail on the server's limit
  * after its plain pass was stored); any other leaves it to the next one. A dry run shows what a waiting sync would do.
  */

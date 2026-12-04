@@ -31,7 +31,8 @@ const LIST = [
 /** `LIST` as the server answers it: by plan key. */
 const LIST_SORTED = [LIST[1], LIST[0]];
 const put = (who: Who, prices: unknown) => asUser(w, who, pricesPath(w.B), { method: "PUT", body: { prices } });
-const read = async (who: Who, team: { publicId: string }) => (await asUser(w, who, pricesPath(team))).json();
+/** The list of prices `who` reads; the plans beside it have tests of their own. */
+const read = async (who: Who, team: { publicId: string }) => ({ prices: ((await (await asUser(w, who, pricesPath(team))).json()) as { prices: unknown }).prices });
 const rows = (teamId: number) => everythingOf(w.db, teamId).seat_prices;
 const putList = (): Required<Write> => ({ method: "PUT", path: pricesPath(w.B), body: { prices: LIST } });
 const refusedLists = (lists: unknown[]): Write[] => lists.map((prices) => ({ ...putList(), body: { prices } }));
@@ -40,7 +41,7 @@ test("the owner reads the team's prices by plan key; a team with none has an emp
   const res = await asUser(w, "bob", pricesPath(w.B));
   expect(res.status).toBe(200);
   expect(res.headers.get("cache-control")).toBe("no-store");
-  expect(await res.json()).toEqual({ prices: [] });
+  expect(await res.json()).toEqual({ prices: [], plans: [] });
   expect(await read("ann", w.A)).toEqual({ prices: PRICES_A });
 });
 

@@ -1,5 +1,7 @@
 import type { CompanyView } from "@teamusage/shared";
 import { expect, test } from "vitest";
+import { tilesWithoutWork } from "./company-tiles.js";
+import { trendWithoutNames } from "./company-trend.js";
 import { memberSignIn } from "./hosted.fixture.js";
 import { setDashboardAccess } from "./team-settings.js";
 import { ask, asSent, bearer, BOBS_WORK, builtFor, companyWorld, memberIdsIn, namesBut, type Asker, type CompanyWorld, type CompanyWorldOptions } from "./routes-company.fixture.js";
@@ -60,9 +62,11 @@ test.each(VIA)("dashboard open to members, names off (%s): own score and the tea
   expect(Object.keys(view).sort()).toEqual(sorted(BASE, ["me"], TEAM));
   expect(view.me).toEqual(bobsOwn(w, built));
   expect(view.stages).toEqual(asSent(built.stages));
-  expect(view.trend).toEqual(asSent(built.trend));
-  expect(view.tiles).toEqual(asSent(built.tilesWithoutNames));
-  expect(view.tiles!.work).toBeNull();
+  expect(view.trend).toEqual(asSent(trendWithoutNames(built.trend)));
+  // November counted Bea and Cy, October Di alone: months that would show one person's stage.
+  expect(view.trend!.map((column) => column.month)).toEqual(["2026-12"]);
+  expect(view.tiles).toEqual(asSent(tilesWithoutWork(built.tiles)));
+  expect(view.tiles!.medianScore).not.toBeNull();
   expect(view.groups).toEqual(asSent(built.groupsMerged));
   expect(view.groups).toMatchObject([{ merged: true, connected: 4 }]);
   expect(JSON.stringify(view.groups)).not.toContain("work");
@@ -76,6 +80,14 @@ test.each(["admins", "members"] as const)("dashboard limited to admins (names fo
   expect(Object.keys(view).sort()).toEqual(sorted(BASE, ["me"]));
   expect(view.me).toEqual(bobsOwn(w, built));
   holdsOnlyBob(w, text, view);
+});
+
+test("dashboard limited to admins: the member's machine gets its own evidence and nobody else's", async () => {
+  const w = await companyWorld({ access: "admins", stageNames: "members" });
+  const own = await ask(w, bearer(w.members.bob), "/api/company/evidence", { member: "me" });
+  expect(own.status).toBe(200);
+  expect(await own.json()).toEqual(asSent(builtFor(w).evidenceFor(w.members.bob.memberId)));
+  expect((await ask(w, bearer(w.members.bob), "/api/company/evidence", { member: String(w.members.bea.memberId) })).status).toBe(403);
 });
 
 test("dashboard limited to admins: a browser the member's machine signed in before the limit is signed out", async () => {
