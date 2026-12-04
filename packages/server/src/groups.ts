@@ -27,6 +27,13 @@ export function listGroups(db: Db, teamId: number): Group[] {
   return db.prepare(`select ${COLUMNS} from groups where team_id = ? order by name, id`).all(teamId) as Group[];
 }
 
+/** Which of the team's members is in which group, by member; a member without a group is not listed. */
+export function memberGroups(db: Db, teamId: number): { memberId: number; groupId: number }[] {
+  return db
+    .prepare("select id as memberId, group_id as groupId from members where team_id = ? and group_id is not null order by id")
+    .all(teamId) as { memberId: number; groupId: number }[];
+}
+
 /** The fields as they are stored: the name trimmed; a refusal when a rule on one of them is broken. */
 function checked(fields: GroupFields): GroupFields {
   if (!isDisplayName(fields.name)) throw new GroupError("name");

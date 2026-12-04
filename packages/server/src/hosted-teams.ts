@@ -56,6 +56,12 @@ export const isTeamName = (v: unknown): v is string => isDisplayName(v) && v.tri
 /** True for a value of DashboardAccess. */
 export const isDashboardAccess = (v: unknown): v is DashboardAccess => v === "members" || v === "admins";
 
+/** True for a value of StageNames. */
+export const isStageNames = (v: unknown): v is StageNames => v === "admins" || v === "members";
+
+/** True for a value of ScoreAccounts. */
+export const isScoreAccounts = (v: unknown): v is ScoreAccounts => v === "all" || v === "company";
+
 /** Inserts the team with its code hashed and sealed; returns its id. */
 function insertTeam(db: Db, team: Pick<TeamInfo, "publicId" | "name" | "dashboardAccess">, code: string, codeKey: Buffer): number {
   const { lastInsertRowid } = db

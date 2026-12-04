@@ -1,7 +1,7 @@
 import { codeHash, newTeamCode, openCode, sealCode } from "./codes.js";
 import { dropDashboardLinks } from "./dashboard-links.js";
 import { writing, type Db } from "./db.js";
-import type { DashboardAccess } from "./hosted-teams.js";
+import type { DashboardAccess, ScoreAccounts, StageNames } from "./hosted-teams.js";
 import { endTeamSessions } from "./sessions.js";
 
 /** Sets the team's name; `name` is already trimmed and valid. */
@@ -18,6 +18,16 @@ export function setDashboardAccess(db: Db, teamId: number, access: DashboardAcce
       dropDashboardLinks(db, teamId);
     }
   });
+}
+
+/** Sets whether the names of the stages are shown to the team's members too. */
+export function setStageNames(db: Db, teamId: number, stageNames: StageNames): void {
+  db.prepare("update teams set stage_names = ? where id = ?").run(stageNames, teamId);
+}
+
+/** Sets which accounts the usage score counts. */
+export function setScoreAccounts(db: Db, teamId: number, scoreAccounts: ScoreAccounts): void {
+  db.prepare("update teams set score_accounts = ? where id = ?").run(scoreAccounts, teamId);
 }
 
 /** The team's code, opened with `key`; null when the team has none or it was sealed under another key. */
