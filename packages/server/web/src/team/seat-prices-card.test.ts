@@ -23,7 +23,7 @@ describe("who gets the card", () => {
     page = await bootManaged(teamInfo("owner"));
     expect(labels()).toEqual(["Claude Team Premium", "Claude Team Standard"]);
     expect(textsOf(page, "#prices-card .price-unit")).toEqual(["US dollars a month", "US dollars a month"]);
-    expect(page.$("#prices-card .card-note").textContent).toContain("typed in by the owner");
+    expect(page.$("#prices-card .card-note").textContent).toContain("The owner types the prices in");
     expect(page.$("#prices-card .card-note").textContent).toContain("estimate");
     expect(inputs().map((input) => input.placeholder)).toEqual(["Not set", "Not set"]);
   });
@@ -59,14 +59,14 @@ describe("the rows", () => {
 
   test("no plans at all: the card says so and has no form", async () => {
     page = await bootManaged(teamInfo("owner"), { company: companyReply([]) });
-    expect(page.$("#prices-empty").textContent).toBe("No plans yet. A plan appears here once the team's usage names it.");
+    expect(page.$("#prices-empty").textContent).toBe("No plans yet. A plan appears here once usage arrives on it.");
     expect(visible(page, "#prices-card form")).toBe(false);
   });
 
   test("plans that cannot be read: the priced plans are listed alone, and the card says so", async () => {
     page = await bootManaged(teamInfo("owner"), { prices: pricesReply([{ planKey: "claude:pro", usdMonth: 20 }]), company: json({}, 500) });
     expect(labels()).toEqual(["Claude Pro"]);
-    expect(page.$("#prices-card").textContent).toContain("Could not read which plans the usage names.");
+    expect(page.$("#prices-card").textContent).toContain("Could not load the plans the team uses.");
   });
 
   test("prices that cannot be read: an alert and Try again, which reads both again", async () => {
