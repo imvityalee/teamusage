@@ -4,7 +4,7 @@ import { conn, CSP_OF_218FF14, github, hosted, roomy, serverConfig, tempDataDir,
 import { buildServer, type BuiltServer } from "./main.js";
 import { pagesOf } from "./pages.js";
 
-const HOSTED_PAGES = { "/": "landing.html", "/dashboard": "index.html", "/demo": "index.html", "/open": "open.html", "/teams": "teams.html", "/operator": "operator.html", "/team": "team.html", "/invite": "invite.html", "/privacy": "privacy.html", "/terms": "terms.html" };
+const HOSTED_PAGES = { "/": "landing.html", "/dashboard": "index.html", "/demo": "index.html", "/open": "open.html", "/teams": "teams.html", "/operator": "operator.html", "/team": "team.html", "/company": "company.html", "/invite": "invite.html", "/privacy": "privacy.html", "/terms": "terms.html" };
 const SELF_HOSTED_PAGES = { "/": "index.html", "/index.html": "index.html", "/open": "open.html" };
 /** Every file of both tables, and one asset. */
 const EVERY_FILE = [...new Set([...Object.values(HOSTED_PAGES), ...Object.values(SELF_HOSTED_PAGES)]), "assets/app.js"];
@@ -50,7 +50,7 @@ describe("pages by path and by mode", () => {
     await expectPage(await get(selfHosted(), path), file);
   });
 
-  test.each(["/teams", "/team", "/invite", "/dashboard", "/demo", "/privacy", "/terms", "/operator", "/operator.html", "/Operator", "/landing.html", "/open.html", "/teams.html", "/Teams.HTML"])(
+  test.each(["/teams", "/team", "/company", "/invite", "/dashboard", "/demo", "/privacy", "/terms", "/operator", "/operator.html", "/Operator", "/landing.html", "/open.html", "/teams.html", "/Teams.HTML"])(
     "a self-hosted server has no page %s", async (path) => {
       expect((await get(selfHosted(), path)).status).toBe(404);
     });

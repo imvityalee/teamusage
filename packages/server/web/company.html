@@ -1,0 +1,87 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="light dark">
+<meta name="theme-color" media="(prefers-color-scheme: light)" content="#f5f5f7">
+<meta name="theme-color" media="(prefers-color-scheme: dark)" content="#000000">
+<title>Company view · teamusage</title>
+<link rel="icon" href="/logo.svg" type="image/svg+xml">
+<link rel="stylesheet" href="./site.css">
+<link rel="stylesheet" href="./company.css">
+<script type="module" src="./src/company/main.ts"></script>
+</head>
+<body class="site">
+<noscript><p class="notice warn" data-i18n="noscript">This page needs JavaScript to show the company view.</p></noscript>
+<header class="site-head">
+  <div class="head-main">
+    <a class="brand" href="/"><img class="brand-mark" src="/logo.svg" alt="" width="24" height="24">teamusage</a>
+    <a class="back-link" id="nav-dashboard" data-i18n="navDashboard">Dashboard</a>
+  </div>
+  <div class="head-tools">
+    <div class="account" id="account" hidden>
+      <span class="identity-mark" id="initials" aria-hidden="true"></span>
+      <span class="account-login" id="login"></span>
+      <a href="/teams#all" data-i18n="yourTeams">Your teams</a>
+      <button type="button" class="link-button" id="sign-out" data-i18n="signOut">Sign out</button>
+    </div>
+    <div class="seg" id="lang" role="group" aria-label="Language" data-i18n-label="language">
+      <button type="button" data-lang="en" lang="en" aria-pressed="true">EN</button><button type="button" data-lang="ru" lang="ru" aria-pressed="false">RU</button>
+    </div>
+  </div>
+</header>
+<main class="page company-page">
+  <p class="notice warn" id="signout-error" role="alert" hidden></p>
+  <p class="notice" id="status" role="status" hidden></p>
+  <p data-view="loading" class="lede" role="status" data-i18n="loading">Opening the company view…</p>
+
+  <section data-view="failed" class="panel" role="alert" hidden>
+    <h1 data-i18n="failedTitle">Could not open the company view</h1>
+    <p class="lede" id="failed-text">The server could not be reached.</p>
+    <div class="actions">
+      <button type="button" class="btn primary" id="retry" data-i18n="tryAgain">Try again</button>
+    </div>
+  </section>
+
+  <section data-view="signedOut" class="panel" role="alert" hidden>
+    <h1 data-i18n="signedOutTitle">Sign in to see the company view</h1>
+    <div class="actions">
+      <a class="btn primary" id="sign-in" href="/auth/github/start?to=teams" data-i18n="signInGithub">Sign in with GitHub</a>
+    </div>
+    <p class="aside"><span data-i18n="memberPrompt">Team member?</span> <a href="/open" data-i18n="howToOpen">Open the dashboard from your coding agent</a></p>
+  </section>
+
+  <section data-view="notFound" class="panel" role="alert" hidden>
+    <h1 data-i18n="notFoundTitle">This team was not found, or you have no access to it</h1>
+    <div class="actions">
+      <a class="btn primary" href="/teams#all" data-i18n="yourTeams">Your teams</a>
+    </div>
+  </section>
+
+  <div data-view="page" class="company" hidden>
+    <div class="title-row">
+      <p class="kicker" data-i18n="kicker">Company view</p>
+      <div class="title-line-row">
+        <h1 id="team-title"></h1>
+        <div class="title-slots">
+          <div id="howto-slot"></div>
+          <div id="report-slot"></div>
+          <div id="names-slot"></div>
+        </div>
+      </div>
+      <p class="title-meta"><span id="company-window"></span> · <span id="company-accounts"></span></p>
+      <p class="purpose" id="purpose" data-i18n="purpose">These figures show how the team uses coding agents. They are not used to evaluate anyone's work.</p>
+      <p class="small" id="day-note" data-i18n="dayNote">A day is the person's local day.</p>
+    </div>
+    <div id="own-score" hidden></div>
+    <div id="own-evidence"></div>
+    <div id="tiles" hidden></div>
+    <div id="stages" hidden></div>
+    <div id="trend" hidden></div>
+    <div id="groups" hidden></div>
+    <div id="empty" hidden></div>
+  </div>
+</main>
+</body>
+</html>

@@ -1,0 +1,91 @@
+/* `/company`: the company view. Loads after site.css. */
+
+/* The stage colours, defined once: one ordered blue scale from Daily (the most) to Not started, and a neutral grey for
+   Not connected. Light and dark each hold their own steps from the same ramp, checked for contrast and distance (the
+   numbers are in the task's evidence). Colour is never the only carrier: every stage is named in a legend and a table. */
+:root {
+  --stage-daily: #0f4a96; --stage-regular: #2370cd; --stage-occasional: #519ced; --stage-not-started: #84b9f3; --stage-not-connected: #a1a1a6;
+}
+@media (prefers-color-scheme: dark) {
+  :root { --stage-daily: #84b9f3; --stage-regular: #519ced; --stage-occasional: #2370cd; --stage-not-started: #1757ac; --stage-not-connected: #8e8e93; }
+}
+.stage-daily { fill: var(--stage-daily); background: var(--stage-daily); }
+.stage-regular { fill: var(--stage-regular); background: var(--stage-regular); }
+.stage-occasional { fill: var(--stage-occasional); background: var(--stage-occasional); }
+.stage-not-started { fill: var(--stage-not-started); background: var(--stage-not-started); }
+.stage-not-connected { fill: var(--stage-not-connected); background: var(--stage-not-connected); }
+
+.site-head .head-main { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 20px; min-width: 0; }
+.back-link { display: inline-flex; align-items: center; min-height: 44px; }
+.back-link:active { opacity: .6; }
+
+.page.company-page { max-width: 1120px; padding-top: 18px; }
+/* The panels shown instead of the blocks keep the narrow column of the other pages. */
+.company-page > .panel { max-width: 520px; margin: 32px auto 0; }
+.company-page > .notice { margin-bottom: 14px; }
+.company { min-width: 0; }
+
+/* The title row: the team's name, the slots of the report and the notes, then the date, the purpose and the day note */
+.title-row { display: flex; flex-direction: column; gap: 6px; min-width: 0; padding: 10px 2px 0; }
+.kicker { margin: 0; font-size: 13px; font-weight: 600; color: var(--muted); }
+.title-line-row { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 16px; min-width: 0; }
+.title-line-row h1 { flex: 1 1 280px; min-width: 0; font-size: 28px; }
+.title-slots { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.title-slots > :empty { display: none; }
+.title-meta { margin: 0; color: var(--muted); overflow-wrap: anywhere; }
+.purpose { margin: 8px 0 0; max-width: 64ch; }
+.title-row .small { overflow-wrap: anywhere; }
+
+/* A block is a card; the blocks stack with the tiles between them */
+.block { min-width: 0; margin-top: 14px; padding: 18px; background: var(--card); border: 1px solid var(--hairline); border-radius: 16px; }
+.block h2 { margin: 0; font-size: 16px; font-weight: 600; overflow-wrap: anywhere; }
+.block-note { margin: 4px 0 0; color: var(--muted); font-size: 13px; overflow-wrap: anywhere; }
+
+.own-value { margin: 8px 0 0; font-size: 32px; line-height: 1.15; font-weight: 700; letter-spacing: -0.02em; overflow-wrap: anywhere; }
+.own-note, .own-new, .own-only { margin: 6px 0 0; color: var(--muted); overflow-wrap: anywhere; }
+
+.tiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 210px), 1fr)); gap: 12px; margin: 14px 0 0; padding: 0; list-style: none; }
+.tile { min-width: 0; padding: 16px; background: var(--card); border: 1px solid var(--hairline); border-radius: 16px; overflow-wrap: anywhere; }
+.tile p { margin: 0; }
+.tile-label { font-size: 13px; font-weight: 600; color: var(--muted); }
+.tile-value { margin-top: 6px; font-size: 28px; line-height: 1.15; font-weight: 700; letter-spacing: -0.02em; }
+.tile-note { margin-top: 4px; font-size: 13px; color: var(--muted); }
+.tile-value + .tile-note { margin-top: 6px; }
+[data-tile="models"] .tile-note { margin-top: 6px; font-size: 14px; color: var(--text); }
+[data-tile="models"] .tile-note:last-child:not(:first-of-type) { color: var(--muted); }
+
+/* The stage bars: segments split the width, a 2 px gap in the card's colour between them */
+.stage-bar { display: block; width: 100%; overflow: hidden; background: var(--soft); }
+.stage-bar.wide { height: 20px; margin-top: 14px; border-radius: 6px; }
+.stage-bar.thin { height: 8px; min-width: 96px; border-radius: 4px; }
+.stage-bar rect, .trend-svg rect { stroke: var(--card); stroke-width: 2; vector-effect: non-scaling-stroke; }
+.legend { display: flex; flex-wrap: wrap; gap: 8px 22px; margin: 12px 0 0; padding: 0; list-style: none; }
+.legend li { display: inline-flex; align-items: center; gap: 8px; min-width: 0; }
+.swatch { flex-shrink: 0; width: 12px; height: 12px; border-radius: 3px; }
+.legend-name { overflow-wrap: anywhere; }
+.legend-count { font-weight: 600; font-variant-numeric: tabular-nums; }
+
+/* The trend: six columns, one a month, as tall as their share of the tallest */
+.trend-bars { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 8px; margin-top: 14px; }
+.trend-col { display: flex; flex-direction: column; align-items: center; gap: 6px; min-width: 0; }
+.trend-svg { display: block; width: 100%; max-width: 56px; height: 110px; overflow: hidden; border-radius: 6px 6px 0 0; background: var(--soft); }
+.trend-label { font-size: 12px; color: var(--muted); }
+
+/* Groups */
+.groups-table { width: 100%; border-collapse: collapse; }
+.groups-table th, .groups-table td { padding: 10px 12px; border-bottom: 1px solid var(--hairline); text-align: left; vertical-align: middle; }
+.groups-table th[scope="col"] { font-size: 13px; font-weight: 600; color: var(--muted); white-space: nowrap; }
+.groups-table th[scope="row"] { min-width: 120px; max-width: 200px; font-weight: 600; overflow-wrap: anywhere; }
+.groups-table .num { text-align: right; font-variant-numeric: tabular-nums; }
+.groups-table td { white-space: nowrap; }
+.headcount-at { display: block; font-size: 12px; color: var(--muted); }
+.groups-merged { margin-top: 10px; }
+
+.empty .empty-text { margin: 6px 0 14px; color: var(--muted); }
+
+@media (max-width: 520px) {
+  .title-line-row h1 { font-size: 24px; }
+  .block { padding: 14px; }
+  .tile-value { font-size: 24px; }
+  .trend-bars { gap: 4px; }
+}
