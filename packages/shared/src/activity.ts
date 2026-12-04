@@ -20,7 +20,8 @@ export interface ActivityRecord {
 
 const FIELDS: readonly string[] = ["date", "agent", "account", "sessions", "edits", "linesAdded", "linesAddedExisting", "linesRemoved"];
 const ACCOUNT_FIELDS: readonly string[] = ["kind", "org", "plan"];
-const COMPANY_KINDS: readonly AccountLabel["kind"][] = ["team", "enterprise"];
+/** The account kinds that are a company's: a team or an enterprise organisation. */
+export const COMPANY_KINDS: readonly AccountLabel["kind"][] = ["team", "enterprise"];
 
 /** True for the accounts work counts are kept for: a team or an enterprise organisation. */
 export function isCompanyAccount(account: AccountLabel): boolean {

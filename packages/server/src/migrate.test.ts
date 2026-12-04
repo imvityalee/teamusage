@@ -137,6 +137,7 @@ test("the team schema has its indexes and every foreign key cascades on delete",
   const db = openDb(":memory:");
   const indexes = db.prepare("select name from sqlite_master where type = 'index' and name not like 'sqlite_autoindex%' order by name").all();
   expect(indexes.map((r) => (r as { name: string }).name)).toEqual([
+    "activity_by_day",
     "admin_invites_team",
     "machines_team_member",
     "sessions_github",

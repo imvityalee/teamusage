@@ -154,3 +154,11 @@ test("a seat price is 0 to 100000 a month", () => {
   for (const bad of [-1, 100000.5]) expect(() => db.prepare("insert into seat_prices (team_id, plan_key, usd_month) values (1, 'x', ?)").run(bad)).toThrow(/CHECK constraint failed/);
   expect(count(db, "seat_prices")).toBe(2);
 });
+
+test("the work counts have one index besides their key: a team's days, then the member, then the five counts", () => {
+  const { db } = upgradedWithTwoTeams();
+  const indexes = db.prepare("select name from pragma_index_list('activity') order by name").all().map((r) => (r as { name: string }).name);
+  expect(indexes).toEqual(["activity_by_day", "sqlite_autoindex_activity_1"]);
+  const columns = db.prepare("select name from pragma_index_info('activity_by_day') order by seqno").all().map((r) => (r as { name: string }).name);
+  expect(columns).toEqual(["team_id", "date", "member_id", "sessions", "edits", "lines_added", "lines_added_existing", "lines_removed"]);
+});
