@@ -1,6 +1,8 @@
 import { isDisplayName } from "@teamusage/shared";
 import { countOf, now, writing, type Db } from "./db.js";
-import { setMemberGroupId } from "./team-data.js";
+import { memberGroups, setMemberGroupId } from "./team-data.js";
+
+export { memberGroups };
 
 /** `headcountAt` is when the headcount was last set or changed, an ISO time; null with no headcount. */
 export type Group = { id: number; name: string; headcount: number | null; headcountAt: string | null };
@@ -25,13 +27,6 @@ const COLUMNS = "id, name, headcount, headcount_at as headcountAt";
 /** The team's groups, by name. */
 export function listGroups(db: Db, teamId: number): Group[] {
   return db.prepare(`select ${COLUMNS} from groups where team_id = ? order by name, id`).all(teamId) as Group[];
-}
-
-/** Which of the team's members is in which group, by member; a member without a group is not listed. */
-export function memberGroups(db: Db, teamId: number): { memberId: number; groupId: number }[] {
-  return db
-    .prepare("select id as memberId, group_id as groupId from members where team_id = ? and group_id is not null order by id")
-    .all(teamId) as { memberId: number; groupId: number }[];
 }
 
 /** The fields as they are stored: the name trimmed; a refusal when a rule on one of them is broken. */
