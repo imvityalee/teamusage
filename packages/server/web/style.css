@@ -156,6 +156,10 @@ td.accts-cell { white-space: normal; min-width: 8em; max-width: 16em; }
 .member-id { flex: 1 1 auto; min-width: 0; }
 .member-head h2 { margin: 0; font-size: 26px; letter-spacing: -0.02em; overflow-wrap: anywhere; }
 .member-sub { margin: 0; color: var(--muted); overflow-wrap: anywhere; }
+.own-score { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 12px; margin: 0; min-width: 0; }
+.own-label { color: var(--muted); }
+.own-value { font-weight: 600; overflow-wrap: anywhere; }
+.own-score a { display: inline-flex; align-items: center; min-height: 44px; }
 .machines { list-style: none; margin: 0; padding: 0; }
 .machines li { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; padding: 12px 0; border-bottom: 1px solid var(--line); }
 .machines li:last-child { border-bottom: 0; }

@@ -21,5 +21,8 @@ function pathOf(page: string, team: string): string {
 /** "/team?team=<id>"; throws a RangeError for an id that is not 16 lowercase hex characters. */
 export const teamPath = (team: string): string => pathOf("/team", team);
 
+/** "/company?team=<id>"; throws a RangeError for an id that is not 16 lowercase hex characters. */
+export const companyPath = (team: string): string => pathOf("/company", team);
+
 /** "/dashboard?team=<id>"; throws a RangeError for an id that is not 16 lowercase hex characters. */
 export const dashboardPath = (team: string): string => pathOf("/dashboard", team);

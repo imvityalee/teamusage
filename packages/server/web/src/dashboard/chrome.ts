@@ -2,7 +2,7 @@ import { h } from "../dom.js";
 import type { Lang } from "../lang.js";
 import type { Me, MeAnswer } from "../site/session.js";
 import { renderTeamNav, teamNav, type TeamNav } from "../site/team-nav.js";
-import { isTeamId } from "../site/team-param.js";
+import { companyPath, isTeamId } from "../site/team-param.js";
 import type { Source } from "./source.js";
 import { applyDashText, dt } from "./strings.js";
 
@@ -16,6 +16,10 @@ export type Chrome = {
   sample: boolean; // the demo
   /** The team the statistics name: a GitHub user's team; null for a member's session (its own team), the demo and self-hosted. */
   team: string | null;
+  /** The team whose company page the header links to: any hosted session's own; null on a self-hosted server and in the demo. */
+  companyTeam: string | null;
+  /** The member the session is, whose own score their own page shows; null for a GitHub user and where there is no session. */
+  ownMemberId: number | null;
 };
 
 export type Panel = "signedOut" | "noTeam";
@@ -24,7 +28,7 @@ export type Panel = "signedOut" | "noTeam";
 export type ReadSession = Extract<MeAnswer, { kind: "me" | "none" }>;
 
 /** The header of a self-hosted server, and of nobody. */
-export const PLAIN: Chrome = { teamName: null, nav: null, account: null, sample: false, team: null };
+export const PLAIN: Chrome = { teamName: null, nav: null, account: null, sample: false, team: null, companyTeam: null, ownMemberId: null };
 
 /** Where a GitHub user picks a team: the list of their teams. */
 export const YOUR_TEAMS = "/teams#all";
@@ -44,7 +48,10 @@ export function chromeOf(source: Source, session: ReadSession | null): Chrome | 
   if (source.kind === "demo") return { ...PLAIN, sample: true };
   if (session === null || session.kind === "none") return { panel: "signedOut" };
   const { me } = session;
-  if (me.kind === "member") return { ...PLAIN, teamName: me.team.name, account: { login: null, teams: false, signOut: true } };
+  if (me.kind === "member") {
+    const account = { login: null, teams: false, signOut: true };
+    return { ...PLAIN, teamName: me.team.name, account, companyTeam: isTeamId(me.team.id) ? me.team.id : null, ownMemberId: me.memberId };
+  }
   const team = userTeam(source.team, me.teams);
   if (team === undefined) return source.team === null ? { go: YOUR_TEAMS } : { panel: "noTeam" };
   const manages = team.role === "owner" || team.role === "admin";
@@ -54,6 +61,8 @@ export function chromeOf(source: Source, session: ReadSession | null): Chrome | 
     account: { login: me.login, teams: true, signOut: true },
     sample: false,
     team: team.id,
+    companyTeam: team.id,
+    ownMemberId: null,
   };
 }
 
@@ -75,12 +84,21 @@ export function linkBrand(doc: Document): void {
   brand.replaceChildren(link);
 }
 
+/** The link to the company page: kept for a team on a hosted server, hidden without one. */
+function renderCompanyLink(doc: Document, companyTeam: string | null): void {
+  const link = byId(doc, "company-link");
+  link.hidden = companyTeam === null;
+  if (companyTeam === null) link.removeAttribute("href");
+  else link.setAttribute("href", companyPath(companyTeam));
+}
+
 /** Draws `chrome` into the header; the team's name and the login go in as text. */
 export function renderChrome(doc: Document, chrome: Chrome, lang: Lang): void {
   applyDashText(doc, lang);
   byId(doc, "team-name").hidden = chrome.teamName === null;
   byId(doc, "team-name-text").textContent = chrome.teamName ?? "";
   renderTeamNav(doc, chrome.nav);
+  renderCompanyLink(doc, chrome.companyTeam);
   renderAccount(doc, chrome.account, lang);
   byId(doc, "sample").hidden = !chrome.sample;
 }

@@ -10,6 +10,9 @@
 
 /* "Dashboard | Team" (.team-nav) is in base.css: the team page draws it too. */
 
+/* The link to the company page: a plain link as tall as a finger, wrapping its words rather than widening the header. */
+.company-link { display: inline-flex; align-items: center; min-height: 44px; min-width: 0; font-size: 14px; overflow-wrap: anywhere; }
+
 /* The demo's chip is a label, not a control: it is not the filter bar's button.chip. */
 .sample { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; margin: 0; font-size: 13px; }
 .sample-badge { padding: 4px 10px; border-radius: 999px; background: var(--control); color: var(--text); font-size: 12px; white-space: nowrap; }

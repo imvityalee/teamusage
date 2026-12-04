@@ -2,6 +2,7 @@ import { checkRange, localIsoDate, MAX_RANGE_DAYS, presetRange, type Stats } fro
 import { fetchStats } from "./api.js";
 import { busyRetry } from "./dashboard/busy-retry.js";
 import type { Chrome } from "./dashboard/chrome.js";
+import { ownScore as ownScoreReader, renderOwnScore } from "./dashboard/own-score.js";
 import { dashboardFrame, type View } from "./dashboard/frame.js";
 import { sourceOf, type Source } from "./dashboard/source.js";
 import { dashboardStart } from "./dashboard/start.js";
@@ -117,6 +118,9 @@ const state: {
 
 const today = () => localIsoDate(new Date());
 
+/** The member's own "stage · score", read once for each own page; a score that arrives is drawn at once. */
+const ownScore = ownScoreReader(() => paint());
+
 function showMessage(el: HTMLElement, msg: Message | null): void {
   el.hidden = msg === null;
   el.textContent = msg === null ? "" : t(state.lang, msg.key, msg.vars);
@@ -213,7 +217,10 @@ function paint(): void {
       ui.stats.replaceChildren(renderStats(document, shown.stats, lang, today(), { query: state.query, filters: shown.filters, table: state.members }));
       break;
     case "member": {
-      ui.pageHead.replaceChildren(renderMemberHead(document, shown.stats, shown.id, lang, today()));
+      const head = renderMemberHead(document, shown.stats, shown.id, lang, today());
+      const own = ownScore.of(shown.id);
+      if (own !== null) head.append(renderOwnScore(document, lang, own));
+      ui.pageHead.replaceChildren(head);
       ui.stats.replaceChildren(
         renderMember(document, shown.stats, shown.id, lang, today(), { filters: shown.filters, teamTokens: teamTokensFor(shown.stats) }),
       );
@@ -258,6 +265,7 @@ async function load(): Promise<void> {
         // A member with nothing for it gets the filtered empty state and its Clear filters action.
         state.query = "";
         state.shown = { kind: "member", id: route.id, stats: res.stats, filters };
+        void ownScore.ask(state.chrome, route.id, today());
       } else {
         // On the team view, a selection that no longer exists in this period is dropped. When that empties a
         // list, the answer was narrowed by a filter that is now gone, so ask again.
