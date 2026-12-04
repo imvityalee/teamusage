@@ -8,7 +8,8 @@ import type { Step } from "../migrate.js";
 // sync does not replace a row by upserting on the key (a day first synced without a plan and later with one would leave
 // two rows): it deletes the machine's rows of the day (team, machine, date) and inserts the new ones. A missing part of
 // the account is the empty string; one function, written with the work counts' store, turns the label's missing part
-// into '' and back.
+// into '' and back. `lines_added` is the total as Claude Code's own analytics count it; `lines_added_existing` is its
+// part that went into files that already existed.
 const COMPANY_VIEW = `
 create table groups (
   id integer primary key autoincrement,
@@ -46,6 +47,7 @@ create table activity (
   sessions integer not null check (sessions >= 0),
   edits integer not null check (edits >= 0),
   lines_added integer not null check (lines_added >= 0),
+  lines_added_existing integer not null check (lines_added_existing between 0 and lines_added),
   lines_removed integer not null check (lines_removed >= 0),
   primary key (team_id, machine_id, date, agent, account_kind, account_org, account_plan),
   foreign key (team_id, machine_id) references machines(team_id, id) on delete cascade,

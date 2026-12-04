@@ -22,8 +22,8 @@ function holdCompanyRows(db: Db, teamId: number, who: { memberId: number; machin
   addGroup(db, teamId, { name: "Dev", headcount: 12 });
   replaceSeatPrices(db, teamId, [{ planKey: "claude:max", usdMonth: 100 }]);
   db.prepare(
-    `insert into activity (team_id, member_id, machine_id, date, agent, account_kind, account_org, account_plan, sessions, edits, lines_added, lines_removed)
-     values (?, ?, ?, '2026-11-02', 'claude', 'team', 'Acme', '', 1, 2, 3, 4)`,
+    `insert into activity (team_id, member_id, machine_id, date, agent, account_kind, account_org, account_plan, sessions, edits, lines_added, lines_added_existing, lines_removed)
+     values (?, ?, ?, '2026-11-02', 'claude', 'team', 'Acme', '', 1, 2, 3, 2, 4)`,
   ).run(teamId, who.memberId, who.machineId);
 }
 

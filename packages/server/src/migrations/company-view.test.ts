@@ -24,10 +24,10 @@ function upgradedWithTwoTeams(): { db: Db; B: number } {
 const insertActivity = (db: Db, team: number, member: number, machine: string, over: Record<string, unknown> = {}) =>
   db
     .prepare(
-      `insert into activity (team_id, member_id, machine_id, date, agent, account_kind, account_org, account_plan, sessions, edits, lines_added, lines_removed)
-       values (@team, @member, @machine, @date, @agent, @kind, @org, @plan, @sessions, @edits, @added, @removed)`,
+      `insert into activity (team_id, member_id, machine_id, date, agent, account_kind, account_org, account_plan, sessions, edits, lines_added, lines_added_existing, lines_removed)
+       values (@team, @member, @machine, @date, @agent, @kind, @org, @plan, @sessions, @edits, @added, @existing, @removed)`,
     )
-    .run({ team, member, machine, date: "2026-11-02", agent: "claude", kind: "team", org: "Acme", plan: "premium", sessions: 1, edits: 2, added: 3, removed: 4, ...over });
+    .run({ team, member, machine, date: "2026-11-02", agent: "claude", kind: "team", org: "Acme", plan: "premium", sessions: 1, edits: 2, added: 3, existing: 1, removed: 4, ...over });
 
 test("step 9 upgrades a version 8 database: no member in a group, the defaults of both settings, nothing in the new tables", () => {
   expect(STEPS[8]).toBe(companyView);
@@ -100,11 +100,16 @@ test("the settings and the counts refuse a value outside their rules", () => {
   expect(() => db.prepare("update teams set stage_names = 'everyone' where id = 1").run()).toThrow(/CHECK constraint failed/);
   expect(() => db.prepare("update teams set score_accounts = 'none' where id = 1").run()).toThrow(/CHECK constraint failed/);
   db.prepare("update teams set stage_names = 'members', score_accounts = 'company' where id = 1").run();
-  for (const column of ["sessions", "edits", "lines_added", "lines_removed"]) {
-    const over = { [{ sessions: "sessions", edits: "edits", lines_added: "added", lines_removed: "removed" }[column] as string]: -1 };
+  for (const column of ["sessions", "edits", "lines_added", "lines_added_existing", "lines_removed"]) {
+    const key = { sessions: "sessions", edits: "edits", lines_added: "added", lines_added_existing: "existing", lines_removed: "removed" }[column] as string;
+    const over = { [key]: -1 };
     expect(() => insertActivity(db, 1, 7, MID_A, over), column).toThrow(/CHECK constraint failed/);
   }
+  // The lines in existing files are a part of the lines added: one more is refused, as many is allowed.
+  expect(() => insertActivity(db, 1, 7, MID_A, { added: 3, existing: 4 })).toThrow(/CHECK constraint failed/);
   expect(count(db, "activity")).toBe(0);
+  insertActivity(db, 1, 7, MID_A, { added: 3, existing: 3 });
+  expect(count(db, "activity")).toBe(1);
 });
 
 test("a group's headcount is 1 to 100000 or none, its name is held once in a team, and a team holds at most 50", () => {
