@@ -1,5 +1,6 @@
-import type { UsageRecord } from "@teamusage/shared";
+import type { ActivityRecord, UsageRecord } from "@teamusage/shared";
 import { ApiError, upload } from "./api.js";
+import { uploadBodies, type UploadBody } from "./upload-body.js";
 
 export const CHUNK = 500;
 /** The longest wait a sync accepts from the server, in seconds: a server's minute and a margin. */
@@ -29,16 +30,23 @@ function secondsToWait(refusal: unknown, pacing: Pacing): number | undefined {
 }
 
 /**
- * Sends every pass in order, in chunks of CHUNK records, and adds up the server's counts. When the server answers 429
+ * Sends every pass in order, in chunks of CHUNK records, with the work counts `activity` in the first requests (see
+ * `uploadBodies`), and adds up the server's counts. When the server answers 429
  * with a Retry-After of at most MAX_WAIT_SECONDS and `pacing.patient`, waits that long and one second more and sends
  * the same chunk again, at most MAX_WAITS times in the whole sync (`pacing.waits` counts them over every call); any
  * other refusal, and the one after the last wait, is thrown.
  */
-export async function uploadPasses(serverUrl: string, token: string, passes: UsageRecord[][], pacing: Pacing): Promise<Counts> {
-  const send = async (chunk: UsageRecord[]): Promise<Counts> => {
+export async function uploadPasses(
+  serverUrl: string,
+  token: string,
+  passes: UsageRecord[][],
+  pacing: Pacing,
+  activity: ActivityRecord[] = [],
+): Promise<Counts> {
+  const send = async (body: UploadBody): Promise<Counts> => {
     for (;;) {
       try {
-        return await upload(serverUrl, token, chunk);
+        return await upload(serverUrl, token, body.records, body.activity);
       } catch (e) {
         const seconds = secondsToWait(e, pacing);
         if (seconds === undefined) throw e;
@@ -49,12 +57,10 @@ export async function uploadPasses(serverUrl: string, token: string, passes: Usa
     }
   };
   const counts = { stored: 0, kept: 0 };
-  for (const pass of passes) {
-    for (let i = 0; i < pass.length; i += CHUNK) {
-      const res = await send(pass.slice(i, i + CHUNK));
-      counts.stored += res.stored;
-      counts.kept += res.kept;
-    }
+  for (const body of uploadBodies(passes, activity, CHUNK)) {
+    const res = await send(body);
+    counts.stored += res.stored;
+    counts.kept += res.kept;
   }
   return counts;
 }

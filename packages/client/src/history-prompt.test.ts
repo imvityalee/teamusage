@@ -19,14 +19,14 @@ afterEach(() => {
 const synced = (extra: Partial<Config> = {}): Config => ({
   ...boundConfig(),
   lastSuccessfulSync: "2026-12-01",
-  lastSyncAgents: ["claude"],
+  lastSyncAgents: ["codex"],
   ...extra,
 });
 const saved = () => JSON.parse(readFileSync(configPath(), "utf8")) as Partial<Config>;
 
 describe("shouldAskAboutHistory", () => {
-  test("asks after a send that included Claude or Codex", () => {
-    expect(shouldAskAboutHistory(synced())).toBe(true);
+  test("asks after a send of a machine that uses Codex and not Claude: Claude history is labelled by a sync itself", () => {
+    expect(shouldAskAboutHistory(synced({ lastSyncAgents: ["codex"] }))).toBe(true);
     expect(shouldAskAboutHistory(synced({ lastSyncAgents: ["codex", "gemini"] }))).toBe(true);
   });
 
@@ -35,6 +35,8 @@ describe("shouldAskAboutHistory", () => {
     ["no token", synced({ token: undefined })],
     ["never sent", synced({ lastSuccessfulSync: undefined })],
     ["only agents that report no login", synced({ lastSyncAgents: ["gemini", "opencode"] })],
+    ["Claude alone", synced({ lastSyncAgents: ["claude"] })],
+    ["Claude beside Codex: a yes would also label the Claude days a sync left unlabelled", synced({ lastSyncAgents: ["claude", "codex"] })],
     ["no agents recorded", synced({ lastSyncAgents: undefined })],
     ["history already labelled", synced({ historyLabelled: true })],
     ["already asked", synced({ historyAsked: true })],
@@ -69,5 +71,10 @@ describe("historyPromptOnce", () => {
     expect(HISTORY_PROMPT).toContain('{"labelHistory": true}');
     expect(HISTORY_PROMPT).toContain("Do not ask again");
     expect(HISTORY_PROMPT).toContain("same account all along");
+  });
+
+  test("the question is about the Codex days only", () => {
+    expect(HISTORY_PROMPT).toContain("its Codex days before the first send carry no account label");
+    expect(HISTORY_PROMPT).not.toContain("Claude");
   });
 });

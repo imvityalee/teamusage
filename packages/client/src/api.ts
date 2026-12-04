@@ -1,6 +1,8 @@
-import type { UsageRecord } from "@teamusage/shared";
+import type { ActivityRecord, UsageRecord } from "@teamusage/shared";
 import { UserError } from "./errors.js";
 import { clean } from "./text.js";
+import { uploadBody } from "./upload-body.js";
+import { userAgent } from "./version.js";
 
 const TIMEOUT_MS = 15_000;
 const MAX_BODY_BYTES = 5 * 1024 * 1024;
@@ -76,10 +78,20 @@ async function serverError(res: Response): Promise<string> {
   }
 }
 
-async function request(url: string, init: RequestInit): Promise<unknown> {
+type RequestHeaders = Record<string, string>;
+/** A request as this client makes it; `request` adds the rest. */
+type Init = { method: string; headers?: RequestHeaders; body?: string };
+
+/** The headers of every request: the caller's, and this client's name and version, which the server keeps for a machine that syncs. */
+function withUserAgent(headers: RequestHeaders): RequestHeaders {
+  const agent = userAgent();
+  return agent === undefined ? headers : { ...headers, "User-Agent": agent };
+}
+
+async function request(url: string, init: Init): Promise<unknown> {
   let res: Response;
   try {
-    res = await fetch(url, { ...init, redirect: "error", signal: AbortSignal.timeout(TIMEOUT_MS) });
+    res = await fetch(url, { ...init, headers: withUserAgent(init.headers ?? {}), redirect: "error", signal: AbortSignal.timeout(TIMEOUT_MS) });
   } catch (e) {
     const timedOut = e instanceof Error && e.name === "TimeoutError";
     throw new ApiError(0, timedOut ? "the server did not respond in time" : "could not reach the server");
@@ -99,7 +111,7 @@ async function request(url: string, init: RequestInit): Promise<unknown> {
 const isObj = (v: unknown): v is Record<string, unknown> => typeof v === "object" && v !== null && !Array.isArray(v);
 /** An answer whose status was fine but whose body was not what the client asked for. */
 export const unexpectedResponse = () => new ApiError(200, UNEXPECTED_RESPONSE);
-const json = (body: unknown, token?: string): RequestInit => ({
+const json = (body: unknown, token?: string): Init => ({
   method: "POST",
   headers: { "Content-Type": "application/json", ...(token ? { Authorization: `Bearer ${token}` } : {}) },
   body: JSON.stringify(body),
@@ -111,12 +123,14 @@ export async function register(serverUrl: string, body: RegisterBody): Promise<{
   return { token: res.token };
 }
 
+/** Sends usage records and, with them, work counts; the answer counts the usage records only. */
 export async function upload(
   serverUrl: string,
   token: string,
   records: UsageRecord[],
+  activity: ActivityRecord[] = [],
 ): Promise<{ stored: number; kept: number }> {
-  const res = await request(`${serverUrl}/api/usage`, json({ records }, token));
+  const res = await request(`${serverUrl}/api/usage`, json(uploadBody(records, activity), token));
   if (!isObj(res) || typeof res.stored !== "number" || typeof res.kept !== "number") throw unexpectedResponse();
   return { stored: res.stored, kept: res.kept };
 }

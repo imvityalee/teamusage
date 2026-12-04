@@ -110,20 +110,21 @@ export interface Logins {
 }
 
 /**
- * Labels Claude and Codex records with their login when dated `today` or the day before (any date with `history`);
- * every other record, and every other agent, carries no account.
+ * Labels Claude and Codex records with their login when dated `today` or the day before, and the records `history`
+ * names whatever their date (`true`: all of them); every other record, and every other agent, carries no account.
  */
 export function labelRecords(
   records: UsageRecord[],
   logins: Logins,
   today: string,
-  opts: { history?: boolean } = {},
+  opts: { history?: boolean | ((record: UsageRecord) => boolean) } = {},
 ): UsageRecord[] {
   const recent = new Set([today, addDays(today, -1)]);
+  const anyDate = typeof opts.history === "function" ? opts.history : () => opts.history === true;
   return records.map((r) => {
     const { account: _drop, ...rest } = r;
     const login = r.agent === "claude" ? logins.claude : r.agent === "codex" ? logins.codex : null;
-    return login !== null && (opts.history === true || recent.has(r.date)) ? { ...rest, account: login } : rest;
+    return login !== null && (recent.has(r.date) || anyDate(r)) ? { ...rest, account: login } : rest;
   });
 }
 

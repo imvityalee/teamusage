@@ -18,7 +18,7 @@ export interface Config {
   lastSyncAgents?: string[]; // sorted agent ids seen by the last successful sync
   fallbackMachineId?: string;
   allowInsecureHttp?: boolean;
-  /** Set once a sync has labelled all of this machine's history with the current logins. */
+  /** Set once a sync has labelled this machine's history: its Claude days by itself, or every day with --label-history. */
   historyLabelled?: boolean;
   /** Set once the MCP server has asked, through its instructions, whether to label the history. */
   historyAsked?: boolean;

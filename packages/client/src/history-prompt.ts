@@ -1,12 +1,11 @@
-import { LABELLED_AGENTS } from "@teamusage/shared";
 import { readConfigFile, updateConfigFile, type Config } from "./config.js";
 
 /**
- * The MCP server's instructions when this machine's past usage may need an account label: they ask the model to put
- * the question to the user once. Read by the model, not shown to a person, so they are in English.
+ * The MCP server's instructions when this machine's past Codex usage may need an account label: they ask the model to
+ * put the question to the user once. Read by the model, not shown to a person, so they are in English.
  */
 export const HISTORY_PROMPT =
-  "teamusage: this machine has sent its coding-agent usage, but its Claude and Codex days before the first send carry " +
+  "teamusage: this machine has sent its coding-agent usage, but its Codex days before the first send carry " +
   'no account label, so the team dashboard shows them as "Not labelled". Once in this conversation, after you have ' +
   "fully answered the user's first request (never before it and never in the middle of a task), add one short question " +
   "in the user's language: should their past usage be labelled with the account and plan this machine uses now? Say " +
@@ -15,10 +14,15 @@ export const HISTORY_PROMPT =
   "say no or do not answer, do nothing. Do not ask again: this question is offered only once, and they can still say " +
   '"label my history" later.';
 
-/** True when the last send included Claude or Codex and the history was neither labelled nor asked about. */
+/**
+ * True when the last send included Codex and no Claude, and the history was neither labelled nor asked about. A sync
+ * labels Claude history by itself, leaving unlabelled the days on which the logs show another login; a yes to this
+ * question labels every day of both agents, those days too, so a machine that uses Claude is not asked.
+ */
 export function shouldAskAboutHistory(file: Partial<Config> | null): boolean {
   if (!file?.token || !file.lastSuccessfulSync || file.historyLabelled || file.historyAsked) return false;
-  return (file.lastSyncAgents ?? []).some((agent) => LABELLED_AGENTS.includes(agent));
+  const agents = file.lastSyncAgents ?? [];
+  return agents.includes("codex") && !agents.includes("claude");
 }
 
 /**

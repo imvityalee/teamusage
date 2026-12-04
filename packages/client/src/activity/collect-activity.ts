@@ -6,7 +6,8 @@ import { countFailed, noFiles, type FileCounts } from "./file-counts.js";
 import { rememberCurrentLogin } from "./known-logins.js";
 import { LeftOutTally, nothingLeftOut, type LeftOut } from "./left-out.js";
 import { claudeProjectsDir } from "./log-files.js";
-import { readSessions, type Session } from "./read-sessions.js";
+import { otherLoginDays } from "./other-login-days.js";
+import { readSessions, type PassOptions, type Session } from "./read-sessions.js";
 import { readSubagentLog, type LogMoment, type ReadOptions, type SessionReading } from "./session-reader.js";
 
 export type { FileCounts, LeftOut };
@@ -15,13 +16,20 @@ export interface ActivityResult {
   records: ActivityRecord[];
   files: FileCounts;
   leftOut: LeftOut;
+  /** With `daysNotOf`: the local days on which a log was written under another login (see `otherLoginDays`), sorted. */
+  otherLoginDays?: string[];
 }
-/** Where the logs are, whose they may be and what day it is; how a log is read can be set too (for tests). */
-export interface ActivityDeps extends Partial<ReadOptions> {
+/**
+ * Where the logs are, whose they may be and what day it is; which of them are read, and how the read is stopped; how
+ * a log is read can be set too (for tests).
+ */
+export interface ActivityDeps extends Partial<ReadOptions>, PassOptions {
   projectsDir: string;
   /** Organisation id to label, for every login this machine has seen. */
   logins: ReadonlyMap<string, AccountLabel>;
   now: Date;
+  /** An organisation id: the days of the logs of every other login are returned too. It stays on this machine. */
+  daysNotOf?: string;
 }
 type Logins = ActivityDeps["logins"];
 
@@ -46,7 +54,7 @@ function takeUncounted<T extends LogMoment>(entries: T[], counted: Set<string>):
   });
 }
 
-async function collect({ projectsDir, logins, now, ...options }: ActivityDeps): Promise<ActivityResult> {
+async function collect({ projectsDir, logins, now, daysNotOf, ...options }: ActivityDeps): Promise<ActivityResult> {
   const files = noFiles();
   const sessions = await readSessions(projectsDir, files, options);
   const sessionOf = sessionOfEachLog(sessions);
@@ -84,7 +92,10 @@ async function collect({ projectsDir, logins, now, ...options }: ActivityDeps): 
     await addSubagents(session, login);
   }
   const records = totals.records(AGENT).filter((record) => typeof validateActivityRecord(record, now) !== "string");
-  return { records, files, leftOut: leftOut.result(counted) };
+  const result: ActivityResult = { records, files, leftOut: leftOut.result(counted) };
+  if (daysNotOf === undefined) return result;
+  const readings = [...sessions.values()].map((session) => session.reading);
+  return { ...result, otherLoginDays: [...otherLoginDays(readings, daysNotOf)].sort() };
 }
 
 /**
@@ -93,7 +104,10 @@ async function collect({ projectsDir, logins, now, ...options }: ActivityDeps): 
  * team or enterprise label count, and of them only the entries their own log proves were written under that owner;
  * without `logins`, they are the remembered ones with the current login added. What that leaves out is counted in
  * `leftOut`; a caller that wants the records alone takes `records`.
- * Never throws: whatever goes wrong, it returns what it has, or nothing.
+ * With `modifiedSince` only the sessions changed since are read: the records of the days from then on are whole, and
+ * those of earlier days are not. (One difference to a full read: two logs continued from a session that was not
+ * changed since count as two sessions on a day both were written in, not as one.)
+ * Never throws: whatever goes wrong, a stopped read too, it returns what it has, or nothing.
  */
 export async function collectActivity(deps: Partial<ActivityDeps> = {}): Promise<ActivityResult> {
   try {

@@ -1,7 +1,8 @@
 import { randomBytes } from "node:crypto";
 import { readFileSync } from "node:fs";
-import { addDays, isDisplayName, isEmail, localIsoDate, MAX_DISPLAY_NAME_CHARS, MAX_EMAIL_CHARS, type UsageRecord } from "@teamusage/shared";
-import { describeLogin, labelRecords, readLogins, type Logins } from "./account.js";
+import { addDays, isDisplayName, isEmail, localIsoDate, MAX_DISPLAY_NAME_CHARS, MAX_EMAIL_CHARS } from "@teamusage/shared";
+import { readClaudeLogin, readLogins, type Logins } from "./account.js";
+import { collectActivity } from "./activity/collect-activity.js";
 import { ApiError, health, register, type RegisterBody } from "./api.js";
 import { collect } from "./collect.js";
 import {
@@ -21,11 +22,13 @@ import {
   type Config,
 } from "./config.js";
 import { errorMessage, SyncError } from "./errors.js";
+import { automaticHistoryDue } from "./history-pass.js";
 import { clearInvitePause, registerWithSavedInvite } from "./invite-pause.js";
 import { clearCodexNotice, isSetupProblem, writeCodexNotice } from "./notice.js";
-import { leftOutMessage } from "./usage-window.js";
-import { planUpload, type UploadPlan } from "./upload-plan.js";
-import { CHUNK, uploadPasses, type Counts, type Pacing } from "./upload.js";
+import { logHistoryLabels, logLeftOut, printDryRun } from "./sync-report.js";
+import { planUpload, type PlanOptions, type UploadPlan } from "./upload-plan.js";
+import { uploadPasses, type Counts, type Pacing } from "./upload.js";
+import type { CollectActivity } from "./work-counts.js";
 import { acquireLock, sleepHoldingLock } from "./sync-lock.js";
 import { machineId, machineLabel, readOsId } from "./machine.js";
 
@@ -37,6 +40,10 @@ export interface Deps {
   now: () => Date;
   /** The current Claude and Codex logins, read once per sync; never throws (see readLogins). */
   accounts: () => Logins;
+  /** The current Claude login's organisation id, when it has one. It is given to the reader of the session logs only. */
+  claudeOrganisationId: () => string | undefined;
+  /** Reads the work counts, and the days of another login, from Claude Code's session logs. */
+  collectActivity: CollectActivity;
   log: (line: string) => void;
   /** Waits out the server's Retry-After. */
   sleep: (ms: number) => Promise<void>;
@@ -106,6 +113,8 @@ export const syncDefaults = (): Deps => ({
   today: () => localIsoDate(),
   now: () => new Date(),
   accounts: () => readLogins(),
+  claudeOrganisationId: () => readClaudeLogin()?.organisationId,
+  collectActivity,
   log: (line) => process.stdout.write(`${line}\n`),
   sleep: (ms) => new Promise((resolve) => setTimeout(resolve, ms)),
 });
@@ -228,14 +237,6 @@ async function registerAndSave(cfg: Config, inviteCode: string, identity: Identi
 
 const isUnauthorized = (e: unknown): boolean => e instanceof ApiError && e.status === 401;
 
-function logHistoryLabels(log: Deps["log"], agents: string[], logins: Logins): void {
-  for (const [agent, title] of [["claude", "Claude"], ["codex", "Codex"]] as const) {
-    if (!agents.includes(agent)) continue;
-    const login = logins[agent];
-    log(login === null ? `${title} history: no login found, left as it is.` : `Labels all ${title} history as ${describeLogin(agent, login)}.`);
-  }
-}
-
 /**
  * After the server rejected the token (401): registers again with the invite code, then sends the plan from
  * `fullPlan` (all history when the last sync was partial: the server may have lost this machine's history, for example
@@ -252,7 +253,7 @@ async function reregisterAndResend(
   const token = await registerAndSave(cfg, inviteCode, identity, true, now);
   const plan = await fullPlan();
   try {
-    return { plan, counts: await uploadPasses(cfg.serverUrl, token, plan.passes, paced) };
+    return { plan, counts: await uploadPasses(cfg.serverUrl, token, plan.passes, paced, plan.activity) };
   } catch (e) {
     throw isUnauthorized(e) ? new SyncError("tokenRejected") : e;
   }
@@ -262,13 +263,14 @@ async function collectAndUpload(deps: Deps, cfg: Config, opts: SyncOptions): Pro
   const today = deps.today();
   const since = syncSince(cfg.lastSuccessfulSync);
   const labels = { logins: deps.accounts(), today };
-  const plan = await planUpload(deps, labels, since, opts);
-  if (opts.history && !opts.quiet) logHistoryLabels(deps.log, plan.summary.agents, labels.logins);
+  const planOptions: PlanOptions = { ...opts, automatic: automaticHistoryDue(cfg, opts) };
+  const plan = await planUpload(deps, labels, since, planOptions);
+  if (!opts.quiet) logHistoryLabels(deps.log, plan, labels.logins);
   const identity = lazyIdentity(cfg);
   if (opts.dryRun) {
     if (!opts.quiet) {
       logLeftOut(deps.log, plan.summary.outOfWindow);
-      printDryRun(deps.log, plan.passes[0] ?? [], identity());
+      printDryRun(deps.log, plan, identity());
     }
     return { ...plan.summary, stored: 0, kept: 0 };
   }
@@ -285,11 +287,11 @@ async function collectAndUpload(deps: Deps, cfg: Config, opts: SyncOptions): Pro
   const paced = pacing(deps, opts);
   let sent: { plan: UploadPlan; counts: Counts };
   try {
-    sent = { plan, counts: await uploadPasses(cfg.serverUrl, token, plan.passes, paced) };
+    sent = { plan, counts: await uploadPasses(cfg.serverUrl, token, plan.passes, paced, plan.activity) };
   } catch (e) {
     if (!isUnauthorized(e)) throw e;
     if (!inviteCode) throw new SyncError("tokenRejected");
-    const fullPlan = since === undefined ? async () => plan : () => planUpload(deps, labels, undefined, opts);
+    const fullPlan = since === undefined ? async () => plan : () => planUpload(deps, labels, undefined, planOptions);
     sent = await reregisterAndResend(cfg, inviteCode, identity(), fullPlan, paced, deps.now());
   }
   const result: SyncResult = { ...sent.plan.summary, ...sent.counts };
@@ -299,7 +301,7 @@ async function collectAndUpload(deps: Deps, cfg: Config, opts: SyncOptions): Pro
     lastSyncAgents: result.agents,
     tokenServerUrl: cfg.serverUrl,
     tokenEmail: normalEmail(cfg.email),
-    ...(opts.history ? { historyLabelled: true } : {}),
+    ...(sent.plan.history ? { historyLabelled: true } : {}),
   });
   clearCodexNotice();
   if (!opts.quiet) {
@@ -311,22 +313,6 @@ async function collectAndUpload(deps: Deps, cfg: Config, opts: SyncOptions): Pro
     );
   }
   return result;
-}
-
-/** The line about records left out by date, when there are any. */
-function logLeftOut(log: Deps["log"], outOfWindow: number): void {
-  if (outOfWindow > 0) log(leftOutMessage(outOfWindow));
-}
-
-function printDryRun(log: Deps["log"], records: UsageRecord[], identity: Identity): void {
-  const requests = Math.ceil(records.length / CHUNK);
-  log(
-    `Dry run: nothing was sent. The upload body would be the following` +
-      (requests > 1 ? `, split into ${requests} requests of at most ${CHUNK} records:` : ":"),
-  );
-  log(JSON.stringify({ records }, null, 2));
-  log("When this machine registers, it sends these fields plus the invite code (not shown):");
-  log(JSON.stringify(identity, null, 2));
 }
 
 export interface SetupInput {
