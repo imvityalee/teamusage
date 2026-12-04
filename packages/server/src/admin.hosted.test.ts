@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, test } from "vitest";
 import { run } from "./admin.fixture.js";
 import { teamLine } from "./admin-hosted.js";
-import { A_ROWS, adminWorld, B_ROWS, stateOf } from "./admin.hosted.fixture.js";
+import { A_HELD, adminWorld, B_HELD, stateOf } from "./admin.hosted.fixture.js";
 import { openDb, type Db } from "./db.js";
 import { markHostedDatabase } from "./db-mode.js";
 import { everythingOf, T0, teamRow, type ManageWorld } from "./manage.fixture.js";
@@ -34,8 +34,8 @@ describe("on a hosted database with teams A and B", () => {
     expect(run(w.db, ["teams"])).toEqual({
       code: 0,
       lines: [
-        `${w.B.publicId}  Borealis Zephyrine Guild  owner @bob  created ${createdDay(w.db, w.B.id)}  2 members  3 machines  ${B_ROWS} rows  last sync ${T0}`,
-        `${w.A.publicId}  Aurora Quillfeather Collective  owner @ann  created ${createdDay(w.db, w.A.id)}  5 members  5 machines  ${A_ROWS} rows  last sync ${T0}`,
+        `${w.B.publicId}  Borealis Zephyrine Guild  owner @bob  created ${createdDay(w.db, w.B.id)}  2 members  3 machines  ${B_HELD} rows  last sync ${T0}`,
+        `${w.A.publicId}  Aurora Quillfeather Collective  owner @ann  created ${createdDay(w.db, w.A.id)}  5 members  5 machines  ${A_HELD} rows  last sync ${T0}`,
       ],
     });
   });
@@ -68,7 +68,7 @@ describe("on a hosted database with teams A and B", () => {
     expect(b.dashboard_links).toEqual([]);
     expect(counterOf(w.db, w.B.publicId)).toBe(2);                   // Tia's rows
     expect(b.usage).toHaveLength(2);
-    expect(counterOf(w.db, w.A.publicId)).toBe(A_ROWS);
+    expect(counterOf(w.db, w.A.publicId)).toBe(A_HELD);
     expect(everythingOf(w.db, w.A.id)).toEqual(beforeA);                // A's usage and counter among its rows
   });
 
@@ -83,7 +83,7 @@ describe("on a hosted database with teams A and B", () => {
     expect(b.dashboard_links).toEqual([]);
     expect(counterOf(w.db, w.B.publicId)).toBe(5);                   // Sam's machine two: 3, Tia: 2
     expect(b.usage).toHaveLength(5);
-    expect(counterOf(w.db, w.A.publicId)).toBe(A_ROWS);
+    expect(counterOf(w.db, w.A.publicId)).toBe(A_HELD);
     expect(everythingOf(w.db, w.A.id)).toEqual(beforeA);                // A's usage and counter among its rows
   });
 

@@ -27,6 +27,9 @@ const full: Config = {
   allowInsecureHttp: true,
   historyLabelled: true,
   historyAsked: true,
+  claudeHistoryLabelled: true,
+  workCountsBackfilled: true,
+  logsReadAt: "2026-11-18T09:30:00.000Z",
 };
 const mode = (p: string) => statSync(p).mode & 0o777;
 
@@ -222,6 +225,9 @@ test.each([
   ["allowInsecureHttp as a string", { allowInsecureHttp: "true" }],
   ["historyLabelled as a string", { historyLabelled: "yes" }],
   ["historyAsked as a number", { historyAsked: 1 }],
+  ["claudeHistoryLabelled as a string", { claudeHistoryLabelled: "yes" }],
+  ["workCountsBackfilled as a number", { workCountsBackfilled: 1 }],
+  ["logsReadAt as a number", { logsReadAt: 1763458200000 }],
   ["lastSyncAgents not an array", { lastSyncAgents: "claude" }],
   ["lastSyncAgents with a number", { lastSyncAgents: ["claude", 1] }],
 ])("a malformed %s is a ConfigError", (_n, extra) => {

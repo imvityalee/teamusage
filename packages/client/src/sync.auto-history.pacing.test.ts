@@ -1,8 +1,6 @@
-import { readFileSync } from "node:fs";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
-import { configPath, type Config } from "./config.js";
 import { deps as baseDeps, envFor, makeConfigHome, many, removeConfigHome } from "./sync.fixture.js";
-import { ACME, reading } from "./sync.work.fixture.js";
+import { ACME, reading, savedConfig as saved } from "./sync.work.fixture.js";
 import { sync } from "./sync.js";
 import { startHostedServer, type HostedTestServer } from "./test-server.js";
 
@@ -37,16 +35,15 @@ const deps = () =>
     sleep: advanceClock,
   });
 const labelled = () => srv.db.prepare("select count(*) from usage where account_kind = 'team'").pluck().get();
-const saved = (): Config => JSON.parse(readFileSync(configPath(), "utf8"));
 
 test("a first sync whose history pass meets the server's limit waits and finishes in one run", async () => {
   expect(await sync({ deps: deps() })).toMatchObject({ records: 700 });
   expect(advanceClock.mock.calls).toEqual([[61_000]]);
-  expect([labelled(), saved().historyLabelled]).toEqual([700, true]);
+  expect([labelled(), saved().claudeHistoryLabelled]).toEqual([700, true]);
 });
 
 test("a first sync that does not wait sends the plain pass only and is not refused", async () => {
   expect(await sync({ patient: false, deps: deps() })).toMatchObject({ records: 700, stored: 700 });
   expect(advanceClock).not.toHaveBeenCalled();
-  expect([labelled(), saved().historyLabelled]).toEqual([0, undefined]);
+  expect([labelled(), saved().claudeHistoryLabelled]).toEqual([0, undefined]);
 });

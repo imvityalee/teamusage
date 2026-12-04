@@ -1,11 +1,7 @@
-import type { ActivityRecord } from "@teamusage/shared";
 import { expect, test } from "vitest";
 import { many } from "./sync.fixture.js";
+import { work } from "./sync.work.fixture.js";
 import { uploadBodies, uploadBody } from "./upload-body.js";
-
-const work = (date: string, org = "Acme"): ActivityRecord => ({
-  date, agent: "claude", account: { kind: "team", org }, sessions: 1, edits: 2, linesAdded: 3, linesAddedExisting: 1, linesRemoved: 4,
-});
 
 test("a body without work counts is the records alone, as an older client sends it", () => {
   const records = many(2);
@@ -27,7 +23,7 @@ test("each pass is cut into requests of at most `size` records, in order, and th
 });
 
 test("the work counts of one day are never split over two requests: the server replaces a day with what one request holds", () => {
-  const activity = [work("2026-11-10", "A"), work("2026-11-10", "B"), work("2026-11-11", "A"), work("2026-11-11", "B"), work("2026-11-12", "A")];
+  const activity = [work("2026-11-10", { account: { kind: "team", org: "A" } }), work("2026-11-10", { account: { kind: "team", org: "B" } }), work("2026-11-11", { account: { kind: "team", org: "A" } }), work("2026-11-11", { account: { kind: "team", org: "B" } }), work("2026-11-12", { account: { kind: "team", org: "A" } })];
   const bodies = uploadBodies([many(1)], activity, 3);
   expect(bodies.map((b) => b.activity?.map((a) => `${a.date} ${a.account.org}`))).toEqual([
     ["2026-11-10 A", "2026-11-10 B"],

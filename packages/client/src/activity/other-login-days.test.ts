@@ -3,7 +3,7 @@ import {
   answered, at, bySubagent, continuedIn, copiedInto, createdAt, createdOn, day, edited, makeProjectsDir, owner, removeProjectsDir, said, SECRETS,
   writeLog, writeSubagentLog,
 } from "./activity.fixture.js";
-import { otherLoginDays } from "./other-login-days.js";
+import { oldestOwnedDay, otherLoginDays } from "./other-login-days.js";
 import { readSessions } from "./read-sessions.js";
 
 // The days on which this machine's logs show another login than the given organisation's.
@@ -86,4 +86,24 @@ test("only days leave it: no id of an organisation, a session or an entry", asyn
   const found = otherLoginDays([...(await readSessions(dir, { read: 0, skipped: 0, unrecognised: 0 }, { createdAt })).values()].map((s) => s.reading), SECRETS.acme);
   expect([...found]).toEqual([day(10)]);
   for (const value of found) expect(value).toMatch(/^\d{4}-\d{2}-\d{2}$/);
+});
+
+async function oldest(): Promise<string | undefined> {
+  const sessions = await readSessions(dir, { read: 0, skipped: 0, unrecognised: 0 }, { createdAt });
+  return oldestOwnedDay([...sessions.values()].map((s) => s.reading));
+}
+
+test("the oldest day of the logs is the first day of any log that names an owner, whoever it is", async () => {
+  writeLog(dir, "s1", [owner("s1", SECRETS.acme), said("s1", "m1", at(12, 9)), said("s1", "m2", at(14, 9))]);
+  expect(await oldest()).toBe(day(12));
+  writeLog(dir, "s2", [owner("s2", SECRETS.home), answered("s2", "a1", at(11, 9))]);
+  expect(await oldest()).toBe(day(11));
+});
+
+test("a log without an owner entry does not make the logs older, and no logs have no oldest day", async () => {
+  expect(await oldest()).toBeUndefined();
+  writeLog(dir, "s1", [said("s1", "m1", at(9, 9))]);
+  expect(await oldest()).toBeUndefined();
+  writeLog(dir, "s2", [owner("s2", SECRETS.acme), said("s2", "m2", at(13, 9))]);
+  expect(await oldest()).toBe(day(13));
 });

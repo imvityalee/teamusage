@@ -6,7 +6,7 @@ import { countFailed, noFiles, type FileCounts } from "./file-counts.js";
 import { rememberCurrentLogin } from "./known-logins.js";
 import { LeftOutTally, nothingLeftOut, type LeftOut } from "./left-out.js";
 import { claudeProjectsDir } from "./log-files.js";
-import { otherLoginDays } from "./other-login-days.js";
+import { oldestOwnedDay, otherLoginDays } from "./other-login-days.js";
 import { readSessions, type PassOptions, type Session } from "./read-sessions.js";
 import { readSubagentLog, type LogMoment, type ReadOptions, type SessionReading } from "./session-reader.js";
 
@@ -18,6 +18,8 @@ export interface ActivityResult {
   leftOut: LeftOut;
   /** With `daysNotOf`: the local days on which a log was written under another login (see `otherLoginDays`), sorted. */
   otherLoginDays?: string[];
+  /** With `daysNotOf`: the first day of the logs that name an owner (see `oldestOwnedDay`); absent when none does. */
+  oldestLogDay?: string;
 }
 /**
  * Where the logs are, whose they may be and what day it is; which of them are read, and how the read is stopped; how
@@ -28,7 +30,7 @@ export interface ActivityDeps extends Partial<ReadOptions>, PassOptions {
   /** Organisation id to label, for every login this machine has seen. */
   logins: ReadonlyMap<string, AccountLabel>;
   now: Date;
-  /** An organisation id: the days of the logs of every other login are returned too. It stays on this machine. */
+  /** An organisation id: the days of the logs of every other login, and the logs' oldest day, are returned too. It stays on this machine. */
   daysNotOf?: string;
 }
 type Logins = ActivityDeps["logins"];
@@ -95,7 +97,8 @@ async function collect({ projectsDir, logins, now, daysNotOf, ...options }: Acti
   const result: ActivityResult = { records, files, leftOut: leftOut.result(counted) };
   if (daysNotOf === undefined) return result;
   const readings = [...sessions.values()].map((session) => session.reading);
-  return { ...result, otherLoginDays: [...otherLoginDays(readings, daysNotOf)].sort() };
+  const oldestLogDay = oldestOwnedDay(readings);
+  return { ...result, otherLoginDays: [...otherLoginDays(readings, daysNotOf)].sort(), ...(oldestLogDay === undefined ? {} : { oldestLogDay }) };
 }
 
 /**

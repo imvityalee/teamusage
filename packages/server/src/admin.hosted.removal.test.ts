@@ -3,7 +3,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, expect, test } from "vitest";
 import { run } from "./admin.fixture.js";
-import { A_ROWS, adminWorld, B_ROWS, NOTHING, rowsNaming, usersWithoutRole } from "./admin.hosted.fixture.js";
+import { A_HELD, adminWorld, B_HELD, NOTHING, rowsNaming, usersWithoutRole } from "./admin.hosted.fixture.js";
 import { openDb, type Db } from "./db.js";
 import { everythingOf } from "./manage.fixture.js";
 import { allTeams } from "./operator-teams.js";
@@ -29,17 +29,18 @@ function fileDb(): { file: string; db: Db } {
   return { file, db };
 }
 
-/** Team `publicId` as the operator's list shows it, with the usage rows it really holds beside its counter. */
+/** Team `publicId` as the operator's list shows it, with the rows it really holds (usage and work counts) beside its counter. */
 function listed(db: Db, teamId: number, publicId: string) {
   const team = allTeams(db).find((t) => t.id === publicId);
-  return { counter: team?.usageRows, held: everythingOf(db, teamId).usage!.length };
+  const rows = everythingOf(db, teamId);
+  return { counter: team?.usageRows, held: rows.usage!.length + rows.activity!.length };
 }
 
 test("remove-team without --yes shows what the team holds and deletes nothing", async () => {
   const { db, A, B } = await adminWorld();
   const before = [everythingOf(db, A.id), everythingOf(db, B.id)];
   const r = run(db, ["remove-team", B.publicId]);
-  expect(r).toMatchObject({ code: 1, lines: [`${B.name}: 2 members, 3 machines, ${B_ROWS} rows`, "nothing was deleted; add --yes to delete this team"] });
+  expect(r).toMatchObject({ code: 1, lines: [`${B.name}: 2 members, 3 machines, ${B_HELD} rows`, "nothing was deleted; add --yes to delete this team"] });
   expect([everythingOf(db, A.id), everythingOf(db, B.id)]).toEqual(before);
 });
 
@@ -50,7 +51,7 @@ test("remove-team --yes removes B in slices and leaves A as it was", async () =>
   expect(run(db, ["remove-team", B.publicId, "--yes"], {}, () => pauses.n++)).toMatchObject({ code: 0, lines: ["team removed"] });
   expect(pauses.n).toBe(2);                           // 12,000 rows: two full slices, then 2,000
   expect(rowsNaming(db, B.id)).toEqual(NOTHING);      // teams, members, machines, usage, usage_counts, sessions, dashboard_links, team_roles, admin_invites, groups, seat_prices, activity
-  expect(listed(db, A.id, A.publicId)).toEqual({ counter: A_ROWS, held: A_ROWS });
+  expect(listed(db, A.id, A.publicId)).toEqual({ counter: A_HELD, held: A_HELD });
   expect(everythingOf(db, A.id)).toEqual(beforeA);    // A's usage and counter among its rows
   expect(usersWithoutRole(db)).toEqual([]);
 });
@@ -61,7 +62,7 @@ test("a remove-team stopped after its first slice leaves a team the same command
     throw new Error("stopped");
   };
   expect(() => run(db, ["remove-team", B.publicId, "--yes"], {}, stop)).toThrow("stopped");
-  expect(listed(db, B.id, B.publicId)).toEqual({ counter: 7000, held: 7000 });
+  expect(listed(db, B.id, B.publicId)).toEqual({ counter: 7001, held: 7001 }); // 7,000 usage rows and the row of work counts
   expect(run(db, ["remove-team", B.publicId, "--yes"])).toEqual({ code: 0, lines: ["team removed"] });
   expect(rowsNaming(db, B.id)).toEqual(NOTHING);
 });

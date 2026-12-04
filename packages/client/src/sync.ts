@@ -1,20 +1,22 @@
-import { addDays, localIsoDate } from "@teamusage/shared";
+import { localIsoDate } from "@teamusage/shared";
 import { readClaudeLogin, readLogins, type Logins } from "./account.js";
 import { collectActivity } from "./activity/collect-activity.js";
+import { logsChangedSince } from "./activity/logs-changed.js";
 import { ApiError, type RegisterBody } from "./api.js";
 import { collect } from "./collect.js";
 import { assertTokenBound, inviteCodeMatchesServer, loadConfig, normalEmail, updateConfigFile, type Config } from "./config.js";
 import { errorMessage, SyncError } from "./errors.js";
-import { automaticHistoryDue } from "./history-pass.js";
 import { registerWithSavedInvite } from "./invite-pause.js";
 import { clearCodexNotice, isSetupProblem, writeCodexNotice } from "./notice.js";
 import { logHistoryLabels, logLeftOut, printDryRun } from "./sync-report.js";
-import { planUpload, type PlanOptions, type UploadPlan } from "./upload-plan.js";
+import { planUpload, stateAfter, type UploadPlan } from "./upload-plan.js";
 import { uploadPasses, type Counts, type Pacing } from "./upload.js";
 import type { CollectActivity } from "./work-counts.js";
 import { acquireLock, sleepHoldingLock } from "./sync-lock.js";
 import { appendSyncLog } from "./sync-log.js";
+import { syncSince } from "./sync-since.js";
 import { writeLastAttempt } from "./sync-throttle.js";
+import { readSyncWork } from "./sync-work.js";
 import { currentMachineId } from "./machine-seed.js";
 import { machineLabel } from "./machine.js";
 
@@ -30,6 +32,8 @@ export interface Deps {
   claudeOrganisationId: () => string | undefined;
   /** Reads the work counts, and the days of another login, from Claude Code's session logs. */
   collectActivity: CollectActivity;
+  /** Whether a session log changed at the moment (epoch milliseconds) or after; it opens no file. */
+  logsChangedSince: (since: number) => Promise<boolean>;
   log: (line: string) => void;
   /** Waits out the server's Retry-After. */
   sleep: (ms: number) => Promise<void>;
@@ -55,14 +59,10 @@ export const syncDefaults = (): Deps => ({
   accounts: () => readLogins(),
   claudeOrganisationId: () => readClaudeLogin()?.organisationId,
   collectActivity,
+  logsChangedSince: (since) => logsChangedSince(since),
   log: (line) => process.stdout.write(`${line}\n`),
   sleep: (ms) => new Promise((resolve) => setTimeout(resolve, ms)),
 });
-
-/** undefined = all history; otherwise two calendar days before the last successful sync. */
-export function syncSince(lastSuccessfulSync: string | undefined): string | undefined {
-  return lastSuccessfulSync === undefined ? undefined : addDays(lastSuccessfulSync, -2);
-}
 
 const empty = (): SyncResult => ({ days: 0, agents: [], records: 0, stored: 0, kept: 0, outOfWindow: 0 });
 
@@ -173,8 +173,8 @@ async function collectAndUpload(deps: Deps, cfg: Config, opts: SyncOptions): Pro
   const today = deps.today();
   const since = syncSince(cfg.lastSuccessfulSync);
   const labels = { logins: deps.accounts(), today };
-  const planOptions: PlanOptions = { ...opts, automatic: automaticHistoryDue(cfg, opts) };
-  const plan = await planUpload(deps, labels, since, planOptions);
+  const work = await readSyncWork(deps, cfg, labels, opts);
+  const plan = await planUpload(deps, labels, since, work, opts);
   if (!opts.quiet) logHistoryLabels(deps.log, plan, labels.logins);
   const identity = lazyIdentity(cfg);
   if (opts.dryRun) {
@@ -201,7 +201,8 @@ async function collectAndUpload(deps: Deps, cfg: Config, opts: SyncOptions): Pro
   } catch (e) {
     if (!isUnauthorized(e)) throw e;
     if (!inviteCode) throw new SyncError("tokenRejected");
-    const fullPlan = since === undefined ? async () => plan : () => planUpload(deps, labels, undefined, planOptions);
+    // The work counts stay those of the first plan: the logs are not read twice, nor older days sent from them.
+    const fullPlan = since === undefined ? async () => plan : () => planUpload(deps, labels, undefined, work, opts);
     sent = await reregisterAndResend(cfg, inviteCode, identity(), fullPlan, paced, deps.now());
   }
   const result: SyncResult = { ...sent.plan.summary, ...sent.counts };
@@ -211,7 +212,7 @@ async function collectAndUpload(deps: Deps, cfg: Config, opts: SyncOptions): Pro
     lastSyncAgents: result.agents,
     tokenServerUrl: cfg.serverUrl,
     tokenEmail: normalEmail(cfg.email),
-    ...(sent.plan.history ? { historyLabelled: true } : {}),
+    ...stateAfter(sent.plan),
   });
   clearCodexNotice();
   if (!opts.quiet) {

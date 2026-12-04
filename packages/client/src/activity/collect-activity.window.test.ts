@@ -49,8 +49,10 @@ test("with `daysNotOf`, the days of the logs of another login come with the reco
   writeLog(dir, "sess-home", [owner("sess-home", SECRETS.home), said("sess-home", "uuid-h", at(14, 9))]);
   const asked = await collect({ daysNotOf: SECRETS.acme });
   expect(asked.otherLoginDays).toEqual([day(11), day(12), day(14)]);
+  expect(asked.oldestLogDay).toBe(day(10));
   expect(JSON.stringify(asked)).not.toContain(SECRETS.acme);
-  expect("otherLoginDays" in (await collect())).toBe(false);
+  const plain = await collect();
+  expect(["otherLoginDays" in plain, "oldestLogDay" in plain]).toEqual([false, false]);
 });
 
 test("a reader that is stopped gives nothing: no record and no days", async () => {
@@ -58,5 +60,5 @@ test("a reader that is stopped gives nothing: no record and no days", async () =
   const stopped = AbortSignal.abort();
   const result = await collect({ signal: stopped, daysNotOf: SECRETS.acme });
   expect(result.records).toEqual([]);
-  expect("otherLoginDays" in result).toBe(false);
+  expect(["otherLoginDays" in result, "oldestLogDay" in result]).toEqual([false, false]);
 });

@@ -12,6 +12,9 @@ export const B_ROWS = 12_000;
 const B_UPLOADED = 9;
 /** The usage rows team `A` of `adminWorld` holds, all on Ada's machine, whose id is Sam's machine `one`'s. */
 export const A_ROWS = 10;
+/** The rows each team's count holds: its usage rows and its one row of work counts. */
+export const A_HELD = A_ROWS + 1;
+export const B_HELD = B_ROWS + 1;
 /** The rows `manageWorld` uploads from Sam's machine `one`: models m0 to m3 of the default date and agent. */
 const SAM_ONE_UPLOADED = 4;
 /** The first model number of the rows added to Sam's machine `one`, past the models `manageWorld` uploads. */
@@ -21,10 +24,8 @@ const ADDED_MODELS_FROM = 100;
 function holdCompanyRows(db: Db, teamId: number, who: { memberId: number; machineId: string }): void {
   addGroup(db, teamId, { name: "Dev", headcount: 12 });
   replaceSeatPrices(db, teamId, [{ planKey: "claude:max", usdMonth: 100 }]);
-  db.prepare(
-    `insert into activity (team_id, member_id, machine_id, date, agent, account_kind, account_org, account_plan, sessions, edits, lines_added, lines_added_existing, lines_removed)
-     values (?, ?, ?, '2026-11-02', 'claude', 'team', 'Acme', '', 1, 2, 3, 2, 4)`,
-  ).run(teamId, who.memberId, who.machineId);
+  const workCounts = { date: "2026-11-02", agent: "claude", account: { kind: "team" as const, org: "Acme" }, sessions: 1, edits: 2, linesAdded: 3, linesAddedExisting: 2, linesRemoved: 4 };
+  forTeam(db, teamId, { clock: () => T0 }).upsertUsage(who, [], { activity: [workCounts] });
 }
 
 /** A team with no row anywhere: what `rowsNaming` reads for a team that was removed. */

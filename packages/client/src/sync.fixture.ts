@@ -4,6 +4,7 @@ import { tmpdir } from "node:os";
 import path from "node:path";
 import { vi, type Mock } from "vitest";
 import type { UsageRecord } from "@teamusage/shared";
+import { nothingLeftOut } from "./activity/left-out.js";
 import type { Deps } from "./sync.js";
 
 export const INVITE = "invite-SECRET-7f3a";
@@ -45,8 +46,9 @@ export const removeConfigHome = (home: string): void => rmSync(home, { recursive
 export type DepsOverride = Partial<Omit<Deps, "log">>;
 
 /**
- * The dependencies of one test sync against the server at `url`: a fixed day and clock, no logins, a spy for the log,
- * and a sleep that fails the sync, so a test that lets the sync wait gives its own.
+ * The dependencies of one test sync against the server at `url`: a fixed day and clock, no logins, session logs that
+ * hold nothing, a spy for the log, and a sleep that fails the sync, so a test that lets the sync wait gives its own.
+ * Every dependency that would read the machine is given here, so no test reads the real login or the real logs.
  */
 export function deps(url: string, over: DepsOverride = {}): Partial<Deps> & { log: Mock<Deps["log"]> } {
   return {
@@ -55,6 +57,9 @@ export function deps(url: string, over: DepsOverride = {}): Partial<Deps> & { lo
     today: () => "2026-11-18",
     now: () => new Date("2026-11-18T12:00:00Z"),
     accounts: () => ({ claude: null, codex: null }),
+    claudeOrganisationId: () => undefined,
+    collectActivity: async () => ({ records: [], files: { read: 0, skipped: 0, unrecognised: 0 }, leftOut: nothingLeftOut() }),
+    logsChangedSince: async () => true,
     log: vi.fn<Deps["log"]>(),
     sleep: async () => {
       throw new Error("this test does not expect the sync to wait");

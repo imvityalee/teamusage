@@ -15,3 +15,17 @@ export function otherLoginDays(readings: Iterable<SessionReading>, organisationI
   }
   return days;
 }
+
+/**
+ * The first local day of the logs that say whose they are: of every log with an owner entry, whoever the owner. From
+ * that day on the logs can show another login on a day; about an earlier day they say nothing. Undefined when no log
+ * names an owner.
+ */
+export function oldestOwnedDay(readings: Iterable<SessionReading>): string | undefined {
+  let oldest: string | undefined;
+  for (const { owners, days } of readings) {
+    const first = owners.length > 0 ? days[0] : undefined;
+    if (first !== undefined && (oldest === undefined || first < oldest)) oldest = first;
+  }
+  return oldest;
+}

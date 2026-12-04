@@ -15,14 +15,14 @@ export const HISTORY_PROMPT =
   '"label my history" later.';
 
 /**
- * True when the last send included Codex and no Claude, and the history was neither labelled nor asked about. A sync
- * labels Claude history by itself, leaving unlabelled the days on which the logs show another login; a yes to this
- * question labels every day of both agents, those days too, so a machine that uses Claude is not asked.
+ * True when the last send included Codex and its history was neither labelled nor asked about: `historyLabelled` is
+ * set only by --label-history, which labels the Codex days too, so a config asked or labelled before a sync labelled
+ * Claude history by itself is not asked again. Whether the machine also uses Claude does not matter: a sync labels
+ * the Claude history by itself and leaves the Codex days, which have no logs to check a login against.
  */
 export function shouldAskAboutHistory(file: Partial<Config> | null): boolean {
   if (!file?.token || !file.lastSuccessfulSync || file.historyLabelled || file.historyAsked) return false;
-  const agents = file.lastSyncAgents ?? [];
-  return agents.includes("codex") && !agents.includes("claude");
+  return (file.lastSyncAgents ?? []).includes("codex");
 }
 
 /**

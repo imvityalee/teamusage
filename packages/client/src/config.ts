@@ -18,10 +18,16 @@ export interface Config {
   lastSyncAgents?: string[]; // sorted agent ids seen by the last successful sync
   fallbackMachineId?: string;
   allowInsecureHttp?: boolean;
-  /** Set once a sync has labelled this machine's history: its Claude days by itself, or every day with --label-history. */
+  /** Set once --label-history has labelled every Claude and Codex day; the only labelling Codex history gets. */
   historyLabelled?: boolean;
-  /** Set once the MCP server has asked, through its instructions, whether to label the history. */
+  /** Set once the MCP server has asked, through its instructions, whether to label the Codex history. */
   historyAsked?: boolean;
+  /** Set once a sync has labelled the Claude history by itself. */
+  claudeHistoryLabelled?: boolean;
+  /** Set once a sync has sent the work counts of every day the session logs hold. */
+  workCountsBackfilled?: boolean;
+  /** When a successful sync last read the session logs (an ISO time): a sync reads them again only if one changed since. */
+  logsReadAt?: string;
   /**
    * Where `loadConfig` found the server URL and invite code: the config file or the environment (including the
    * plugin's settings); the server URL is the hosted service's when neither gave one. Set by `loadConfig` only and
@@ -43,6 +49,9 @@ export type ConfigUpdate = Pick<
   | "fallbackMachineId"
   | "historyLabelled"
   | "historyAsked"
+  | "claudeHistoryLabelled"
+  | "workCountsBackfilled"
+  | "logsReadAt"
 >;
 
 export class ConfigError extends UserError {}
@@ -57,8 +66,9 @@ const STRING_KEYS = [
   "tokenEmail",
   "lastSuccessfulSync",
   "fallbackMachineId",
+  "logsReadAt",
 ] as const;
-const BOOLEAN_KEYS = ["allowInsecureHttp", "historyLabelled", "historyAsked"] as const;
+const BOOLEAN_KEYS = ["allowInsecureHttp", "historyLabelled", "historyAsked", "claudeHistoryLabelled", "workCountsBackfilled"] as const;
 const KEYS = [...STRING_KEYS, "lastSyncAgents", ...BOOLEAN_KEYS] as const;
 const ENV_KEYS = { serverUrl: "SERVER_URL", inviteCode: "INVITE_CODE", name: "NAME", email: "EMAIL" } as const;
 const PLUGIN_PREFIX = "CLAUDE_PLUGIN_OPTION_";

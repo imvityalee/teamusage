@@ -1,11 +1,11 @@
 import { readFileSync } from "node:fs";
 import { afterEach, beforeEach, expect, test, vi, type MockInstance } from "vitest";
-import { createdAt, day, LOGINS, makeProjectsDir, NOW, removeProjectsDir } from "./activity/activity.fixture.js";
+import { createdAt, day, LOGINS, makeProjectsDir, NOW, removeProjectsDir, SECRETS } from "./activity/activity.fixture.js";
 import { collectActivity } from "./activity/collect-activity.js";
 import { privateStrings, writeEverything } from "./activity/privacy.fixture.js";
 import { configPath, updateConfigFile } from "./config.js";
-import { INVITE, deps as baseDeps, makeConfigHome, removeConfigHome, type DepsOverride } from "./sync.fixture.js";
-import { reading, work } from "./sync.work.fixture.js";
+import { INVITE, deps as baseDeps, makeConfigHome, rec, removeConfigHome, type DepsOverride } from "./sync.fixture.js";
+import { ACME, reading, savedConfig as saved, work } from "./sync.work.fixture.js";
 import { sync } from "./sync.js";
 import { countRows, startServer, type TestServer } from "./test-server.js";
 import { clientVersion } from "./version.js";
@@ -63,9 +63,15 @@ test("a sync sends the work counts in the request of its usage records, and the 
 
 test("nothing of the logs but the counts leaves the machine: no prompt, path, branch, command, code, e-mail or id in any request or printed line", async () => {
   writeEverything(dir);
-  const d = deps();
+  // A machine logged in to Acme: the first sync reads every log, sends every day and labels the Claude history by itself.
+  const d = deps({ accounts: () => ({ claude: ACME, codex: null }), claudeOrganisationId: () => SECRETS.acme, collect: async () => [rec(0, { date: day(10) }), rec(2, { date: day(12) })] });
   await sync({ dryRun: true, deps: d });
   await sync({ deps: d });
+  expect(saved()).toMatchObject({ claudeHistoryLabelled: true, workCountsBackfilled: true });
+  expect(uploads()).toHaveLength(2); // the plain pass and the history pass
+  expect(lines(d).filter((line) => line === "Labels Claude history as Team · Acme · Premium.")).toHaveLength(2);
+  expect(lines(d)).toContain("1 day stays unlabelled: the session logs show another login on it."); // the day of Globex and the personal login
+
   const requests = fetchSpy.mock.calls.map(([url, init]) => `${String(url)} ${JSON.stringify(init?.headers)} ${String(init?.body)}`);
   const left = [...requests, ...lines(d)].join("\n");
   const secrets = privateStrings(dir);
@@ -89,7 +95,7 @@ test("a reader that fails changes nothing of the token sync: the same records ar
 
 test("a later sync reads only the logs changed inside its window and sends only the window's days", async () => {
   await sync({ deps: deps({ collectActivity: async () => reading() }) });
-  updateConfigFile({ lastSuccessfulSync: day(24), historyLabelled: true });
+  updateConfigFile({ lastSuccessfulSync: day(24) });
   const collectActivity = vi.fn<NonNullable<DepsOverride["collectActivity"]>>(async () => reading([work(day(21)), work(day(22)), work(day(25))]));
   await sync({ deps: deps({ collectActivity }) });
   // the window starts on the 22nd
@@ -111,9 +117,8 @@ test("--dry-run prints the work counts it would send and the reader's tally, and
   const printed = lines(d);
   const body = JSON.parse(printed.find((line) => line.startsWith("{"))!);
   expect(body.activity).toEqual(SENT);
-  expect(printed).toContain(
-    'Left out of the work counts, by reason: {"filesWithoutOwner":0,"filesWithoutCreationTime":0,"entriesOlderThanFile":0,"entriesBeforeOwner":0,"linesTooLong":0}',
-  );
+  expect(printed.filter((line) => line.startsWith("Not counted"))).toEqual([]); // the fixture's logs leave nothing out
+  expect(printed).toContain(`Each request names this client and its version (teamusage/${clientVersion()}).`);
   expect(countRows(srv.db, "machines")).toBe(0);
 });
 
