@@ -5,19 +5,30 @@ export const PRIVACY_EN: LegalSection[] = [
   section(
     "What is sent",
     "For each day, agent and model, one record is sent: the date, the agent, the model, the input, output, cache-create and cache-read token counts and their total, the estimated cost in US dollars, and whether the model had no known price.",
-    "For Claude and Codex, the records of your local today and yesterday also carry an account label (personal, team, enterprise or api; for Claude team and enterprise accounts, also the organisation's name) and the plan, when it is recognised.",
+    "Claude and Codex records carry an account label (personal, team, enterprise or api; for Claude team and enterprise accounts, also the organisation's name) and the plan, when it is recognised: by default the records of your local today and yesterday. From client 0.5.0, the first sync under a Team or Enterprise Claude account also labels your earlier Claude days with that account; a day on which the session logs show another account is left unlabelled, and a day older than the logs gets the current account. Codex history is labelled only when you run teamusage sync --label-history.",
+    "Under a Claude account that belongs to a Team or Enterprise organisation the client also sends, for each day and account, five work counts; the section \"The company view\" lists them.",
+    "With every request the client names its version.",
     "When a machine joins a team, it sends once your name, your email, a machine id (a hash: the machine's own identifier never leaves it) and the hostname, as a label. The team sees the hostname and the time of that machine's last sync.",
     "The command teamusage sync --dry-run prints the exact payload and sends nothing.",
     "A registration that carries a team code the service does not know is refused, and nothing from it is kept.",
   ),
   section(
     "What is never sent",
-    "Prompts or replies, code, file paths, project or repository names, session contents, your account's email, account IDs, workspace IDs or sign-in tokens.",
+    "Prompts or replies, code, file paths, project, repository or branch names, session contents or identifiers, your account's email, account IDs, organisation IDs, workspace IDs, sign-in tokens, or the number of prompts you wrote.",
   ),
   section(
     "Who can see a team's numbers",
-    "A team's numbers are open to its owner, its admins and its viewers. When the owner chose \"Every member\", every member of the team can also open the dashboard from their coding agent. Nobody outside the team can open it.",
+    "A team's numbers are open to its owner, its admins and its viewers. When the owner chose \"Every member\", every member of the team can also open the dashboard from their coding agent. Nobody outside the team can open it. What each of them sees of the scores and stages is in the section \"The company view\".",
     "The person who runs the service can read the database, which holds every team's data.",
+  ),
+  section(
+    "The company view",
+    "Besides the daily token records, the service works out two things for every member of a team: a usage score from 0 to 100 and a stage (Daily, Regular, Occasional or Not started). Both come from the last 28 days: on how many of them the member used at least 100,000 tokens (input, output and cache writes; cache reads are not counted), in how many of the four weeks there was such a day, and how large a typical such day was. The company page spells the formula out under \"How this is counted\". The score says how often and how much an agent was used. It does not say how well.",
+    "From client 0.5.0, a machine also sends five work counts for each day and each Claude account that belongs to a Team or Enterprise organisation: the sessions, the file edits Claude Code applied, the lines those edits added, how many of those lines went into files that already existed, and the lines they removed. Nothing of this is sent for a personal account. The counts hold no text, no file or folder names, and nothing that says what the work was.",
+    "Who sees what. A member sees their own score, stage and the days behind them when the owner opened the dashboard to members. The owner, the admins and the viewers see the team's totals, the trend by month, the groups, each member's stage, score and work counts by name, and what the seats cost beside the estimated cost of the usage at API prices. When the dashboard is open to members, a member sees the team's totals, trend and groups, and sees work counts and other members by name only when the owner turned that on. For someone who does not see names, groups with fewer than three members are shown together, and in a team with fewer than three members they see only their own score. Whoever sees names can switch the page to a view without them. Members never see seats or prices; only the owner sets the prices.",
+    "What the owner decides. Who sees stages by name (the owner, admins and viewers only, or every member), and which accounts the score counts (all of them, or company accounts only). The owner also names the groups and puts members in them.",
+    "What the figures are for. They show how the team uses coding agents. They are not used to evaluate anyone's work, and the service makes no decision about a person from them.",
+    "How long. Work counts are kept for 24 months, as the usage is, and are erased at once with a removed member, machine or team.",
   ),
   section(
     "Accounts",
@@ -38,7 +49,7 @@ export const PRIVACY_EN: LegalSection[] = [
   ),
   section(
     "Keeping and deleting",
-    "Usage dated more than 24 months (730 days) before today is deleted over the team's next syncs. A team that sends nothing keeps it.",
+    "Usage and work counts dated more than 24 months (730 days) before today are deleted over the team's next syncs. A team that sends nothing keeps them.",
     "Removing a member or deleting a team erases their data at once. Copies in backups age out within the backup's retention.",
     "A sign-in with GitHub is kept as a sign-in record that holds your GitHub id and login. Signing out deletes it; otherwise it stops working after 30 days and is deleted the next time anyone signs in. If you have a role in a team, your GitHub id and login are also kept with that role, and are deleted when you no longer have a role in any team. Copies in backups age out the same way.",
   ),
@@ -50,9 +61,9 @@ export const PRIVACY_EN: LegalSection[] = [
   ),
   section(
     "Why the data is processed, and the legal basis",
-    "We process the data for one purpose: to show a team, and each of its members, how much their coding agents were used and what that use is estimated to cost. That includes registering a machine in a team, storing the daily records it sends, drawing the dashboard, letting owners and admins manage the team, and keeping the service secure and within its limits.",
+    "We process the data for one purpose: to show a team, and each of its members, how much and how regularly their coding agents were used and what that use is estimated to cost. That includes registering a machine in a team, storing the daily records it sends, drawing the dashboard and the company view, working out each member's usage score and stage, letting owners and admins manage the team, and keeping the service secure and within its limits.",
     "The legal basis is the agreement between you and us, the Terms of service, which you accept when you create a team, accept an invitation, or join a team from your coding agent. The processing is needed to perform that agreement (Article 79, part 1, of the Digital Code). The limits on failed sign-ins and on uploads rest on our legitimate interest in keeping the service working for everyone.",
-    "We do not use the data for advertising, do not sell it, and do not give it to anyone for purposes of their own. The service makes no automated decisions about you and builds no profile of you beyond the numbers this page lists.",
+    "We do not use the data for advertising, do not sell it, and do not give it to anyone for purposes of their own. The service makes no automated decisions about you and builds no profile of you beyond the numbers this page lists, the usage score and the stage among them.",
     "If you do not want to provide the data, do not join a team: without a name, an email and the daily records the service cannot do what it is for. Refusing has no other consequences on our part.",
   ),
   section(
@@ -88,6 +99,6 @@ export const PRIVACY_EN: LegalSection[] = [
   ),
   section(
     "Changes to this policy",
-    "This version is dated 1 December 2026. When the policy changes, the new text and its date appear on this page. A change that adds a kind of data, a purpose or a recipient is announced on this page at least 14 days before it takes effect.",
+    "This version is dated 4 December 2026. It adds the work counts and the section \"The company view\". When the policy changes, the new text and its date appear on this page. A change that adds a kind of data, a purpose or a recipient is announced on this page at least 14 days before it takes effect.",
   ),
 ];

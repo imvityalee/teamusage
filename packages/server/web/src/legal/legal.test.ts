@@ -148,7 +148,7 @@ describe("the facts of the privacy page", () => {
 
   test.each(LANGS)("name the rows-per-page choice in %s right after the sentence about the language", (lang) => {
     const [language, rows] = BROWSER_STORAGE[lang];
-    const keeps = PRIVACY[lang][4]?.paragraphs.join("\n") ?? "";
+    const keeps = PRIVACY[lang][5]?.paragraphs.join("\n") ?? "";
     expect(keeps).toContain(`${language} ${rows}`);
   });
 
@@ -159,7 +159,7 @@ describe("the facts of the privacy page", () => {
 
   test.each(LANGS)("%s: the refused registration and the IP address are added to the sections the draft names", (lang) => {
     const sent = PRIVACY[lang][0]?.paragraphs ?? [];
-    const keeps = PRIVACY[lang][4]?.paragraphs ?? [];
+    const keeps = PRIVACY[lang][5]?.paragraphs ?? [];
     expect(sent.at(-1)).toBe(ADDED[lang].refused);
     expect(keeps.at(-2)).toBe(ADDED[lang].ip);
     expect(keeps.at(-1)).toBe(ADDED[lang].nothingElse);
