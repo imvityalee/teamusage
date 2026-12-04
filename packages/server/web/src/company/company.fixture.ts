@@ -65,8 +65,8 @@ export const fullView = (): CompanyView => ({
   seats: {
     month: "2026-11",
     plans: [
-      { planKey: "team-premium", seats: 3, priceSet: true, usdMonth: 150, seatCost: 450, apiCost: 1200, stages: stagesOf(1, 1, 1, 0) },
-      { planKey: "max", seats: 2, priceSet: false, usdMonth: null, seatCost: null, apiCost: 300, stages: stagesOf(1, 1, 0, 0) },
+      { planKey: "claude:team_premium", seats: 3, priceSet: true, usdMonth: 150, seatCost: 450, apiCost: 1200, stages: stagesOf(1, 1, 1, 0) },
+      { planKey: "claude:max_5x", seats: 2, priceSet: false, usdMonth: null, seatCost: null, apiCost: 300, stages: stagesOf(1, 1, 0, 0) },
     ],
     unlabelled: { people: 1, apiCost: 100, stages: stagesOf(0, 1, 0, 0) },
   },

@@ -9,7 +9,7 @@ afterEach(async () => page?.close());
 
 const urls = () => page.calls.map((c) => c.url);
 const text = (sel: string) => page.$(sel).textContent;
-const blocks = () => ["#own-score", "#tiles", "#stages", "#trend", "#groups", "#empty"].filter((sel) => visible(page, sel) && page.$(sel).childElementCount > 0);
+const blocks = () => ["#own-score", "#own-evidence", "#tiles", "#stages", "#trend", "#groups", "#people", "#attention", "#seats", "#empty"].filter((sel) => visible(page, sel) && page.$(sel).childElementCount > 0);
 
 describe("what each asker sees", () => {
   test("an owner: the title row and every block of the full answer, in order", async () => {
@@ -17,20 +17,20 @@ describe("what each asker sees", () => {
     expect(page.shownViews()).toEqual(["page"]);
     expect(urls()).toEqual(["/api/me", `/api/company?team=${T}&to=${TO}`]);
     expect(text("#team-title")).toBe("Acme Engineering");
-    expect(blocks()).toEqual(["#tiles", "#stages", "#trend", "#groups"]);
+    expect(blocks()).toEqual(["#tiles", "#stages", "#trend", "#groups", "#attention", "#seats"]);
     expect(page.doc.title).toBe("Acme Engineering · company view · teamusage");
   });
 
   test("a member of a team without names: their own block above the tiles, and the blocks the answer holds", async () => {
     page = await bootCompany(asMember(), json(nameless()));
-    expect(blocks()).toEqual(["#own-score", "#tiles", "#stages", "#trend", "#groups"]);
+    expect(blocks()).toEqual(["#own-score", "#own-evidence", "#tiles", "#stages", "#trend", "#groups"]);
     expect(text("#own-score .own-value")).toBe("Daily · 83");
     expect(page.$("#groups .groups-merged")).not.toBeNull();
   });
 
   test("a member of a team limited to admins: only their own block", async () => {
     page = await bootCompany(asMember(), json(onlyMe()));
-    expect(blocks()).toEqual(["#own-score"]);
+    expect(blocks()).toEqual(["#own-score", "#own-evidence"]);
     expect(text("#own-score .own-only")).toBe("Your team shows its figures to admins only. This is your own score.");
   });
 

@@ -29,7 +29,7 @@
 .title-row { display: flex; flex-direction: column; gap: 6px; min-width: 0; padding: 10px 2px 0; }
 .kicker { margin: 0; font-size: 13px; font-weight: 600; color: var(--muted); }
 .title-line-row { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 16px; min-width: 0; }
-.title-line-row h1 { flex: 1 1 280px; min-width: 0; font-size: 28px; }
+.title-line-row h1 { flex: 1 1 280px; min-width: 0; font-size: 28px; overflow-wrap: anywhere; }
 .title-slots { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
 .title-slots > :empty { display: none; }
 .title-meta { margin: 0; color: var(--muted); overflow-wrap: anywhere; }
@@ -72,14 +72,74 @@
 .trend-label { font-size: 12px; color: var(--muted); }
 
 /* Groups */
-.groups-table { width: 100%; border-collapse: collapse; }
-.groups-table th, .groups-table td { padding: 10px 12px; border-bottom: 1px solid var(--hairline); text-align: left; vertical-align: middle; }
-.groups-table th[scope="col"] { font-size: 13px; font-weight: 600; color: var(--muted); white-space: nowrap; }
-.groups-table th[scope="row"] { min-width: 120px; max-width: 200px; font-weight: 600; overflow-wrap: anywhere; }
-.groups-table .num { text-align: right; font-variant-numeric: tabular-nums; }
-.groups-table td { white-space: nowrap; }
+.groups-table, .data-table { width: 100%; border-collapse: collapse; }
+.groups-table th, .groups-table td, .data-table th, .data-table td { padding: 10px 12px; border-bottom: 1px solid var(--hairline); text-align: left; vertical-align: middle; }
+.groups-table th[scope="col"], .data-table th[scope="col"] { font-size: 13px; font-weight: 600; color: var(--muted); white-space: nowrap; }
+.groups-table th[scope="row"], .data-table th[scope="row"] { min-width: 120px; max-width: 200px; font-weight: 600; overflow-wrap: anywhere; }
+.groups-table .num, .data-table .num, .data-table th.num { text-align: right; font-variant-numeric: tabular-nums; }
+.groups-table td, .data-table td { white-space: nowrap; }
 .headcount-at { display: block; font-size: 12px; color: var(--muted); }
 .groups-merged { margin-top: 10px; }
+
+/* The tables of the people, the seats and the evidence share the groups' look; a sortable head keeps the shared button */
+.data-table th.sortable { padding: 0 4px; }
+.data-table th.sortable.l, .data-table th.l { text-align: left; }
+.data-table td.l { white-space: normal; min-width: 120px; overflow-wrap: anywhere; }
+.data-table tr.sum-row th, .data-table tr.sum-row td { font-weight: 600; border-bottom: 0; }
+.people-table th[scope="row"] { max-width: 240px; }
+.person-name { display: inline-flex; align-items: center; min-height: 44px; max-width: 100%; padding: 0; border: 0; background: none; color: var(--link); font: inherit; font-weight: 600; text-align: left; cursor: pointer; overflow-wrap: anywhere; -webkit-user-select: none; user-select: none; }
+.person-name:active { opacity: .6; }
+.person-name:focus-visible, .note-btn:focus-visible { outline: 2px solid var(--link); outline-offset: 2px; border-radius: 6px; }
+@media (hover: hover) and (pointer: fine) { .person-name:hover { text-decoration: underline; } }
+.new-mark { display: inline-flex; margin-left: 8px; padding: 2px 8px; font-size: 12px; vertical-align: middle; }
+.stage-score, .data-cell > span { display: block; }
+.plan-names, .data-cell { font-size: 13px; color: var(--muted); }
+/* A person on many plans: two lines, the full list in the cell's title */
+.plan-names { max-width: 260px; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; overflow: hidden; }
+.stage-score { color: var(--text); font-size: 14px; }
+.data-cell > span + span { margin-top: 2px; }
+/* The sessions note: a round "?" in a 44 px target, set after the sort button of the sessions head */
+.note-btn { display: inline-flex; align-items: center; justify-content: center; width: 44px; height: 44px; padding: 0; border: 0; background: none; color: var(--muted); font: inherit; cursor: pointer; -webkit-user-select: none; user-select: none; }
+.note-btn::before { content: "?"; display: flex; align-items: center; justify-content: center; width: 20px; height: 20px; border: 1px solid currentColor; border-radius: 50%; font-size: 12px; font-weight: 600; }
+.note-btn:active { opacity: .6; }
+@media (hover: hover) and (pointer: fine) { .note-btn:hover { color: var(--text); } }
+th:has(> .note-btn) { white-space: nowrap; }
+
+/* Needs attention */
+.attention-group { margin-top: 14px; min-width: 0; }
+.attention-group h3 { margin: 0; font-size: 14px; font-weight: 600; color: var(--muted); }
+.attention-list { margin: 6px 0 0; padding: 0; list-style: none; }
+.attention-list li { display: flex; flex-wrap: wrap; gap: 2px 14px; padding: 8px 0; border-bottom: 1px solid var(--hairline); overflow-wrap: anywhere; }
+.attention-list li:last-child { border-bottom: 0; }
+.attention-name { font-weight: 600; }
+.attention-detail { color: var(--muted); font-size: 13px; }
+.attention-list.counts { margin-top: 10px; }
+
+/* Seats */
+.seats-table .stage-bar.thin { min-width: 120px; }
+.seats .block-note.seats-unused { margin-top: 12px; }
+
+/* The evidence: a block of its own, or the content of a dialog. The strip is 28 cells in a row; at 320 px each is about 7 px wide, so the text alternative carries the count */
+.evidence { display: flex; flex-direction: column; gap: 14px; min-width: 0; }
+.own-evidence .evidence { margin-top: 12px; }
+.evidence h3 { margin: 6px 0 0; font-size: 14px; font-weight: 600; }
+.evidence p { margin: 0; overflow-wrap: anywhere; }
+.evidence-head { font-size: 20px; font-weight: 700; letter-spacing: -0.01em; }
+.evidence-sum { max-width: 360px; }
+.day-strip { display: grid; grid-template-columns: repeat(28, minmax(0, 1fr)); gap: 2px; width: 100%; max-width: 560px; }
+.day-cell { height: 22px; border-radius: 3px; background: var(--soft); }
+.day-cell.on { background: var(--stage-regular); }
+.completeness { display: flex; flex-direction: column; gap: 2px; padding: 12px 14px; border-radius: 12px; background: var(--soft); }
+.completeness .small { color: var(--muted); }
+.evidence-slot { min-width: 0; }
+
+/* "How this is counted" */
+.counting-section { display: flex; flex-direction: column; gap: 8px; min-width: 0; }
+.counting-section h3 { margin: 0; font-size: 15px; font-weight: 600; }
+.rule-list { margin: 0; padding-left: 18px; }
+.rule-list li { margin-top: 4px; overflow-wrap: anywhere; }
+/* A dialog that holds a table is wider than the narrow dialogs of the other pages */
+.dialog:has(.evidence), .dialog:has(.counting-section) { width: min(760px, calc(100% - 32px)); }
 
 .empty .empty-text { margin: 6px 0 14px; color: var(--muted); }
 

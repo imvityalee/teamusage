@@ -15,6 +15,7 @@ import { getCompany } from "./api.js";
 import { drawBody, slotsOf } from "./body.js";
 import { accessOf, answerView, type Access, type PageView } from "./page-view.js";
 import { strings, tc } from "./strings.js";
+import { paintTools } from "./title-tools.js";
 import { paintTitleRow } from "./title-row.js";
 
 /**
@@ -59,7 +60,10 @@ function paint(): void {
   if (view === "page" && access !== null && answer !== null) {
     document.title = tc(lang, "teamTitle", { team: access.name });
     paintTitleRow(document, lang, access.name, answer);
-    drawBody(document, lang, answer, slots, access.manages && team !== null ? team : null);
+    if (team !== null) {
+      drawBody(document, lang, answer, slots, { team, managerOf: access.manages ? team : null });
+      paintTools(document, lang, { teamName: access.name, view: answer, search: location.search });
+    }
   }
   showView(ui.views, view === "busy" ? "loading" : view);
   ui.status.hidden = waiting === null || view !== "busy";
