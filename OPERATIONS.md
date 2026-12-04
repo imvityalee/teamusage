@@ -300,10 +300,10 @@ opens for the GitHub ids of `TEAMUSAGE_OPERATOR_GITHUB_IDS`.
 
 ## The company view
 
-Not deployed yet. Everything in this section is on the branch `company-view` and in no release: the schema upgrade,
-the routes and the page reach the hosted service only with the next deploy, and the client that sends work counts
-(0.5.0) is not on npm. Do not give the team the new client before the owner has sent the notice to the team, the
-bank has approved and the lawyer has answered.
+Live since 2026-12-04: the hosted service was deployed from `main` at `c7c1115` that day (the schema upgrade, the
+routes and the page), and the client that sends work counts, 0.5.0, is on npm and named by the plugin files on `main`.
+A machine starts sending work counts with its first sync after its plugin is updated; until then its person's work
+figures on the page are empty. Telling a team what the new client sends is its owner's duty (the notice to the team).
 
 **Schema 9.** The server upgrades its database by itself at start, in one transaction, from `user_version` 8 to 9
 (the step `company-view`). It adds: `groups` (a team's departments or squads, at most 50 a team, held by a trigger),
