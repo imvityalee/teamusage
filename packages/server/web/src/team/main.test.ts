@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, test } from "vitest";
 import { json, nobody, user, type Page } from "../site/page.fixture.js";
 import { worstCase } from "../site/worst-case.fixture.js";
+import { groupsAndPricesReplies } from "./groups.fixture.js";
 import { memberReplies, bootAt, bootTeam, dialogButton, expectNowhereIn, LOGIN, openDialogOf, T, teamInfo, teamReply, typeInto, visible } from "./page.fixture.js";
 import { invitesReply, MY_OWNER, PENDING, rolesReply, TOKEN } from "./roles.fixture.js";
 
@@ -13,10 +14,10 @@ describe("who sees what", () => {
   test("an owner sees the header, the heading and every card of this task", async () => {
     page = await bootTeam(teamInfo("owner"));
     expect(page.shownViews()).toEqual(["page"]);
-    expect(urls()).toEqual(["/api/me", `/api/teams/${T}`, `/api/teams/${T}/roles`, `/api/teams/${T}/invites`, `/api/teams/${T}/members`]);
+    expect(urls()).toEqual(["/api/me", `/api/teams/${T}`, `/api/teams/${T}/roles`, `/api/teams/${T}/invites`, `/api/teams/${T}/seat-prices`, "/api/company?team=" + T + "&to=2026-11-27", `/api/teams/${T}/groups`, `/api/teams/${T}/members`]);
     expect(page.$("#team-title").textContent).toBe("Acme Engineering");
     expect(page.doc.title).toBe("Acme Engineering · teamusage");
-    for (const sel of ["#code-card", "#invite-card", "#access-card", "#access-change", "#roles-card", "#roles-invite", "#members-card", "#delete-card", "#rename"]) expect(visible(page, sel), sel).toBe(true);
+    for (const sel of ["#code-card", "#invite-card", "#access-card", "#access-change", "#roles-card", "#roles-invite", "#prices-card", "#groups-card", "#members-card", "#delete-card", "#rename"]) expect(visible(page, sel), sel).toBe(true);
   });
 
   test("an admin sees no Change… and no Delete team card", async () => {
@@ -187,7 +188,7 @@ describe("a 401 from any card", () => {
 
   test("the invite dialog shows its link and the roles list answers 401: the link is nowhere and no dialog is open", async () => {
     const roles = later();
-    page = await bootAt(`?team=${T}`, user([owner], LOGIN), teamReply(owner), roles.reply, invitesReply([]), ...memberReplies(), json({ invite: PENDING, token: TOKEN }, 201));
+    page = await bootAt(`?team=${T}`, user([owner], LOGIN), teamReply(owner), roles.reply, invitesReply([]), ...groupsAndPricesReplies("owner"), ...memberReplies(), json({ invite: PENDING, token: TOKEN }, 201));
     page.press("#roles-invite");
     const admin = openDialogOf(page)?.querySelector("input[value=admin]") as HTMLInputElement;
     admin.click();
@@ -206,7 +207,7 @@ describe("a 401 from any card", () => {
     ["Rename", "#rename", "Beta"],
   ])("a busy %s dialog and a 401 from another card: the dialog closes with the cards", async (_name, opener, typed) => {
     const members = later();
-    page = await bootAt(`?team=${T}`, user([owner], LOGIN), teamReply(owner), rolesReply([MY_OWNER]), invitesReply([]), members.reply, "pending");
+    page = await bootAt(`?team=${T}`, user([owner], LOGIN), teamReply(owner), rolesReply([MY_OWNER]), invitesReply([]), ...groupsAndPricesReplies("owner"), members.reply, "pending");
     page.press(opener);
     typeInto(page, openDialogOf(page)?.querySelector("input") as HTMLInputElement, typed);
     dialogButton(page, "confirm").click();

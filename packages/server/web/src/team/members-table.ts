@@ -16,6 +16,7 @@ export function tableHead(doc: Document, lang: Lang): TableHead {
     {},
     h(doc, "th", { scope: "col", class: "tick" }, h(doc, "label", { class: "tick-box" }, box)),
     sortHead(doc, "name", tt(lang, "colMember"), true),
+    h(doc, "th", { scope: "col", class: "group-col" }, tt(lang, "colGroup")),
     sortHead(doc, "machines", tt(lang, "colMachines"), true),
     sortHead(doc, "lastSync", tt(lang, "colSync"), true),
     sortHead(doc, "joined", tt(lang, "colJoined"), true),

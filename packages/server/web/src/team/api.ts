@@ -10,15 +10,17 @@ export type TeamInfo = UserTeam;
 export const isTeamInfo = (v: unknown): v is TeamInfo => isTeam(v) && isTeamId(v.id);
 
 /** "/api/teams/<team><rest>"; throws a RangeError, before any request, for an id that is not 16 lowercase hex characters. */
-function teamApi(team: string, rest = ""): string {
+export function teamApi(team: string, rest = ""): string {
   if (!isTeamId(team)) throw new RangeError("a team's public id is 16 lowercase hex characters");
   return `/api/teams/${team}${rest}`;
 }
 
 export const getTeam = (team: string): Promise<ApiResult<{ team: TeamInfo }>> => request("GET", teamApi(team));
 
-export const patchTeam = (team: string, changes: { name?: string; dashboardAccess?: TeamInfo["dashboardAccess"] }): Promise<ApiResult<{ team: TeamInfo }>> =>
-  request("PATCH", teamApi(team), changes);
+/** The fields of a team the page changes; the owner alone may change any but `name`. */
+export type TeamChanges = { name?: string; dashboardAccess?: TeamInfo["dashboardAccess"]; stageNames?: NonNullable<TeamInfo["stageNames"]>; scoreAccounts?: NonNullable<TeamInfo["scoreAccounts"]> };
+
+export const patchTeam = (team: string, changes: TeamChanges): Promise<ApiResult<{ team: TeamInfo }>> => request("PATCH", teamApi(team), changes);
 
 export const getCode = (team: string): Promise<ApiResult<{ code: string }>> => request("GET", teamApi(team, "/code"));
 

@@ -4,6 +4,7 @@ import { choiceList } from "../site/choice-list.js";
 import { uniqueId } from "../site/dialog.js";
 import { isTeamInfo, patchTeam, type TeamInfo } from "./api.js";
 import type { Card, TeamContext } from "./card.js";
+import { companySettings } from "./company-settings.js";
 import { openFlow, type Flow } from "./dialog-flow.js";
 import { failureText } from "./failure.js";
 import { tt, type TeamKey } from "./strings.js";
@@ -32,8 +33,11 @@ export function accessCard(ctx: TeamContext): Card {
   const badge = h(doc, "span", { id: "access-value", class: "badge" });
   const text = h(doc, "p", { id: "access-text", class: "card-note" });
   const change = h(doc, "button", { type: "button", id: "access-change", class: "btn quiet compact" }) as HTMLButtonElement;
+  /** The owner's two settings for the company page; no one else is given them. */
+  const settings = ctx.team().role === "owner" ? companySettings(ctx) : null;
   const element = h(doc, "section", { id: "access-card", class: "card", "aria-labelledby": "access-title" },
     h(doc, "div", { class: "card-head" }, h(doc, "div", { class: "card-text" }, h(doc, "div", { class: "title-line" }, title, badge), text), change),
+    ...(settings === null ? [] : [settings.element]),
   );
 
   function paint(): void {
@@ -44,6 +48,7 @@ export function accessCard(ctx: TeamContext): Card {
     text.textContent = tt(lang, choiceOf(dashboardAccess).card);
     change.textContent = tt(lang, "change");
     change.hidden = role !== "owner";
+    settings?.paint();
   }
 
   async function save(flow: Flow, chosen: Access): Promise<void> {

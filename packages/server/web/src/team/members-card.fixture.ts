@@ -3,6 +3,7 @@ import type { Lang } from "../lang.js";
 import { json, type Reply } from "../site/page.fixture.js";
 import type { ApiMember } from "./api.js";
 import { cardWorld, type World } from "./card.fixture.js";
+import { groupsStore } from "./groups-store.js";
 import { membersCard, type MembersCard, type Removal } from "./members-card.js";
 import { TODAY } from "./members.fixture.js";
 import { teamInfo } from "./page.fixture.js";
@@ -30,7 +31,7 @@ export async function mountMembers(members: ApiMember[] | Reply, more: Parameter
   const first = Array.isArray(members) ? membersReply(members) : members;
   const world = cardWorld(teamInfo("admin"), [first, ...more], o);
   const onRemove = vi.fn<(what: Removal, opener: HTMLElement) => void>();
-  const card = membersCard(world.ctx, { today: () => TODAY, timeZone: "UTC", onRemove });
+  const card = membersCard(world.ctx, { today: () => TODAY, timeZone: "UTC", onRemove, groups: groupsStore(world.ctx) });
   world.doc.body.append(card.element, card.summary);
   await world.flush();
   const $ = <E extends HTMLElement = HTMLElement>(sel: string) => world.doc.querySelector(sel) as E;

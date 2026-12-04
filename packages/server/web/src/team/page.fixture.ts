@@ -3,6 +3,7 @@ import { expect, vi } from "vitest";
 import { noon } from "../site/noon.fixture.js";
 import { bootPage, json, user, type Call, type Page, type Reply } from "../site/page.fixture.js";
 import type { TeamInfo } from "./api.js";
+import { groupsAndPricesReplies } from "./groups.fixture.js";
 import { membersReply } from "./members-card.fixture.js";
 import { TODAY, team as someMembers } from "./members.fixture.js";
 import { listReplies } from "./roles.fixture.js";
@@ -17,6 +18,8 @@ export const teamInfo = (role: TeamInfo["role"], over: Partial<TeamInfo> = {}): 
   name: "Acme Engineering",
   role,
   dashboardAccess: "members",
+  stageNames: "admins",
+  scoreAccounts: "all",
   ...over,
 });
 
@@ -35,15 +38,15 @@ const onFixtureDay = (): void => {
 /** The answers the members card gets when the page opens: a small team, one member not syncing. */
 export const memberReplies = () => [membersReply(someMembers(3, 1))];
 
-/** How many requests opening the page sends for someone of `role`: the session, the team, the roles, for the owner the invites, and the members. */
-export const loadRequests = (role: TeamInfo["role"]): number => 2 + listReplies(role).length + memberReplies().length;
+/** How many requests opening the page sends for someone of `role`: the session, the team, the roles, for the owner the invites, the seat prices and plans (the owner), the groups and the members. */
+export const loadRequests = (role: TeamInfo["role"]): number => 2 + listReplies(role).length + groupsAndPricesReplies(role).length + memberReplies().length;
 
 /**
  * Opens `/team?team=T` for a GitHub user who holds `team`'s role. The roles card's two lists and the members card's list are
  * answered as a small team's; `replies` answer the requests after them.
  */
 export const bootTeam = (team: TeamInfo, ...replies: Reply[]): Promise<Page> =>
-  bootAt(`?team=${T}`, user([team], LOGIN), teamReply(team), ...(team.role === "viewer" ? [] : [...listReplies(team.role), ...memberReplies()]), ...replies);
+  bootAt(`?team=${T}`, user([team], LOGIN), teamReply(team), ...(team.role === "viewer" ? [] : [...listReplies(team.role), ...groupsAndPricesReplies(team.role), ...memberReplies()]), ...replies);
 
 /** The dialog on screen, or null. */
 export const openDialogOf = (page: Page) => page.doc.querySelector<HTMLDialogElement>("dialog[open]");

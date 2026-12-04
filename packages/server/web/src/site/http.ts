@@ -53,7 +53,7 @@ async function okValue<T>(res: Response): Promise<ApiResult<T>> {
 }
 
 /** One same-origin request with a JSON body and a JSON answer. `path` is fixed text or built from checked ids. */
-export async function request<T>(method: "GET" | "POST" | "PATCH" | "DELETE", path: string, body?: unknown): Promise<ApiResult<T>> {
+export async function request<T>(method: "GET" | "POST" | "PUT" | "PATCH" | "DELETE", path: string, body?: unknown): Promise<ApiResult<T>> {
   let res: Response;
   try {
     res = await fetch(path, {

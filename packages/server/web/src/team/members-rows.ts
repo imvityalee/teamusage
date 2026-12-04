@@ -4,16 +4,18 @@ import { shortDay } from "../site/day.js";
 import { daysSince } from "../site/sync-age.js";
 import type { Machine } from "./api.js";
 import type { MemberRow } from "./members.js";
+import { groupSelect } from "./member-group.js";
+import type { GroupsStore } from "./groups-store.js";
 import { countText, syncText } from "./members-text.js";
 import { tt } from "./strings.js";
 
 /** The rows of the members table: one `<tr>` for a member and, for a member with several machines, one more that holds the machines. Every value is drawn as text. */
 
 /** The columns of the table, the tick box and the action button included: a machines row spans them all. */
-export const COLUMNS = 6;
+export const COLUMNS = 7;
 
 /** `today` is a local ISO date; `timeZone` is the reader's unless a test says one; `open` says whether the machines row starts open. */
-export type RowOptions = { lang: Lang; today: string; timeZone: string | undefined; open: boolean };
+export type RowOptions = { lang: Lang; today: string; timeZone: string | undefined; open: boolean; groups: GroupsStore };
 
 /** The id of the row that holds a member's machines, which the "and 2 more" button controls. */
 export const machinesRowId = (member: MemberRow): string => `machines-${member.id}`;
@@ -38,6 +40,10 @@ function machinesCell(doc: Document, o: RowOptions, member: MemberRow): HTMLElem
   const attrs = { type: "button", class: "more-btn", "data-action": "more", "data-id": String(member.id), "aria-expanded": String(o.open), "aria-controls": machinesRowId(member) };
   cell.append(" ", h(doc, "button", attrs, countText(o.lang, "moreMachines", others.length)));
   return cell;
+}
+
+function groupCell(doc: Document, o: RowOptions, member: MemberRow): HTMLElement {
+  return h(doc, "td", { class: "group-cell" }, groupSelect(doc, o.lang, o.groups, member));
 }
 
 function syncCell(doc: Document, o: RowOptions, member: MemberRow): HTMLElement {
@@ -77,6 +83,6 @@ export function memberRows(doc: Document, member: MemberRow, o: RowOptions): HTM
   const joined = h(doc, "td", { class: "joined" }, shortDay(member.joinedAt, o.lang, o.timeZone));
   const attrs = { "data-action": "remove", "data-id": String(member.id) };
   const action = h(doc, "td", { class: "action" }, removeButton(doc, attrs, tt(o.lang, "removeMember"), tt(o.lang, "removeMemberAria", { name: member.name })));
-  const row = h(doc, "tr", { "data-member-id": String(member.id) }, tickCell(doc, o, member), who, machinesCell(doc, o, member), syncCell(doc, o, member), joined, action);
+  const row = h(doc, "tr", { "data-member-id": String(member.id) }, tickCell(doc, o, member), who, groupCell(doc, o, member), machinesCell(doc, o, member), syncCell(doc, o, member), joined, action);
   return member.machines.length > 1 ? [row, machinesRow(doc, o, member)] : [row];
 }

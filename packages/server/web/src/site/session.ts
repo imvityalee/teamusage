@@ -31,11 +31,26 @@ const ROLES: readonly unknown[] = ["owner", "admin", "viewer"];
 const ACCESS: readonly unknown[] = ["members", "admins"];
 
 /** A team of a GitHub user, as `/api/me` and `/api/teams/:team` name it. */
-export type UserTeam = { id: string; name: string; role: "owner" | "admin" | "viewer"; dashboardAccess: "members" | "admins" };
+export type UserTeam = {
+  id: string;
+  name: string;
+  role: "owner" | "admin" | "viewer";
+  dashboardAccess: "members" | "admins";
+  /** Who sees stages by name besides the owner, admins and viewers; the hosted server always sends it, an older answer leaves it out. */
+  stageNames?: "admins" | "members";
+  /** Which accounts count for the usage score; sent like `stageNames`. */
+  scoreAccounts?: "all" | "company";
+};
 
 /** Enough of a team's shape to draw it; its id is still checked before an address is built from it. */
 export const isTeam = (t: unknown): t is UserTeam =>
-  isRecord(t) && typeof t.id === "string" && typeof t.name === "string" && ROLES.includes(t.role) && ACCESS.includes(t.dashboardAccess);
+  isRecord(t) &&
+  typeof t.id === "string" &&
+  typeof t.name === "string" &&
+  ROLES.includes(t.role) &&
+  ACCESS.includes(t.dashboardAccess) &&
+  (t.stageNames === undefined || ACCESS.includes(t.stageNames)) &&
+  (t.scoreAccounts === undefined || t.scoreAccounts === "all" || t.scoreAccounts === "company");
 
 /** Enough of the shape that a page can draw it without throwing; the values are still drawn as text. */
 function isMe(v: unknown): v is Me {

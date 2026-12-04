@@ -16,11 +16,14 @@ import type { Card, TeamContext } from "./card.js";
 import { codeCard, type CodeCard } from "./code-card.js";
 import { deleteCard } from "./delete-card.js";
 import { failureText, type Failure } from "./failure.js";
+import { groupsCard } from "./groups-card.js";
+import { groupsStore } from "./groups-store.js";
 import { inviteMessage } from "./invite-message.js";
 import { startView, type TeamPageView } from "./page-view.js";
 import { membersCard, type MembersCard } from "./members-card.js";
 import { removalFlow, type RemovalFlow } from "./removal-flow.js";
 import { rolesCard } from "./roles-card.js";
+import { seatPricesCard } from "./seat-prices-card.js";
 import { strings, tt } from "./strings.js";
 import { titleRow } from "./title-row.js";
 
@@ -81,8 +84,13 @@ function mountCards(githubId: number): void {
   const roles = rolesCard(ctx, githubId);
   const today = () => localIsoDate(new Date());
   removal = removalFlow(ctx, { today, members: () => members, code: () => code });
-  members = membersCard(ctx, { today, onRemove: removal.open, above: removal.status });
-  cards = [title, code, inviteMessage(ctx), accessCard(ctx), roles, members, deleteCard(ctx)];
+  // Each card that reads starts its reading when it is made, so the order here is the order of the requests.
+  const prices = ctx.team().role === "owner" ? [seatPricesCard(ctx, today)] : [];
+  const groups = groupsStore(ctx);
+  const groupsList = groupsCard(ctx, groups);
+  void groups.read();
+  members = membersCard(ctx, { today, onRemove: removal.open, above: removal.status, groups });
+  cards = [title, code, inviteMessage(ctx), accessCard(ctx), roles, ...prices, groupsList, members, deleteCard(ctx)];
   ui.cards.replaceChildren(...cards.map((card) => card.element));
   title.element.after(members.summary);
 }

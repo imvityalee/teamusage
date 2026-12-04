@@ -37,7 +37,7 @@
 
 /* Admins and viewers: a row for each person and each pending invite; its buttons move under the text when narrow */
 .cards .card h2 .n { font-weight: 400; color: var(--muted); font-variant-numeric: tabular-nums; }
-.roles-list { list-style: none; margin: 0; padding: 0; min-width: 0; }
+.roles-list, .groups-list { list-style: none; margin: 0; padding: 0; min-width: 0; }
 .role-row { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px 14px; min-width: 0;
   padding: 10px 4px; border-top: 1px solid var(--hairline); }
 .role-who { display: flex; align-items: center; gap: 10px; flex: 1 1 260px; min-width: 0; }
@@ -58,7 +58,7 @@
   border-radius: 12px; background: var(--sel-bg); color: var(--sel-text); }
 .members-bar .selected { padding: 10px 0; font-weight: 600; overflow-wrap: anywhere; }
 .members-bar .link-button { color: inherit; font-weight: 600; }
-.members-table { width: 100%; min-width: 820px; border-collapse: collapse; }
+.members-table { width: 100%; min-width: 980px; border-collapse: collapse; }
 .members-table th, .members-table td { padding: 8px 10px; text-align: left; vertical-align: middle; border-bottom: 1px solid var(--hairline); }
 .members-table thead th { color: var(--muted); font-size: 12px; font-weight: 500; }
 .members-table thead th.sortable { padding: 0 4px; }
@@ -67,7 +67,7 @@
 .members-table .who, .members-table .machines-cell { min-width: 0; overflow-wrap: anywhere; }
 .members-table .who { min-width: 14em; }
 .members-table .machines-cell { color: var(--muted); font-size: 13px; }
-/* Wide, a long machine label has room; narrow, the table keeps its 820 px inside its own scroll box. */
+/* Wide, a long machine label has room; narrow, the table keeps its 980 px inside its own scroll box. */
 @media (min-width: 1024px) { .members-table .machines-cell { min-width: 14rem; } }
 .members-table .joined { color: var(--muted); font-variant-numeric: tabular-nums; white-space: nowrap; }
 .members-table .sync-cell { white-space: nowrap; }
@@ -97,6 +97,34 @@
 .removal-alert { flex-direction: column; gap: 2px; }
 .alert-title { font-weight: 600; }
 .dialog .code-row .code { flex: 1 1 240px; min-width: 0; }
+
+/* Groups: the list shares the rows of the roles card; the form that adds or edits one; a member's group choice in the table */
+.group-form { display: flex; flex-direction: column; gap: 10px; min-width: 0; flex: 1 1 100%; }
+.group-fields { display: flex; flex-wrap: wrap; gap: 10px 14px; min-width: 0; }
+.group-fields .field { flex: 1 1 220px; }
+.group-fields .field:first-child { flex-grow: 2; }
+.field-hint { color: var(--muted); }
+.group-buttons { display: flex; flex-wrap: wrap; gap: 8px; }
+.group-buttons .btn { flex: 0 1 auto; }
+.members-table th.group-col, .members-table td.group-cell { min-width: 11rem; max-width: 16rem; }
+.group-select { width: 100%; min-height: 44px; padding: 0 10px; border: 1px solid var(--axis); border-radius: 10px; background: var(--card); color: var(--text); font: inherit; font-size: max(16px, 1em); text-overflow: ellipsis; }
+.group-select:disabled { opacity: .5; }
+
+/* The owner's settings in the access card, and the Seat prices card */
+.settings { display: flex; flex-direction: column; gap: 16px; padding-top: 12px; border-top: 1px solid var(--hairline); }
+.setting { display: flex; flex-direction: column; align-items: flex-start; gap: 8px; min-width: 0; }
+.setting-title { margin: 0; font-size: 14px; font-weight: 600; overflow-wrap: anywhere; }
+.setting .seg { display: flex; align-self: stretch; }
+.setting .seg button { flex: 1 1 auto; padding: 8px 10px; }
+.setting .card-note { margin: 0; }
+.setting .notice { align-self: stretch; }
+.price-list { display: flex; flex-direction: column; min-width: 0; }
+.price-row { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px 16px; min-width: 0; padding: 10px 4px; border-top: 1px solid var(--hairline); }
+.price-plan { flex: 1 1 200px; min-width: 0; font-weight: 600; overflow-wrap: anywhere; }
+.price-field { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; min-width: 0; }
+.price-field input { width: 9rem; min-height: 44px; padding: 0 12px; border: 1px solid var(--axis); border-radius: 10px; background: var(--card); color: var(--text); font-size: max(16px, 1em); text-align: right; font-variant-numeric: tabular-nums; }
+.price-unit { color: var(--muted); font-size: 13px; }
+.price-form { display: flex; flex-direction: column; gap: 12px; min-width: 0; }
 
 @media (max-width: 520px) {
   .team-head h1 { font-size: 24px; }

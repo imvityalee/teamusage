@@ -9,6 +9,8 @@ import type { Card, TeamContext } from "./card.js";
 import { FIRST_DIRECTION, keepExisting, MAX_TICKED, tick, tickState, toggleAll, visible, type MemberListView, type MemberRow, type Ticked } from "./members.js";
 import { memberRows } from "./members-rows.js";
 import { ticksBar } from "./members-bar.js";
+import { saveMemberGroup } from "./member-group.js";
+import type { GroupsStore } from "./groups-store.js";
 import { membersReader } from "./members-read.js";
 import { staleFilter, tableHead } from "./members-table.js";
 import { summaryText } from "./members-text.js";
@@ -41,6 +43,8 @@ export type MembersOptions = {
   onRemove(what: Removal, opener: HTMLElement): void;
   /** An element the page puts above the table: the line that says what a removal took. */
   above?: HTMLElement;
+  /** The team's groups: each row has a list to choose its member's group from. */
+  groups: GroupsStore;
 };
 
 export function membersCard(ctx: TeamContext, options: MembersOptions): MembersCard {
@@ -62,6 +66,8 @@ export function membersCard(ctx: TeamContext, options: MembersOptions): MembersC
   const input = search.querySelector("input") as HTMLInputElement;
   const bar = ticksBar(doc);
   const loading = h(doc, "p", { class: "card-note" });
+  /** What a refused change of a member's group says, in the card. */
+  const groupProblem = h(doc, "p", { id: "member-group-error", class: "notice warn", role: "alert", hidden: "" });
   const reader = membersReader(ctx, {
     today: options.today,
     accept(read) {
@@ -83,7 +89,7 @@ export function membersCard(ctx: TeamContext, options: MembersOptions): MembersC
   const scroll = h(doc, "div", { class: "scroll" }, table);
   const pagerSlot = h(doc, "div", { class: "pager-slot" });
   let pager: HTMLElement | null = null;
-  const element = h(doc, "section", { id: "members-card", class: "card", "aria-labelledby": "members-title" }, h(doc, "div", { class: "card-head" }, title, h(doc, "div", { class: "members-tools" }, filter.element, search)), loading, reader.error, reader.retry, ...(options.above ? [options.above] : []), bar.status, bar.element, empty, pagerSlot);
+  const element = h(doc, "section", { id: "members-card", class: "card", "aria-labelledby": "members-title" }, h(doc, "div", { class: "card-head" }, title, h(doc, "div", { class: "members-tools" }, filter.element, search)), loading, reader.error, reader.retry, groupProblem, ...(options.above ? [options.above] : []), bar.status, bar.element, empty, pagerSlot);
 
   const lang = (): Lang => ctx.lang();
 
@@ -139,7 +145,7 @@ export function membersCard(ctx: TeamContext, options: MembersOptions): MembersC
     shown = visible(rows, view, l);
     view.page = shown.page.page;
     const o = { lang: l, today: options.today(), timeZone: options.timeZone };
-    body.replaceChildren(...shown.page.rows.flatMap((r) => memberRows(doc, r, { ...o, open: open.has(r.id) })));
+    body.replaceChildren(...shown.page.rows.flatMap((r) => memberRows(doc, r, { ...o, open: open.has(r.id), groups: options.groups })));
     markSorted(table, view.sort, doc);
     scroll.hidden = shown.matching.length === 0;
     showCounts();
@@ -153,6 +159,7 @@ export function membersCard(ctx: TeamContext, options: MembersOptions): MembersC
     const l = lang();
     if (builtIn === l) return;
     if (builtIn !== null) {
+      showGroupProblem(null);
       head = tableHead(doc, l);
       table.querySelector("thead")?.replaceWith(head.thead);
       head.box.addEventListener("change", onTickAll);
@@ -207,6 +214,7 @@ export function membersCard(ctx: TeamContext, options: MembersOptions): MembersC
     const member = byId.get(id);
     if (member === undefined) return;
     if (event.type === "change" && target.dataset.tick !== undefined) return setTicked(tick(ticked, id));
+    if (event.type === "change" && target.dataset.groupSelect !== undefined) return void saveMemberGroup(ctx, options.groups, id, target as HTMLSelectElement, showGroupProblem);
     if (event.type !== "click") return;
     const button = target.closest<HTMLButtonElement>("button[data-action]");
     if (button === null) return;
@@ -218,6 +226,11 @@ export function membersCard(ctx: TeamContext, options: MembersOptions): MembersC
     }
   }
 
+  function showGroupProblem(text: string | null): void {
+    groupProblem.hidden = text === null;
+    groupProblem.textContent = text ?? "";
+  }
+
   function toggleMachines(member: MemberRow, button: HTMLElement): void {
     const panel = doc.getElementById(button.getAttribute("aria-controls") ?? "");
     const opening = !open.has(member.id);
@@ -227,6 +240,7 @@ export function membersCard(ctx: TeamContext, options: MembersOptions): MembersC
     if (panel !== null) panel.hidden = !opening;
   }
 
+  options.groups.onChange(draw);
   body.addEventListener("click", onTable);
   body.addEventListener("change", onTable);
   input.addEventListener("input", () => change({ query: input.value }));
