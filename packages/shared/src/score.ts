@@ -1,6 +1,7 @@
 /**
  * The usage score, version 1: how steadily and how deeply one person works with a coding agent over
- * 28 days. Pure: it takes the daily token totals and nothing else. Every number of the formula is a
+ * 28 days. Pure: it takes the daily token totals and nothing else. A day's total is its tokens without cache reads
+ * (input + output + cache writes). Every number of the formula is a
  * named constant below and lives nowhere else.
  */
 
@@ -11,8 +12,8 @@ export const BLOCK_DAYS = 7;
 export const BLOCKS = 4;
 export const WINDOW_DAYS = BLOCK_DAYS * BLOCKS;
 
-/** A day with at least this many tokens is an active day. */
-export const ACTIVE_DAY_TOKENS = 1_000_000;
+/** A day with at least this many tokens (without cache reads) is an active day. */
+export const ACTIVE_DAY_TOKENS = 100_000;
 
 /** Regularity: up to 50 points, in full from 16 active days. */
 export const REGULARITY_POINTS = 50;
@@ -21,8 +22,8 @@ export const FULL_REGULARITY_DAYS = 16;
 /** Consistency: 5 points for each block that holds an active day. */
 export const CONSISTENCY_POINTS_PER_BLOCK = 5;
 
-/** Depth: 15 points for each tenfold of the median active day above 1M tokens, held at 30 (it starts at 0). */
-export const DEPTH_POINTS_PER_TENFOLD = 15;
+/** Depth: 10 points for each tenfold of the median active day above 100k tokens, held at 30 (it starts at 0). */
+export const DEPTH_POINTS_PER_TENFOLD = 10;
 export const DEPTH_MAX_POINTS = 30;
 
 /** Stage thresholds. */
@@ -53,6 +54,7 @@ export interface Score {
   parts: ScoreParts;
 }
 
+/** `days`: tokens without cache reads per day, 28 values, oldest first. */
 export function scoreOf(days: number[]): Score {
   if (days.length !== WINDOW_DAYS) throw new Error(`scoreOf takes ${WINDOW_DAYS} days, got ${days.length}`);
   const active = days.filter((tokens) => tokens >= ACTIVE_DAY_TOKENS);

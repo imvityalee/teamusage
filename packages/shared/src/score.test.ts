@@ -2,9 +2,11 @@ import { describe, expect, test } from "vitest";
 import { SCORE_VERSION, scoreOf } from "./score.js";
 
 const M = 1_000_000;
+/** The smallest active day. */
+const T = 100_000;
 
 /** 28 days of zeros with `tokens` on each listed day index (0 = oldest). */
-function daysWith(indexes: number[], tokens = M): number[] {
+function daysWith(indexes: number[], tokens = T): number[] {
   const days = new Array<number>(28).fill(0);
   for (const i of indexes) days[i] = tokens;
   return days;
@@ -28,7 +30,7 @@ describe("no activity", () => {
     });
   });
 
-  test("one active day: Not started, 1 block, depth 0 at 1M", () => {
+  test("one active day: Not started, 1 block, depth 0 at 100k", () => {
     const r = scoreOf(daysWith([3]));
     expect(r.activeDays).toBe(1);
     expect(r.activeWeeks).toBe(1);
@@ -41,17 +43,17 @@ describe("no activity", () => {
 });
 
 describe("active day threshold", () => {
-  test("999,999 tokens is not active", () => {
-    const r = scoreOf(daysWith([0, 1, 2], M - 1));
+  test("99,999 tokens is not active", () => {
+    const r = scoreOf(daysWith([0, 1, 2], T - 1));
     expect(r.activeDays).toBe(0);
     expect(r.score).toBe(0);
   });
 
-  test("1,000,000 tokens is active", () => expect(scoreOf(daysWith([0], M)).activeDays).toBe(1));
+  test("100,000 tokens is active", () => expect(scoreOf(daysWith([0], T)).activeDays).toBe(1));
 
   test("an inactive day does not count towards a block or the median", () => {
     const days = daysWith([0, 1], 100 * M);
-    days[14] = M - 1;
+    days[14] = T - 1;
     const r = scoreOf(days);
     expect(r.activeWeeks).toBe(1);
     expect(r.parts.depth).toBe(30);
@@ -136,32 +138,32 @@ describe("regularity", () => {
 
 describe("depth", () => {
   test.each([
-    [M, 0], [10 * M, 15], [100 * M, 30], [1000 * M, 30],
+    [T, 0], [M, 10], [10 * M, 20], [100 * M, 30], [1000 * M, 30],
   ])("median %i gives depth %i", (tokens, depth) => {
     expect(scoreOf(daysWith([0], tokens)).parts.depth).toBeCloseTo(depth, 10);
   });
 
-  test("is between the anchors in between: about 3.16M gives 7.5", () => {
-    expect(scoreOf(daysWith([0], Math.sqrt(10) * M)).parts.depth).toBeCloseTo(7.5, 10);
+  test("is between the anchors in between: about 3.16M gives 15", () => {
+    expect(scoreOf(daysWith([0], Math.sqrt(10) * M)).parts.depth).toBeCloseTo(15, 10);
   });
 
   test("the median of an even count is the mean of the middle two", () => {
     const days = daysWith([0, 1, 2, 3]);
-    [days[0], days[1], days[2], days[3]] = [M, 4 * M, 20 * M, 500 * M];
+    [days[0], days[1], days[2], days[3]] = [T, 4 * M, 20 * M, 500 * M];
     // middle two: 4M and 20M, mean 12M
-    expect(scoreOf(days).parts.depth).toBeCloseTo(15 * Math.log10(12), 10);
+    expect(scoreOf(days).parts.depth).toBeCloseTo(10 * Math.log10(120), 10);
   });
 
   test("the median of an odd count is the middle value, not the mean", () => {
     const days = daysWith([0, 1, 2]);
-    [days[0], days[1], days[2]] = [M, 10 * M, 1000 * M];
-    expect(scoreOf(days).parts.depth).toBeCloseTo(15, 10);
+    [days[0], days[1], days[2]] = [T, 10 * M, 1000 * M];
+    expect(scoreOf(days).parts.depth).toBeCloseTo(20, 10);
   });
 
   test("order of days does not change the median", () => {
     const days = daysWith([5, 6, 7]);
-    [days[5], days[6], days[7]] = [1000 * M, M, 10 * M];
-    expect(scoreOf(days).parts.depth).toBeCloseTo(15, 10);
+    [days[5], days[6], days[7]] = [1000 * M, T, 10 * M];
+    expect(scoreOf(days).parts.depth).toBeCloseTo(20, 10);
   });
 });
 
@@ -177,6 +179,20 @@ describe("the sum", () => {
 
   test("rounds to the nearest whole number, not down: 35.625 gives 36", () => {
     expect(scoreOf(daysWith(spread(5))).score).toBe(36);
+  });
+
+  test("hand check: 25 active days over 4 blocks, median 8.7M: 50 + 20 + 19.4 = 89, Daily", () => {
+    const days = daysWith(spread(25));
+    const active = spread(25);
+    active.forEach((day, k) => { days[day] = k < 12 ? M : k === 12 ? 8_700_000 : 50 * M; });
+    const r = scoreOf(days);
+    expect(r.activeDays).toBe(25);
+    expect(r.activeWeeks).toBe(4);
+    expect(r.parts.regularity).toBe(50);
+    expect(r.parts.consistency).toBe(20);
+    expect(r.parts.depth).toBeCloseTo(19.4, 1);
+    expect(r.score).toBe(89);
+    expect(r.stage).toBe("daily");
   });
 
   test("a full score is 100", () => {
