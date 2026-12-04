@@ -1,36 +1,22 @@
-import { randomBytes } from "node:crypto";
-import { readFileSync } from "node:fs";
-import { addDays, isDisplayName, isEmail, localIsoDate, MAX_DISPLAY_NAME_CHARS, MAX_EMAIL_CHARS } from "@teamusage/shared";
+import { addDays, localIsoDate } from "@teamusage/shared";
 import { readClaudeLogin, readLogins, type Logins } from "./account.js";
 import { collectActivity } from "./activity/collect-activity.js";
-import { ApiError, health, register, type RegisterBody } from "./api.js";
+import { ApiError, type RegisterBody } from "./api.js";
 import { collect } from "./collect.js";
-import {
-  assertTokenBound,
-  ConfigError,
-  configFile,
-  configPath,
-  insecureHttpAllowedByEnv,
-  inviteCodeMatchesServer,
-  loadConfig,
-  normalEmail,
-  normalizeServerUrl,
-  readConfigFile,
-  saveConfig,
-  updateConfigFile,
-  writePrivateFile,
-  type Config,
-} from "./config.js";
+import { assertTokenBound, inviteCodeMatchesServer, loadConfig, normalEmail, updateConfigFile, type Config } from "./config.js";
 import { errorMessage, SyncError } from "./errors.js";
 import { automaticHistoryDue } from "./history-pass.js";
-import { clearInvitePause, registerWithSavedInvite } from "./invite-pause.js";
+import { registerWithSavedInvite } from "./invite-pause.js";
 import { clearCodexNotice, isSetupProblem, writeCodexNotice } from "./notice.js";
 import { logHistoryLabels, logLeftOut, printDryRun } from "./sync-report.js";
 import { planUpload, type PlanOptions, type UploadPlan } from "./upload-plan.js";
 import { uploadPasses, type Counts, type Pacing } from "./upload.js";
 import type { CollectActivity } from "./work-counts.js";
 import { acquireLock, sleepHoldingLock } from "./sync-lock.js";
-import { machineId, machineLabel, readOsId } from "./machine.js";
+import { appendSyncLog } from "./sync-log.js";
+import { writeLastAttempt } from "./sync-throttle.js";
+import { currentMachineId } from "./machine-seed.js";
+import { machineLabel } from "./machine.js";
 
 export interface Deps {
   collect: typeof collect;
@@ -61,52 +47,6 @@ export interface SyncResult {
   skipped?: boolean;
 }
 
-const LOG_LINES = 200;
-const LAST_ATTEMPT_FILE = "last-attempt";
-const SYNC_LOG_FILE = "sync.log";
-
-/** Milliseconds for `<n>m` (1-1440) or `<n>h` (1-24); anything else is undefined. */
-export function parseThrottle(s: string): number | undefined {
-  const m = /^([1-9]\d{0,3})([mh])$/.exec(s);
-  if (!m) return undefined;
-  const n = Number(m[1]);
-  if (m[2] === "m") return n <= 1440 ? n * 60_000 : undefined;
-  return n <= 24 ? n * 3_600_000 : undefined;
-}
-
-/** One ISO timestamp: when a real sync attempt last started (kept even when it failed). */
-export function lastAttemptPath(): string {
-  return configFile(LAST_ATTEMPT_FILE);
-}
-
-/** The stored attempt time, or undefined when there is none. */
-export function readLastAttempt(): string | undefined {
-  try {
-    return readFileSync(lastAttemptPath(), "utf8").trim();
-  } catch {
-    return undefined;
-  }
-}
-
-/** True when the last attempt is less than `throttleMs` before `now`. A missing or unreadable time never skips. */
-export function shouldSkip(throttleMs: number, now: Date, readAttempt: () => string | undefined): boolean {
-  const raw = readAttempt();
-  if (!raw) return false;
-  const at = Date.parse(raw);
-  if (Number.isNaN(at)) return false;
-  const age = now.getTime() - at;
-  return age >= 0 && age < throttleMs;
-}
-
-/** Records that a sync attempt starts now; best effort. */
-export function writeLastAttempt(): void {
-  try {
-    writePrivateFile(LAST_ATTEMPT_FILE, `${new Date().toISOString()}\n`);
-  } catch {
-    // the throttle is best effort; it must never make a sync fail
-  }
-}
-
 export const syncDefaults = (): Deps => ({
   collect,
   env: process.env,
@@ -122,36 +62,6 @@ export const syncDefaults = (): Deps => ({
 /** undefined = all history; otherwise two calendar days before the last successful sync. */
 export function syncSince(lastSuccessfulSync: string | undefined): string | undefined {
   return lastSuccessfulSync === undefined ? undefined : addDays(lastSuccessfulSync, -2);
-}
-
-/**
- * The machine id, derived from the email and a seed: the OS identifier, else the stored random seed, else a new
- * random seed (`generated` → the caller persists `seed`). Either way one seed gives one id per email.
- */
-function currentMachineId(
-  email: string,
-  storedSeed: string | undefined,
-): { id: string; fromOs: boolean; generated: boolean; seed?: string } {
-  const osId = readOsId();
-  if (osId) return { id: machineId(email, osId), fromOs: true, generated: false };
-  if (storedSeed) return { id: machineId(email, storedSeed), fromOs: false, generated: false, seed: storedSeed };
-  const seed = randomBytes(16).toString("hex");
-  return { id: machineId(email, seed), fromOs: false, generated: true, seed };
-}
-
-function appendSyncLog(message: string): void {
-  try {
-    let lines: string[] = [];
-    try {
-      lines = readFileSync(configFile(SYNC_LOG_FILE), "utf8").split("\n").filter((l) => l !== "");
-    } catch {
-      // no log yet
-    }
-    lines.push(`${new Date().toISOString()} ${message}`);
-    writePrivateFile(SYNC_LOG_FILE, `${lines.slice(-LOG_LINES).join("\n")}\n`);
-  } catch {
-    // logging must never make a quiet sync fail
-  }
 }
 
 const empty = (): SyncResult => ({ days: 0, agents: [], records: 0, stored: 0, kept: 0, outOfWindow: 0 });
@@ -313,92 +223,4 @@ async function collectAndUpload(deps: Deps, cfg: Config, opts: SyncOptions): Pro
     );
   }
   return result;
-}
-
-export interface SetupInput {
-  serverUrl: string;
-  inviteCode: string;
-  name: string;
-  email: string;
-  saveInvite?: boolean;
-  /** `--allow-insecure-http`: permits plain http to a non-loopback host and is saved in the config. */
-  allowInsecureHttp?: boolean;
-}
-
-/**
- * Validates, registers this machine and writes a fresh config, binding the new token to this server and email.
- * The invite code is kept only with `saveInvite`. This is the only path that replaces a token bound elsewhere.
- */
-export async function setup(
-  input: SetupInput,
-  env: NodeJS.ProcessEnv = process.env,
-): Promise<Pick<Config, "serverUrl" | "name" | "email">> {
-  const optIn = input.allowInsecureHttp === true;
-  const serverUrl = normalizeServerUrl(input.serverUrl, optIn || insecureHttpAllowedByEnv(env));
-  const name = input.name.trim();
-  if (!isDisplayName(name)) {
-    throw new ConfigError(`name must be 1 to ${MAX_DISPLAY_NAME_CHARS} characters, without control characters`);
-  }
-  const email = input.email.trim();
-  if (!isEmail(email)) throw new ConfigError(`email must contain @ and be at most ${MAX_EMAIL_CHARS} characters`);
-  const inviteCode = input.inviteCode.trim();
-  if (!inviteCode) throw new ConfigError("an invite code is required");
-
-  const m = currentMachineId(email, readConfigFile()?.fallbackMachineId);
-  const fallbackMachineId = m.fromOs ? undefined : m.seed;
-  const { token } = await register(serverUrl, { inviteCode, name, email, machineId: m.id, machineLabel: machineLabel() });
-  clearInvitePause();
-  saveConfig({
-    serverUrl,
-    name,
-    email,
-    token,
-    tokenServerUrl: serverUrl,
-    tokenEmail: normalEmail(email),
-    fallbackMachineId,
-    ...(input.saveInvite ? { inviteCode } : {}),
-    ...(optIn ? { allowInsecureHttp: true } : {}),
-  });
-  clearCodexNotice();
-  return { serverUrl, name, email };
-}
-
-export interface Status {
-  configPath: string;
-  configured: boolean;
-  serverUrl?: string;
-  /** True when no config file or environment value named the server, so it is the hosted service's. */
-  serverIsDefault?: boolean;
-  serverReachable?: boolean;
-  name?: string;
-  email?: string;
-  machineLabel: string;
-  hasToken: boolean;
-  inviteCode: "saved" | "environment" | "none";
-  lastSuccessfulSync?: string;
-  lastSyncAgents?: string[];
-}
-
-/** Says whether a token exists; never returns the token or the invite code. */
-export async function getStatus(env: NodeJS.ProcessEnv = process.env): Promise<Status> {
-  const file = readConfigFile();
-  const cfg = loadConfig(env);
-  const status: Status = {
-    configPath: configPath(),
-    configured: cfg !== null,
-    machineLabel: machineLabel(),
-    hasToken: Boolean(file?.token),
-    inviteCode: file?.inviteCode ? "saved" : cfg?.inviteCode ? "environment" : "none",
-    ...(file?.lastSuccessfulSync ? { lastSuccessfulSync: file.lastSuccessfulSync } : {}),
-    ...(file?.lastSyncAgents ? { lastSyncAgents: file.lastSyncAgents } : {}),
-  };
-  if (!cfg) return status;
-  return {
-    ...status,
-    serverUrl: cfg.serverUrl,
-    serverIsDefault: cfg.sources?.serverUrl === "default",
-    serverReachable: await health(cfg.serverUrl),
-    name: cfg.name,
-    email: cfg.email,
-  };
 }

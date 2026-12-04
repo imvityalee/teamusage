@@ -16,7 +16,9 @@ import { errorMessage, UsageError } from "./errors.js";
 import { startMcp } from "./mcp.js";
 import { err, out } from "./output.js";
 import { installSchedule, removeSchedule, type ScheduleDeps } from "./schedule.js";
-import { parseThrottle, readLastAttempt, setup, shouldSkip, sync, writeLastAttempt, type Deps } from "./sync.js";
+import { setup } from "./setup.js";
+import { parseThrottle, readLastAttempt, shouldSkip, writeLastAttempt } from "./sync-throttle.js";
+import { sync, type Deps } from "./sync.js";
 
 /** `Deps` and `DashboardDeps` plus test hooks for the scheduled job, Codex and the terminal; the real entry point passes none. */
 export type CliDeps = Partial<Deps & DashboardDeps> & {

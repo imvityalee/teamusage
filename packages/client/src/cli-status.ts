@@ -2,7 +2,8 @@ import { parseArgs } from "node:util";
 import { APP_NAME } from "@teamusage/shared";
 import { out } from "./output.js";
 import { scheduleStatus, type ScheduleDeps } from "./schedule.js";
-import { getStatus, type Deps, type Status } from "./sync.js";
+import { getStatus, type Status } from "./status.js";
+import type { Deps } from "./sync.js";
 
 // `teamusage status`: what this machine is set up with, without any secret.
 

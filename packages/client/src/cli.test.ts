@@ -5,7 +5,8 @@ import { afterEach, beforeEach, describe, expect, test, vi, type MockInstance } 
 import type { UsageRecord } from "@teamusage/shared";
 import { main } from "./cli.js";
 import { configPath, saveConfig } from "./config.js";
-import { lastAttemptPath, parseThrottle, type Deps } from "./sync.js";
+import { lastAttemptPath, parseThrottle } from "./sync-throttle.js";
+import type { Deps } from "./sync.js";
 import { countRows, startServer, type TestServer } from "./test-server.js";
 
 const spawned = vi.hoisted(() => ({ calls: [] as unknown[][] }));

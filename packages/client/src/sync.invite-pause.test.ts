@@ -4,7 +4,8 @@ import { afterEach, beforeEach, describe, expect, test, vi, type MockInstance } 
 import { configFile, configPath, saveConfig } from "./config.js";
 import { SYNC_ERRORS } from "./errors.js";
 import { clearCodexNotice, noticePath } from "./notice.js";
-import { setup, sync } from "./sync.js";
+import { setup } from "./setup.js";
+import { sync } from "./sync.js";
 import { deps as baseDeps, envFor, INVITE, makeConfigHome, removeConfigHome, TOKEN } from "./sync.fixture.js";
 import { startServer, type TestServer } from "./test-server.js";
 
