@@ -36,11 +36,6 @@ export function statsAccess(
     teamParam: string | undefined;
     /** Whether a session opened with the team's code is honoured: only on a server without `hosted`. */
     codeSessions: boolean;
-    /**
-     * Whether a member's session of a team limited to its admins reads as its member, without the team's numbers: the
-     * company view's own score does; the dashboard's statistics do not, and leave it out.
-     */
-    ownScoreSessions?: boolean;
   },
 ): StatsAccess {
   if (a.demoTeamId !== undefined) return { ok: true, teamId: a.demoTeamId, member: null, teamNumbers: true };
@@ -50,13 +45,11 @@ export function statsAccess(
     return { ok: true, teamId: a.who.teamId, member: a.who, teamNumbers: membersSeeTeam(db, a.who.teamId) };
   }
   const { session } = a;
-  // A member's session, or a code session where those are honoured, reads only its own team while its members see it;
-  // where `ownScoreSessions` says so, a member's session of a team limited to its admins reads its own member only.
+  // A member's session, or a code session where those are honoured, reads only its own team while its members see it.
   if (session?.kind === "member" || (session?.kind === "team" && a.codeSessions)) {
+    if (!membersSeeTeam(db, session.teamId)) return UNAUTHORIZED;
     const member = session.kind === "member" ? { memberId: session.memberId } : null;
-    const teamNumbers = membersSeeTeam(db, session.teamId);
-    if (!teamNumbers && (member === null || a.ownScoreSessions !== true)) return UNAUTHORIZED;
-    return { ok: true, teamId: session.teamId, member, teamNumbers };
+    return { ok: true, teamId: session.teamId, member, teamNumbers: true };
   }
   if (session?.kind === "user") return userAccess(db, session.githubId, a.teamParam);
   return UNAUTHORIZED;

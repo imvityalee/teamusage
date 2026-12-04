@@ -36,11 +36,8 @@ export function createStatsWork(o: { limits: AppOptions["limits"]; now: () => nu
   };
 }
 
-/**
- * Which team the request reads and as whom: by its bearer token, its session and its `team` parameter. `ownScoreSessions`
- * is `statsAccess`'s: only the company view sets it.
- */
-export function requestStatsAccess(ctx: RouteContext, c: Context, o: { ownScoreSessions?: boolean } = {}): StatsAccess {
+/** Which team the request reads and as whom: by its bearer token, its session and its `team` parameter. */
+export function requestStatsAccess(ctx: RouteContext, c: Context): StatsAccess {
   const { db, opts } = ctx;
   const token = bearerToken(c);
   const teams = c.req.queries("team") ?? [];
@@ -52,6 +49,5 @@ export function requestStatsAccess(ctx: RouteContext, c: Context, o: { ownScoreS
     // A repeated `team` is ambiguous, so it names no team rather than the first one given.
     teamParam: teams.length === 1 ? teams[0] : undefined,
     codeSessions: !opts.hosted,
-    ownScoreSessions: o.ownScoreSessions,
   });
 }
