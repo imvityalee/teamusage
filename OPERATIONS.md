@@ -298,6 +298,57 @@ teamusage-admin remove-team <team-id> --yes
 A hosted team's code is shown and replaced on its team page, not here. The owner's own page, `/operator`,
 opens for the GitHub ids of `TEAMUSAGE_OPERATOR_GITHUB_IDS`.
 
+## The company view
+
+Not deployed yet. Everything in this section is on the branch `company-view` and in no release: the schema upgrade,
+the routes and the page reach the hosted service only with the next deploy, and the client that sends work counts
+(0.5.0) is not on npm. Do not give the team the new client before the owner has sent the notice to the team, the
+bank has approved and the lawyer has answered.
+
+**Schema 9.** The server upgrades its database by itself at start, in one transaction, from `user_version` 8 to 9
+(the step `company-view`). It adds: `groups` (a team's departments or squads, at most 50 a team, held by a trigger),
+`members.group_id`, `seat_prices` (what the team pays a month for one plan), `teams.stage_names` (`admins` or
+`members`, default `admins`) and `teams.score_accounts` (`all` or `company`, default `all`), `machines.client_version`
+(the version of the client that sent the machine's last sync), and `activity`, the work counts: one row per machine,
+day, agent and account, with `sessions`, `edits`, `lines_added`, `lines_added_existing` and `lines_removed`, and the
+index `activity_by_day`. No existing row changes. Work counts are kept for the 730 days of the usage and are deleted
+with a removed machine, member or team.
+
+**The page.** `/company` is served in hosted mode only; a self-hosted server has no such page and no such route. It
+shows what the asker may see (the table below), so the page hides nothing by itself.
+
+**Routes**, all hosted only:
+
+| Method and path | Who may |
+|---|---|
+| `GET /api/company?team=&to=` (optional `names=off`) | owner, admin, viewer; a member when the owner opened the dashboard to members. What the answer holds depends on the asker |
+| `GET /api/company/evidence?team=&member=<id or me>&to=` | the same askers; anyone's own evidence, another person's only a name viewer (owner, admin, viewer, or a member when the owner switched the names setting on) |
+| `GET`, `POST /api/teams/:team/groups`; `PATCH`, `DELETE /api/teams/:team/groups/:id` | owner, admin |
+| `PATCH /api/teams/:team/members/:id` (`groupId`) | owner, admin |
+| `GET`, `PUT /api/teams/:team/seat-prices` | owner |
+| `PATCH /api/teams/:team` with `stageNames` or `scoreAccounts` | owner (the name alone: owner, admin) |
+| `POST /api/usage` with an optional `activity` list | a machine with its token, as before |
+
+Every answer of the two `GET /api/company` routes is `Cache-Control: no-store`, and a read of them writes no row. The
+writes refuse a cross-site request. A team with more than 120,000 member-days in the six months read (about 650
+members with usage every day) gets 409 "this team is too large for the company view".
+
+**After a deploy:**
+
+1. The upgrade ran: `fly logs -a teamusage` shows no migration error, and `/api/health` answers 200. The database's
+   `user_version` is 9 (the operator command or a copy of the volume can read it; never read the database for member
+   data to check).
+2. `/company` opens for the owner (signed in with GitHub, on the team's page link) and shows the stages, the trend
+   and the seats.
+3. A member without names sees no name: with the names setting off, ask for `/api/company` as a member and read the
+   answer for any name, e-mail or person row; `names=off` as the owner must show none either.
+4. A sync from client 0.5.0 under a company login stores work counts: the member's evidence shows sessions, edits and
+   lines for the days of the sync, and the member's row shows the client version.
+5. An old client still syncs: a sync from 0.4.1 answers 200, stores its tokens, and the page shows "not sent yet" for
+   that person. A sync whose `activity` list fails validation is refused as a whole, tokens included, so a 400 from a
+   0.5.0 client names the work counts.
+6. `fly status -a teamusage` still shows one machine, and `/api/status` answers 200 after fifteen minutes.
+
 ## The volume
 
 The volume is 1 GB, and `check-deploy` holds every `fly volumes create` of the app in this file to `-s 1`.

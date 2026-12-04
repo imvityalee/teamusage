@@ -53,6 +53,11 @@ For each day, agent and model, one record:
 - input, output, cache-create and cache-read token counts, and their total
 - estimated cost in US dollars, and a flag saying the model had no known price
 
+Under a Team or Enterprise Claude login (0.5.0 and later) the sync also sends, for each day and company
+account, five work counts read from Claude Code's local logs: sessions, applied file edits, lines added, of
+them lines in files that already existed, and lines removed. Nothing is sent for a personal login. The client
+also sends its version in the `User-Agent` header. See the repository README for the details.
+
 The server accepts at most 10^12 tokens per count and 4 × 10^12 in total per record, at most
 $10,000,000 per record, agent names of up to 64 and model names of up to 128 characters. The client removes
 control characters from names and shortens longer ones; counts above the limits stop the sync with an error.
@@ -65,7 +70,8 @@ When a machine registers, once:
   config takes its place.)
 - the hostname, as a label
 
-Nothing else. No prompts, no file paths, no project or repository names, no session contents.
+Nothing else. No prompts, no code, no file names or folders, no project, repository or branch names, no
+session IDs or contents, no account or organisation IDs, and no count of prompts.
 `teamusage sync --dry-run` prints the exact payload and sends nothing, so you can check for yourself.
 The cost is an estimate computed from public API prices, not what a subscription plan charges you.
 

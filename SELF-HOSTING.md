@@ -51,14 +51,14 @@ keep working against it. With 0.4.0 a member opens the dashboard from their codi
 dashboard") or with `teamusage dashboard`: the server makes a link that works once, and no code is typed.
 Signing in with the invite code on the dashboard page works as before. Members update the Claude Code plugin,
 Codex users upgrade the Codex plugin and trust its hooks again in `/hooks`, and anyone who installed the
-client globally runs `npm install -g teamusage@0.4.1`. If you run `teamusage-admin` while the server is up,
+client globally runs `npm install -g teamusage@0.5.0`. If you run `teamusage-admin` while the server is up,
 removals now wait for the server's own writes instead of failing them.
 
 **From 0.3.0 to 0.3.1.** The server does not change; a 0.3.0 server is fine. 0.3.1 names the Codex hooks
 ("teamusage: send usage" in `/hooks`) and shows a warning in Codex when the hooks cannot send your usage
 because of a setup problem. Members update the Claude Code plugin (see below), Codex users upgrade the Codex
 plugin and trust its hooks again in `/hooks` (see [Codex](README.md#codex)), and anyone who installed the client
-globally runs `npm install -g teamusage@0.4.1`.
+globally runs `npm install -g teamusage@0.5.0`.
 
 **From 0.2.0 or older.** Upgrade the server first. Rebuild the image, run `docker rm -f teamusage`, and
 start it again with the same `docker run` command and the same volume. Members, tokens and dashboard
@@ -68,8 +68,8 @@ nothing for you to run.
 Upgrade the server before the clients: an older server rejects uploads that carry Codex account labels.
 Clients on 0.1.0 and 0.2.0 keep working against the new server. Their usage shows as "Unknown" in the
 account views when they send no account label. After the server, members update the Claude Code plugin to
-this release, which runs `teamusage@0.4.1`, and Codex users install the Codex plugin (see
-[Codex](README.md#codex)). Anyone who installed the client globally runs `npm install -g teamusage@0.4.1`.
+this release, which runs `teamusage@0.5.0`, and Codex users install the Codex plugin (see
+[Codex](README.md#codex)). Anyone who installed the client globally runs `npm install -g teamusage@0.5.0`.
 
 "Unknown" now means unlabelled Claude usage only. Usage of other agents without an account label shows
 as "Other agents", and the `unknown` account filter matches Claude usage only.

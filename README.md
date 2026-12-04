@@ -45,7 +45,7 @@ teamusage: connect your machine (about 5 minutes)
 5. Check it: ask Claude "send my usage", then find yourself on https://usage.example.com
 
 Using Codex? In a terminal, once:
-     npx -y teamusage@0.4.1 setup
+     npx -y teamusage@0.5.0 setup
    (server URL, invite code, your name and email). If you registered teamusage with Codex
    before, first run: codex mcp remove teamusage (the plugin brings its own MCP server). Then:
      codex plugin marketplace add imvityalee/teamusage
@@ -53,7 +53,7 @@ Using Codex? In a terminal, once:
    Then in Codex type /hooks and trust the hooks named "teamusage: send usage". Trust them
    again after each plugin upgrade. Codex usage is sent when a session starts and at most
    every 4 hours after a reply. If Codex warns "teamusage could not send your usage", run
-   the setup command above again. On Windows, run "npx -y teamusage@0.4.1 sync" yourself.
+   the setup command above again. On Windows, run "npx -y teamusage@0.5.0 sync" yourself.
 ```
 
 ```text
@@ -72,7 +72,7 @@ teamusage: подключите свой компьютер (около 5 мин
 5. Проверка: попросите Claude «отправь статистику» и найдите себя на https://usage.example.com
 
 Используете Codex? В терминале, один раз:
-     npx -y teamusage@0.4.1 setup
+     npx -y teamusage@0.5.0 setup
    (адрес сервера, код приглашения, ваши имя и почта). Если вы раньше регистрировали
    teamusage в Codex, сначала выполните: codex mcp remove teamusage (плагин приносит
    собственный MCP-сервер). Затем:
@@ -82,10 +82,10 @@ teamusage: подключите свой компьютер (около 5 мин
    обновления плагина доверьте их снова. Статистика Codex отправляется при начале сессии
    и не чаще раза в 4 часа после ответа. Если Codex предупреждает «teamusage could not
    send your usage», снова выполните команду setup выше. В Windows запускайте
-   «npx -y teamusage@0.4.1 sync» сами.
+   «npx -y teamusage@0.5.0 sync» сами.
 ```
 
-If something does not arrive, the person runs `npx -y teamusage@0.4.1 status` in a terminal and reads
+If something does not arrive, the person runs `npx -y teamusage@0.5.0 status` in a terminal and reads
 `sync.log` in `~/.config/teamusage`. Details on each path follow below.
 
 ## Join as a team member
@@ -120,7 +120,7 @@ Other commands (`npx teamusage ...`; from source `node packages/client/dist/cli.
 ```sh
 teamusage sync              # collect and upload now
 teamusage sync --dry-run    # print exactly what would be sent; send nothing
-teamusage sync --label-history  # label all your past Claude and Codex days (see "Labelling past usage")
+teamusage sync --label-history  # label all your past Claude and Codex days; Claude's are labelled by the first sync (see "Labelling past usage")
 teamusage sync --quiet      # print nothing, always exit 0; failures go to sync.log in the config directory
 teamusage sync --detach     # run "sync --quiet" in the background and return at once
 teamusage sync --throttle 4h  # do nothing if a sync attempt started less than 4 hours ago (1m to 24h, or 1m to 1440m)
@@ -153,7 +153,8 @@ history stay on the server, and both count in the team totals, until an operator
 
 - `sync_usage`: collect and upload now, as `teamusage sync` does. A second call within a minute returns
   the previous result marked `cached` instead of running again. Its optional `labelHistory: true` is the
-  same as `--label-history`; use it only when you explicitly ask to label past usage.
+  same as `--label-history`; use it only when you explicitly ask to label past usage (Claude history is
+  labelled by the first sync by itself, so this is for Codex or a second machine's logins).
 - `get_my_usage` and `get_team_usage`: your usage per model, or the team's per member and per model,
   for the last `1m`, `3m` or `6m` (default `1m`), with the note that cost is an estimate.
 - `open_dashboard`: opens your team's dashboard in the browser with a link that works once; returns no link.
@@ -164,7 +165,7 @@ They use the same config as the other commands. The Claude Code plugin below reg
 
 This repository is also a Claude Code plugin marketplace. The plugin sends your usage automatically when
 Claude Code sessions start and end and during a session at most every 4 hours, and adds three skills (`usage-sync`, `usage-stats` and `usage-dashboard`) and the MCP tools above. It runs the client from
-npm at a pinned version (`npx -y teamusage@0.4.1`). Inside Claude Code:
+npm at a pinned version (`npx -y teamusage@0.5.0`). Inside Claude Code:
 
 ```
 /plugin marketplace add imvityalee/teamusage
@@ -236,11 +237,11 @@ node packages/client/dist/cli.js sync
 ```
 
 You can instead install it from npm with
-`npm install -g teamusage@0.4.1` and use `teamusage setup`, `teamusage sync` and
+`npm install -g teamusage@0.5.0` and use `teamusage setup`, `teamusage sync` and
 `teamusage schedule install` (see [Scheduled sync](#scheduled-sync)).
 
 **Automatic sending.** When a session starts (new or resumed) and when it ends, the plugin runs
-`npx -y teamusage@0.4.1 sync --quiet --detach`. The client returns at once, the sync continues in the
+`npx -y teamusage@0.5.0 sync --quiet --detach`. The client returns at once, the sync continues in the
 background, the client prints nothing, and failures go to `sync.log` in the config directory.
 
 A `Stop` hook, which Claude Code runs after each reply, runs the same command with `--throttle 4h`. The
@@ -345,12 +346,32 @@ For each day, agent and model, one record:
 - date (your local day), agent, model
 - input, output, cache-create and cache-read token counts, and their total
 - estimated cost in US dollars, and a flag saying the model had no known price
-- on Claude and Codex records dated your local today or yesterday (all days with `--label-history`), an
-  account label: a kind (`personal`, `team`, `enterprise` or `api`) and, for Claude `team` and `enterprise`
-  only, the organisation name (see [Account labels](#account-labels))
+- an account label on Claude records: a kind (`personal`, `team`, `enterprise` or `api`) and, for `team` and
+  `enterprise` only, the organisation name (see [Account labels](#account-labels)). Records dated your local
+  today or yesterday carry it; your Claude history is labelled by the first sync under a Team or Enterprise
+  login (see [Labelling past usage](#labelling-past-usage)). Codex records carry a label for today and
+  yesterday, and for all days only with `--label-history`
 - the account's plan, when it is recognised: `free`, `pro`, `max_5x`, `max_20x`, `team_standard`,
   `team_premium`, `plus`, `business`, `edu` or `enterprise`. Nothing is sent for a plan that is not one of
   these
+
+Under a Team or Enterprise Claude login (client 0.5.0 and later), the sync also sends **work counts**: for
+each day and each company account, five numbers read from Claude Code's local session logs:
+
+- `sessions`: the conversations you wrote in that day (sessions of sub-agents are not counted)
+- `edits`: the file edits Claude Code applied
+- `linesAdded`: the lines those edits added, as Claude Code's own analytics count them (new files included)
+- `linesAddedExisting`: the part of `linesAdded` that went into files that already existed
+- `linesRemoved`: the lines those edits removed
+
+Each of these rows carries the same account label as the token records (kind, organisation name, plan). Work
+counts are sent for company accounts only: a session under a personal login, under an organisation this
+machine has not been logged into, or one the logs do not tie to an organisation gives nothing. The reader
+skips any log line it does not understand; if it fails, the token sync goes on without work counts. Since
+Claude Code removes its logs after about 30 days, counts begin about a month before the update.
+
+With every request the client also sends its version in the `User-Agent` header (`teamusage/0.5.0`), which
+the team's page shows beside the member.
 
 The server refuses a record with more than 10^12 tokens in any count or 4 × 10^12 in total, a cost above
 $10,000,000, an agent name over 64 or a model name over 128 characters, or control characters in a name;
@@ -366,8 +387,15 @@ When a machine registers, once:
 - the hostname, as a label. It is shown to the team on the member's page, together with the time of
   that machine's last sync.
 
-Nothing else. Never your account email, account IDs, workspace IDs or tokens. No prompts, no file paths, no project or repository names, no session contents.
+Nothing else. Never your account email, account IDs, organisation IDs, workspace IDs or tokens. No prompts,
+no code, no file names or folders, no project, repository or branch names, no session IDs, no session
+contents, and no count of how many prompts you wrote. (The organisation IDs the client reads from the logs
+stay in a small file on your machine and are not sent.)
 `teamusage sync --dry-run` prints the exact payload and sends nothing, so you can check for yourself.
+
+From Claude Code's session logs the client reads, for work counts, the time of each message, the account and
+organisation a session ran under and the size of each applied edit; it does not read the shell commands Claude
+Code ran, and it keeps none of the text. `teamusage sync --dry-run` prints the work counts it would send too.
 
 From Claude Code's `~/.claude.json` the client reads only `oauthAccount.organizationType`,
 `organizationName`, `seatTier` and `userRateLimitTier`. From Codex's `auth.json` it reads only whether
@@ -414,20 +442,31 @@ The plan is appended to the name, for example "Team · Example Co · Premium" or
 The label is best effort and per day:
 
 - Claude records dated your machine's local today or yesterday carry a label, and so do Codex records of
-  those days. Older days, days sent by a 0.1.0 client, and other agents have none, and the dashboard shows
-  "Unknown" (Claude) or "Other agents" for them.
+  those days. Older Codex days, days sent by a 0.1.0 client, and other agents have none, and the dashboard
+  shows "Unknown" (Claude) or "Other agents" for them. Older Claude days are labelled by the history pass
+  below.
 - The server changes a day's label only when that day's tokens grow (or when the day has no label yet).
   A resend without a label never clears one.
 - If you switch accounts during a day, that day keeps the label of the last sync that added tokens.
 
 ### Labelling past usage
 
-`teamusage sync --label-history` sends all your history again and labels every Claude and Codex day with
-the account you are logged in to now. It applies to this machine only, so run it on each machine. It is
-your own statement that the current logins were used for all past usage, so run it once, and only if that
-is true. It never overwrites a label that is already stored, and it fills in plans that are missing.
-`--dry-run` previews it. It cannot be combined with `--detach` or `--throttle`. In Claude Code or Codex you
-can say "label my history" («отметь мою историю») and the skill runs it for you.
+**Claude history is labelled by itself.** At the first sync under a Team or Enterprise Claude login, and once
+at the first sync after an update to 0.5.0 on a machine that has not labelled its history, the client sends
+your Claude history again and labels every Claude day with that login. It does not label a day on which the
+session logs show another login: a session under a personal plan or under another organisation. That day stays
+"Unknown", so a second account is not counted as the company's. Days older than the logs have nothing to
+check against, and take the current login on trust. Under any other login nothing is labelled and the pass
+waits for a company login. It only fills in labels that are missing and never replaces one. `--dry-run`
+previews it; the sync that runs it must wait for the server, so a `--detach` sync leaves it to the next one.
+
+**Codex history is labelled only on request.** `teamusage sync --label-history` sends all your history again
+and labels every Claude and Codex day with the account you are logged in to now. It applies to this machine
+only, so run it on each machine. It is your own statement that the current logins were used for all past
+usage, so run it once, and only if that is true. It never overwrites a label that is already stored, and it
+fills in plans that are missing. `--dry-run` previews it. It cannot be combined with `--detach` or
+`--throttle`. In Claude Code or Codex you can say "label my history" («отметь мою историю») and the skill
+runs it for you.
 
 ## Security model and limits
 
@@ -499,10 +538,10 @@ teamusage status                  # shows "Scheduled sync: installed" or "not in
 
 This repository is also a Codex plugin marketplace. The plugin sends your Codex usage automatically and
 adds three skills (`usage-sync`, `usage-stats` and `usage-dashboard`) and the MCP tools. It runs the client from npm at a pinned version
-(`npx -y teamusage@0.4.1`), so Node.js 22 or newer is required. Set up once, in a terminal:
+(`npx -y teamusage@0.5.0`), so Node.js 22 or newer is required. Set up once, in a terminal:
 
 ```sh
-npx -y teamusage@0.4.1 setup                      # server URL, invite code, your name and email
+npx -y teamusage@0.5.0 setup                      # server URL, invite code, your name and email
 codex plugin marketplace add imvityalee/teamusage
 codex plugin add teamusage@teamusage
 ```
@@ -538,14 +577,14 @@ or rejected, the config file is broken, the server URL is not valid), Codex show
 after your first reply (on the very first session it may come after the second reply while npx downloads):
 
 ```text
-teamusage could not send your usage: <what went wrong> (in a terminal: npx -y teamusage@0.4.1 setup)
+teamusage could not send your usage: <what went wrong> (in a terminal: npx -y teamusage@0.5.0 setup)
 ```
 
 It comes once per session until the problem is fixed, by running that setup command in a terminal. The first sync that succeeds clears it. The warning holds only the client's own error message,
 never a token or the invite code. Network and server errors, collection errors and skipped syncs show no
 warning.
 
-**Troubleshooting.** To see what is wrong, run `npx -y teamusage@0.4.1 status` or `teamusage sync` in a
+**Troubleshooting.** To see what is wrong, run `npx -y teamusage@0.5.0 status` or `teamusage sync` in a
 terminal, and read `sync.log` in the config directory.
 
 **Without the plugin.** `teamusage setup --codex` registers only the MCP tools with Codex, by running
