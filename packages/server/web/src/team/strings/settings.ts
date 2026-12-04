@@ -11,7 +11,7 @@ export const en = {
   accessAdmins: "Admins only",
   accessMembersText: "Every member can open the dashboard from their coding agent. Only the owner can change this.",
   accessAdminsText:
-    "Only the owner, the admins and the viewers can open the dashboard. Members still see their own numbers in their agent. Only the owner can change this.",
+    "Only the owner, the admins and the viewers can open the dashboard. Members still see their own numbers in their agent, but cannot open the company page or see their own usage score. Only the owner can change this.",
   change: "Change…",
   accessDialogTitle: "Who can open the dashboard?",
   optMembersNote: "Members open the dashboard from their coding agent.",
@@ -41,7 +41,7 @@ export const ru: Record<keyof typeof en, string> = {
   accessAdmins: "Только администраторы",
   accessMembersText: "Каждый участник может открыть дашборд из своего агента. Изменить это может только владелец.",
   accessAdminsText:
-    "Дашборд открывают только владелец, администраторы и наблюдатели. Участники по-прежнему видят свою статистику в агенте. Изменить это может только владелец.",
+    "Дашборд открывают только владелец, администраторы и наблюдатели. Участники по-прежнему видят свою статистику в агенте, но не могут открыть обзор по компании и увидеть свой балл использования. Изменить это может только владелец.",
   change: "Изменить…",
   accessDialogTitle: "Кто может открыть дашборд?",
   optMembersNote: "Участники открывают дашборд из своего агента.",

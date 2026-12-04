@@ -25,9 +25,9 @@ test("a member who joined in the window is told the score is still building", ()
   expect(ownScore(doc, "en", { ...ME, isNew: true }, false).querySelector(".own-new")?.textContent).toBe("You joined recently, so the score is still building.");
 });
 
-test("an answer that holds only this block says so in one sentence that fits both causes: admins only, or fewer than three connected", () => {
-  expect(ownScore(doc, "en", ME, true).querySelector(".own-only")?.textContent).toBe("No figures of the team are shown to you. They appear once at least three people are connected, if your team shows them to members.");
-  expect(ownScore(doc, "ru", ME, true).querySelector(".own-only")?.textContent).toBe("Цифры команды вам не показываются. Они появятся, когда подключатся хотя бы три человека, если команда показывает их участникам.");
+test("an answer that holds only this block says that the team's figures appear once three people are connected", () => {
+  expect(ownScore(doc, "en", ME, true).querySelector(".own-only")?.textContent).toBe("The team's figures appear here once at least three people are connected.");
+  expect(ownScore(doc, "ru", ME, true).querySelector(".own-only")?.textContent).toBe("Цифры команды появятся здесь, когда подключатся хотя бы три человека.");
   expect(ownScore(doc, "en", ME, false).querySelector(".own-only")).toBeNull();
 });
 

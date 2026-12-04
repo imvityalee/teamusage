@@ -28,10 +28,10 @@ describe("what each asker sees", () => {
     expect(page.$("#groups .groups-merged")).not.toBeNull();
   });
 
-  test("a member of a team limited to admins: only their own block", async () => {
+  test("a member of a team that shows its numbers with fewer than three connected: only their own block", async () => {
     page = await bootCompany(asMember(), json(onlyMe()));
     expect(blocks()).toEqual(["#own-score", "#own-evidence"]);
-    expect(text("#own-score .own-only")).toBe("No figures of the team are shown to you. They appear once at least three people are connected, if your team shows them to members.");
+    expect(text("#own-score .own-only")).toBe("The team's figures appear here once at least three people are connected.");
   });
 
   test("a team without members and groups: an empty state that says what to do, not a blank page", async () => {

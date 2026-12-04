@@ -6,10 +6,7 @@ import { tc } from "./strings.js";
 
 /** A member's own "stage · score" block above the tiles. The evidence under it is `#own-evidence`, outside this block. */
 
-/**
- * `onlyOwn`: the answer holds no figure of the team. Two cases give that and the page cannot tell them apart: the team limits
- * its dashboard to admins, or it shows its figures but fewer than three people are connected. The one sentence fits both.
- */
+/** `onlyOwn`: the answer holds no figure of the team, which happens in a team that shows its numbers while fewer than three people are connected. */
 export function ownScore(doc: Document, lang: Lang, me: NonNullable<CompanyView["me"]>, onlyOwn: boolean): HTMLElement {
   const lines = [h(doc, "p", { class: "own-note" }, tc(lang, "ownNote"))];
   if (me.isNew) lines.push(h(doc, "p", { class: "own-new" }, tc(lang, "ownNew")));

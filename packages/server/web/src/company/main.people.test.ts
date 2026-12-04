@@ -46,7 +46,7 @@ describe("what each asker sees", () => {
     expect(blocks()).not.toContain("#trend");
     await page.close();
     page = await bootCompany(asMember(), json(onlyMe()));
-    expect(page.$("#own-score .own-only").textContent).toBe("No figures of the team are shown to you. They appear once at least three people are connected, if your team shows them to members.");
+    expect(page.$("#own-score .own-only").textContent).toBe("The team's figures appear here once at least three people are connected.");
   });
 
   test("a member who arrives with names=off has no switch: it would show the same page", async () => {
