@@ -1,14 +1,15 @@
-import { localIsoDate } from "@teamusage/shared";
+import { appliedEdit, type EditLines } from "./applied-edit.js";
 
 /**
- * What one line of a Claude Code session log means to the reader. Only the fields named here are looked at: never a
- * prompt, a tool call, a shell command, a path or a branch. The shapes are in the task's log-shape notes.
+ * What one line of a Claude Code session log means to the reader. Only the fields named here and in the applied edit
+ * are looked at: never a prompt, a tool call, a shell command, a path or a branch. The shapes are in the task's
+ * log-shape notes. `time` is the entry's own, in epoch milliseconds.
  */
 export type LogEntry =
-  | { kind: "owner"; organisationId: string }
+  | { kind: "owner"; organisationId: string | null }
   | { kind: "continued"; sessionId: string }
-  | { kind: "message"; uuid: string; day: string }
-  | { kind: "edit"; uuid: string; day: string; linesAdded: number; linesRemoved: number }
+  | { kind: "message"; uuid: string; time: number }
+  | ({ kind: "edit"; uuid: string; time: number } & EditLines)
   | { kind: "other" }
   | { kind: "unknown-shape" };
 
@@ -19,10 +20,10 @@ const isText = (v: unknown): v is string => typeof v === "string" && v !== "";
 const OTHER: LogEntry = { kind: "other" };
 const UNKNOWN_SHAPE: LogEntry = { kind: "unknown-shape" };
 
-/** The entry's id and its local day; undefined when either is missing. */
-function moment(entry: Obj): { uuid: string; day: string } | undefined {
+/** The entry's id and its time; undefined when either is missing. */
+function moment(entry: Obj): { uuid: string; time: number } | undefined {
   const time = typeof entry.timestamp === "string" ? Date.parse(entry.timestamp) : NaN;
-  return isText(entry.uuid) && !Number.isNaN(time) ? { uuid: entry.uuid, day: localIsoDate(new Date(time)) } : undefined;
+  return isText(entry.uuid) && !Number.isNaN(time) ? { uuid: entry.uuid, time } : undefined;
 }
 
 /** A message the person sent themselves: not injected, not a summary, not a sub-agent's, and of human origin. */
@@ -32,44 +33,19 @@ function isPersonsMessage(entry: Obj): boolean {
   return origin === "human";
 }
 
-type Lines = { linesAdded: number; linesRemoved: number };
-
-/** The lines of a patch's hunks by their first character; undefined when the patch is not hunks of lines. */
-function patchLines(patch: unknown[]): Lines | undefined {
-  const lines: Lines = { linesAdded: 0, linesRemoved: 0 };
-  for (const hunk of patch) {
-    if (!isObj(hunk) || !Array.isArray(hunk.lines)) return undefined;
-    for (const line of hunk.lines) {
-      if (typeof line !== "string") return undefined;
-      if (line.startsWith("+")) lines.linesAdded++;
-      else if (line.startsWith("-")) lines.linesRemoved++;
-    }
-  }
-  return lines;
-}
-
-/**
- * The lines of an applied edit, "none" when nothing was applied. A new file has an empty patch and its lines are the
- * file's, counted as Claude Code counts them (the content split on line ends).
- */
-function appliedLines(result: Obj): Lines | "none" | undefined {
-  const patch = result.structuredPatch;
-  if (!Array.isArray(patch)) return "none";
-  if (result.type === "create") {
-    return typeof result.content === "string" ? { linesAdded: result.content.split(/\r?\n/).length, linesRemoved: 0 } : undefined;
-  }
-  return patch.length === 0 ? "none" : patchLines(patch);
+/** An owner entry names the login's organisation; a login that has none (not seen in real logs) is written without. */
+function ownerEntry(entry: Obj): LogEntry {
+  const organisation = entry.organizationUuid ?? null;
+  return organisation === null || isText(organisation) ? { kind: "owner", organisationId: organisation } : UNKNOWN_SHAPE;
 }
 
 function userEntry(entry: Obj): LogEntry {
-  const result = entry.toolUseResult;
-  if (result === undefined) {
+  if (entry.toolUseResult === undefined) {
     if (!isPersonsMessage(entry)) return OTHER;
     const at = moment(entry);
     return at ? { kind: "message", ...at } : UNKNOWN_SHAPE;
   }
-  // A refused or failed edit has an error text for a result and so no patch.
-  const lines = isObj(result) ? appliedLines(result) : "none";
+  const lines = appliedEdit(entry.toolUseResult);
   if (lines === "none") return OTHER;
   const at = moment(entry);
   return lines && at ? { kind: "edit", ...at, ...lines } : UNKNOWN_SHAPE;
@@ -84,7 +60,7 @@ export function classifyEntry(line: unknown, sessionId: string): LogEntry {
   if (line.sessionId !== sessionId) return OTHER;
   switch (line.type) {
     case "session-owner":
-      return isText(line.organizationUuid) ? { kind: "owner", organisationId: line.organizationUuid } : UNKNOWN_SHAPE;
+      return ownerEntry(line);
     case "continued-in":
       return isText(line.continuedInSessionId) ? { kind: "continued", sessionId: line.continuedInSessionId } : UNKNOWN_SHAPE;
     case "user":

@@ -4,7 +4,7 @@ import { isName, MAX_ACTIVITY_BATCH, MAX_AGENT_CHARS, MAX_DAY_EDITS, MAX_DAY_LIN
 import { DATE_OUT_OF_RANGE } from "./records.js";
 
 /**
- * One day of work with a coding agent under one company account, as four counts. It holds nothing that says what the
+ * One day of work with a coding agent under one company account, as five counts. It holds nothing that says what the
  * work was: no text, file, folder, repository, branch or id.
  */
 export interface ActivityRecord {
@@ -13,11 +13,12 @@ export interface ActivityRecord {
   account: AccountLabel; // a team or enterprise account
   sessions: number; // conversations the person wrote in that day
   edits: number; // applied file edits
-  linesAdded: number;
+  linesAdded: number; // by every applied edit, new files included, as Claude Code's own totals count them
+  linesAddedExisting: number; // the part of linesAdded that went into files that were there already
   linesRemoved: number;
 }
 
-const FIELDS: readonly string[] = ["date", "agent", "account", "sessions", "edits", "linesAdded", "linesRemoved"];
+const FIELDS: readonly string[] = ["date", "agent", "account", "sessions", "edits", "linesAdded", "linesAddedExisting", "linesRemoved"];
 const ACCOUNT_FIELDS: readonly string[] = ["kind", "org", "plan"];
 const COMPANY_KINDS: readonly AccountLabel["kind"][] = ["team", "enterprise"];
 
@@ -38,11 +39,11 @@ function validateCompanyAccount(raw: unknown, agent: string): AccountLabel | str
   return isCompanyAccount(account) ? account : "work counts are for team and enterprise accounts only";
 }
 
-/** The record with exactly its seven fields, or the reason it is refused. `now` decides which dates are accepted. */
+/** The record with exactly its eight fields, or the reason it is refused. `now` decides which dates are accepted. */
 export function validateActivityRecord(raw: unknown, now: Date): ActivityRecord | string {
   if (!isObject(raw)) return "not an object";
   if (!onlyHas(raw, FIELDS)) return "unknown field";
-  const { date, agent, sessions, edits, linesAdded, linesRemoved } = raw;
+  const { date, agent, sessions, edits, linesAdded, linesAddedExisting, linesRemoved } = raw;
   if (!isIsoDate(date)) return "invalid date";
   if (!isUsageDate(date, now)) return DATE_OUT_OF_RANGE;
   if (!isName(agent, MAX_AGENT_CHARS)) return "invalid agent";
@@ -52,11 +53,13 @@ export function validateActivityRecord(raw: unknown, now: Date): ActivityRecord 
     !isCount(sessions, MAX_DAY_SESSIONS) ||
     !isCount(edits, MAX_DAY_EDITS) ||
     !isCount(linesAdded, MAX_DAY_LINES) ||
+    !isCount(linesAddedExisting, MAX_DAY_LINES) ||
     !isCount(linesRemoved, MAX_DAY_LINES)
   ) {
     return "counts must be non-negative integers within the upload limits";
   }
-  return { date, agent, account, sessions, edits, linesAdded, linesRemoved };
+  if (linesAddedExisting > linesAdded) return "linesAddedExisting cannot be above linesAdded";
+  return { date, agent, account, sessions, edits, linesAdded, linesAddedExisting, linesRemoved };
 }
 
 type ActivityResult = { ok: true; records: ActivityRecord[] } | { ok: false; error: string };

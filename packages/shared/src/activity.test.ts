@@ -10,6 +10,7 @@ const good: ActivityRecord = {
   sessions: 3,
   edits: 41,
   linesAdded: 520,
+  linesAddedExisting: 130,
   linesRemoved: 87,
 };
 const check = (record: unknown) => validateActivity([record], NOW);
@@ -21,14 +22,14 @@ test("an enterprise account, and one without a plan or an organisation name, are
   ok({ ...good, account: { kind: "enterprise", org: "Globex", plan: "enterprise" } });
   ok({ ...good, account: { kind: "team" } });
 });
-test("a day with no session and no edit is accepted", () => ok({ ...good, sessions: 0, edits: 0, linesAdded: 0, linesRemoved: 0 }));
+test("a day with no session and no edit is accepted", () => ok({ ...good, sessions: 0, edits: 0, linesAdded: 0, linesAddedExisting: 0, linesRemoved: 0 }));
 
-describe("only the seven fields", () => {
+describe("only the eight fields", () => {
   test.each(["sessionId", "organizationUuid", "cwd", "prompts"])("a record with the field %s is refused", (field) =>
     refused({ ...good, [field]: "x" }, "unknown field"));
   test.each(["id", "email", "accountUuid"])("an account with the field %s is refused", (field) =>
     refused({ ...good, account: { ...good.account, [field]: "x" } }, "unknown account field"));
-  test.each(["date", "agent", "account", "sessions", "edits", "linesAdded", "linesRemoved"])("a record without %s is refused", (field) => {
+  test.each(["date", "agent", "account", "sessions", "edits", "linesAdded", "linesAddedExisting", "linesRemoved"])("a record without %s is refused", (field) => {
     const { [field as keyof ActivityRecord]: _dropped, ...rest } = good;
     expect(check(rest).ok).toBe(false);
   });
@@ -59,6 +60,18 @@ describe("the limits", () => {
     for (const bad of [limit + 1, -1, 1.5, NaN, Infinity, "7", null]) {
       refused({ ...good, [field]: bad }, "counts must be non-negative integers within the upload limits");
     }
+  });
+  test("linesAddedExisting: a whole number from 0 to the lines limit", () => {
+    ok({ ...good, linesAdded: MAX_DAY_LINES, linesAddedExisting: MAX_DAY_LINES });
+    ok({ ...good, linesAddedExisting: 0 });
+    for (const bad of [MAX_DAY_LINES + 1, -1, 1.5, NaN, Infinity, "7", null]) {
+      refused({ ...good, linesAdded: MAX_DAY_LINES, linesAddedExisting: bad }, "counts must be non-negative integers within the upload limits");
+    }
+  });
+  test("linesAddedExisting is a part of linesAdded: as many at most", () => {
+    ok({ ...good, linesAdded: 520, linesAddedExisting: 520 });
+    refused({ ...good, linesAdded: 520, linesAddedExisting: 521 }, "linesAddedExisting cannot be above linesAdded");
+    refused({ ...good, linesAdded: 0, linesAddedExisting: 1 }, "linesAddedExisting cannot be above linesAdded");
   });
 });
 

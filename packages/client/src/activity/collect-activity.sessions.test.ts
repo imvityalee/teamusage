@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, expect, test } from "vitest";
 import {
-  ACME, at, compacted, continuedIn, copiedInto, day, edited, LOGINS, makeProjectsDir, NOW, owner, removeProjectsDir, said, SECRETS, writeLog,
+  ACME, at, compacted, continuedIn, copiedInto, createdAt, createdOn, day, edited, LOGINS, makeProjectsDir, NOW, owner, removeProjectsDir, said,
+  SECRETS, writeLog,
 } from "./activity.fixture.js";
 import { collectActivity } from "./collect-activity.js";
 
@@ -12,9 +13,9 @@ beforeEach(() => {
 });
 afterEach(() => removeProjectsDir(dir));
 
-const records = async () => (await collectActivity({ projectsDir: dir, logins: LOGINS, now: NOW })).records;
+const records = async () => (await collectActivity({ projectsDir: dir, logins: LOGINS, now: NOW, createdAt })).records;
 const acmeDay = (d: number, sessions: number, edits = 0) =>
-  ({ date: day(d), agent: "claude", account: ACME, sessions, edits, linesAdded: edits, linesRemoved: 0 });
+  ({ date: day(d), agent: "claude", account: ACME, sessions, edits, linesAdded: edits, linesAddedExisting: edits, linesRemoved: 0 });
 const acme = (s: string) => owner(s, SECRETS.acme);
 
 test("a session counts once on each day the person wrote in it, however many messages", async () => {
@@ -60,14 +61,21 @@ test("a session continued in a new log is the same session, and what the new log
   const before = [said("s1", "m1", at(10, 9)), edited("s1", "e1", at(10, 9, 5), ["+a"])];
   writeLog(dir, "s1", [acme("s1"), ...before, continuedIn("s1", "s0-next", at(10, 15))]);
   // The continuation's name sorts before its source's: the order of reading must not come from the names.
-  writeLog(dir, "s0-next", [acme("s0-next"), ...copiedInto("s0-next", before), said("s0-next", "m2", at(10, 16)), edited("s0-next", "e2", at(11, 9), ["+a"]), said("s0-next", "m3", at(11, 9))]);
+  const next = [acme("s0-next"), ...copiedInto("s0-next", before), said("s0-next", "m2", at(10, 16)), edited("s0-next", "e2", at(11, 9), ["+a"]), said("s0-next", "m3", at(11, 9))];
+  createdOn(writeLog(dir, "s0-next", next), at(10, 15));
   expect(await records()).toEqual([acmeDay(10, 1, 1), acmeDay(11, 1, 1)]);
+});
+
+test("a continuation whose source is gone is a session of its own, with what was written in it", async () => {
+  const before = [said("s1", "m1", at(10, 9)), edited("s1", "e1", at(10, 9, 5), ["+a"])];
+  createdOn(writeLog(dir, "s2", [acme("s2"), ...copiedInto("s2", before), said("s2", "m2", at(11, 9)), edited("s2", "e2", at(11, 9), ["+a"])]), at(10, 15));
+  expect(await records()).toEqual([acmeDay(11, 1, 1)]);
 });
 
 test("a chain of continuations is one session", async () => {
   writeLog(dir, "s3", [acme("s3"), said("s3", "m1", at(10, 9)), continuedIn("s3", "s2", at(10, 10))]);
-  writeLog(dir, "s2", [acme("s2"), ...copiedInto("s2", [said("s3", "m1", at(10, 9))]), said("s2", "m2", at(10, 11)), continuedIn("s2", "s1", at(10, 12))]);
-  writeLog(dir, "s1", [acme("s1"), ...copiedInto("s1", [said("s3", "m1", at(10, 9)), said("s2", "m2", at(10, 11))]), said("s1", "m3", at(10, 13))]);
+  createdOn(writeLog(dir, "s2", [acme("s2"), ...copiedInto("s2", [said("s3", "m1", at(10, 9))]), said("s2", "m2", at(10, 11)), continuedIn("s2", "s1", at(10, 12))]), at(10, 10));
+  createdOn(writeLog(dir, "s1", [acme("s1"), ...copiedInto("s1", [said("s3", "m1", at(10, 9)), said("s2", "m2", at(10, 11))]), said("s1", "m3", at(10, 13))]), at(10, 12));
   expect(await records()).toEqual([acmeDay(10, 1)]);
 });
 
@@ -80,11 +88,4 @@ test("two logs that name each other as continuations are still read (a state not
   writeLog(dir, "s1", [acme("s1"), said("s1", "m1", at(10, 9)), continuedIn("s1", "s2", at(10, 10))]);
   writeLog(dir, "s2", [acme("s2"), said("s2", "m2", at(10, 11)), continuedIn("s2", "s1", at(10, 12))]);
   expect(await records()).toEqual([acmeDay(10, 2)]);
-});
-
-test("work copied from a personal session into a company one stays personal", async () => {
-  const personal = [said("s1", "m1", at(10, 9)), edited("s1", "e1", at(10, 9, 5), ["+a"])];
-  writeLog(dir, "s1", [owner("s1", SECRETS.home), ...personal, continuedIn("s1", "s0-next", at(10, 15))]);
-  writeLog(dir, "s0-next", [acme("s0-next"), ...copiedInto("s0-next", personal), said("s0-next", "m2", at(11, 9)), edited("s0-next", "e2", at(11, 9), ["+a"])]);
-  expect(await records()).toEqual([acmeDay(11, 1, 1)]);
 });

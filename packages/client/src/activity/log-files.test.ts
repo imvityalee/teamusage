@@ -1,4 +1,5 @@
-import { mkdirSync, writeFileSync } from "node:fs";
+import { mkdirSync, mkdtempSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
 import path from "node:path";
 import { afterEach, beforeEach, expect, test } from "vitest";
 import { makeProjectsDir, owner, removeProjectsDir, SECRETS, writeLog, writeSubagentLog } from "./activity.fixture.js";
@@ -52,4 +53,32 @@ test("an empty directory, a missing one and a file in its place give an empty li
   expect(findSessionLogs(path.join(dir, "missing"))).toEqual([]);
   writeFileSync(path.join(dir, "a-file"), "x");
   expect(findSessionLogs(path.join(dir, "a-file"))).toEqual([]);
+});
+
+test("a link is never followed: not a linked log, project folder, session folder or sub-agents folder", () => {
+  const outside = mkdtempSync(path.join(tmpdir(), "teamusage-outside-"));
+  try {
+    const main = writeLog(dir, "sess-a", []);
+    const project = path.dirname(main);
+    const elsewhere = writeLog(outside, "sess-x", [], "-outside-project");
+    const subElsewhere = writeSubagentLog(outside, "sess-x", "one", [], "-outside-project");
+    symlinkSync(elsewhere, path.join(project, "sess-linked.jsonl"));
+    symlinkSync(path.dirname(elsewhere), path.join(dir, "-linked-project"));
+    // The session folder of sess-a is a link to a folder outside that holds sub-agents' logs.
+    symlinkSync(path.join(path.dirname(elsewhere), "sess-x"), path.join(project, "sess-a"));
+    // The session folder of sess-b is its own; its sub-agents folder is a link, and one log in a real one is a link.
+    const b = writeLog(dir, "sess-b", []);
+    mkdirSync(path.join(project, "sess-b"));
+    symlinkSync(path.dirname(subElsewhere), path.join(project, "sess-b", "subagents"));
+    const c = writeLog(dir, "sess-c", []);
+    const own = writeSubagentLog(dir, "sess-c", "own", []);
+    symlinkSync(subElsewhere, path.join(path.dirname(own), "agent-linked.jsonl"));
+    expect(findSessionLogs(dir)).toEqual([
+      { sessionId: "sess-a", main, subagents: [] },
+      { sessionId: "sess-b", main: b, subagents: [] },
+      { sessionId: "sess-c", main: c, subagents: [own] },
+    ]);
+  } finally {
+    rmSync(outside, { recursive: true, force: true });
+  }
 });

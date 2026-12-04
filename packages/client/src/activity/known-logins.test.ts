@@ -59,6 +59,17 @@ test("a login seen again takes its new label", () => {
   expect(remember()).toEqual(new Map([[SECRETS.acme, { kind: "team", org: "Acme Corp", plan: "team_standard" }]]));
 });
 
+test.each([
+  ["its organisation's name", { organizationName: "Acme Corp" }, { kind: "team", org: "Acme Corp", plan: "team_premium" }],
+  ["its seat tier", { seatTier: "standard" }, { kind: "team", org: "Acme", plan: "team_standard" }],
+])("a login seen again with only %s changed takes the new label, and the file has it", (_name, change, label) => {
+  logIn(acme);
+  remember();
+  logIn({ ...acme, ...change });
+  expect(remember()).toEqual(new Map([[SECRETS.acme, label]]));
+  expect(readKnownLogins()).toEqual(new Map([[SECRETS.acme, label]]));
+});
+
 test("a personal login is remembered as personal", () => {
   logIn(personal);
   expect(remember()).toEqual(new Map([[SECRETS.home, { kind: "personal", plan: "max_5x" }]]));

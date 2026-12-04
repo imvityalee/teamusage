@@ -1,12 +1,11 @@
 import type { AccountLabel, ActivityRecord } from "@teamusage/shared";
+import type { EditLines } from "./applied-edit.js";
 
-interface Day {
+interface Day extends EditLines {
   date: string;
   account: AccountLabel;
   sessions: Set<string>;
   edits: number;
-  linesAdded: number;
-  linesRemoved: number;
 }
 
 const labelKey = (a: AccountLabel): string => JSON.stringify([a.kind, a.org ?? null, a.plan ?? null]);
@@ -19,7 +18,7 @@ export class DayTotals {
     const key = `${date} ${labelKey(account)}`;
     let day = this.days.get(key);
     if (!day) {
-      day = { date, account, sessions: new Set(), edits: 0, linesAdded: 0, linesRemoved: 0 };
+      day = { date, account, sessions: new Set(), edits: 0, linesAdded: 0, linesAddedExisting: 0, linesRemoved: 0 };
       this.days.set(key, day);
     }
     return day;
@@ -30,10 +29,11 @@ export class DayTotals {
     this.day(date, account).sessions.add(session);
   }
 
-  addEdit(account: AccountLabel, date: string, lines: { linesAdded: number; linesRemoved: number }): void {
+  addEdit(account: AccountLabel, date: string, lines: EditLines): void {
     const day = this.day(date, account);
     day.edits++;
     day.linesAdded += lines.linesAdded;
+    day.linesAddedExisting += lines.linesAddedExisting;
     day.linesRemoved += lines.linesRemoved;
   }
 
@@ -48,6 +48,7 @@ export class DayTotals {
         sessions: d.sessions.size,
         edits: d.edits,
         linesAdded: d.linesAdded,
+        linesAddedExisting: d.linesAddedExisting,
         linesRemoved: d.linesRemoved,
       }));
   }

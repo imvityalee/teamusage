@@ -16,7 +16,7 @@ export const MAX_COST_USD = 1e7;
 export const MAX_ACTIVITY_BATCH = 2000;
 export const MAX_DAY_SESSIONS = 10_000;
 export const MAX_DAY_EDITS = 1_000_000;
-export const MAX_DAY_LINES = 100_000_000; // each of linesAdded, linesRemoved
+export const MAX_DAY_LINES = 100_000_000; // each of linesAdded, linesAddedExisting, linesRemoved
 
 // Names, short enough to show.
 export const MAX_AGENT_CHARS = 64;
