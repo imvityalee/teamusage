@@ -49,6 +49,13 @@ describe("from the full answer", () => {
     expect(tile(fullView(), "tokens")).toMatchObject({ label: "Tokens in 28 days", value: "4.03B", notes: ["Claude Code 3.50B · Codex 531.3M"] });
   });
 
+  test("in Russian the decimals are commas: the median, the tokens and the split by agent", () => {
+    const view = { ...fullView(), tiles: { ...TILES, medianScore: 9.5, tokens: 4_040_000_000_000, tokensByAgent: [{ agent: "claude", tokens: 2_500_000 }] } } as View;
+    expect(tile(view, "median", "ru")?.value).toBe("9,5");
+    expect(tile(view, "tokens", "ru")).toMatchObject({ value: "4,04T", notes: ["Claude Code 2,5M"] });
+    expect(tile(view, "median")?.value).toBe("9.5");
+  });
+
   test("the engaged-day share, and the model mix with its three largest models and the number left", () => {
     expect(tile(fullView(), "engaged")).toMatchObject({ value: "62%" });
     expect(tile(fullView(), "models")?.notes).toEqual(["opus 50%", "sonnet 25%", "gpt 13%", "and 1 more"]);

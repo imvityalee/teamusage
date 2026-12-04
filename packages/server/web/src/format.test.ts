@@ -1,5 +1,5 @@
 import { describe, expect, test } from "vitest";
-import { compact, count, daysSince, full, initials, rangeText, shortDate, usd } from "./format.js";
+import { compact, count, daysSince, decimal, full, initials, rangeText, shortDate, usd } from "./format.js";
 import { agentName } from "./agents.js";
 
 describe("count", () => {
@@ -9,11 +9,31 @@ describe("count", () => {
   });
 });
 
+describe("decimal", () => {
+  test("a number with decimals in the page's language: a point in English, a comma in Russian", () => {
+    expect([decimal("en", 9.5, 1), decimal("ru", 9.5, 1)]).toEqual(["9.5", "9,5"]);
+    expect([decimal("en", 6.25, 3), decimal("ru", 6.25, 3)]).toEqual(["6.250", "6,250"]);
+    expect(decimal("ru", 1234.5, 1)).toBe("1\u00a0234,5");
+  });
+
+  test("a minimum below the maximum drops decimals a whole number does not need", () => {
+    expect([decimal("ru", 70, 1, 0), decimal("ru", 9.5, 1, 0), decimal("en", 70, 1, 0)]).toEqual(["70", "9,5", "70"]);
+  });
+});
+
 describe("full", () => {
   test("groups thousands", () => {
     expect(full(2936526460)).toBe("2,936,526,460");
     expect(full(0)).toBe("0");
     expect(full(1234.6)).toBe("1,235");
+  });
+});
+
+describe("compact with a language", () => {
+  test("Russian writes the decimal comma and groups with a no-break space; without a language nothing changes", () => {
+    expect([compact(2_500_000, "ru"), compact(4_040_000_000_000, "ru"), compact(2_936_526_460, "ru")]).toEqual(["2,5M", "4,04T", "2,94B"]);
+    expect([compact(2_500_000, "en"), compact(2_500_000)]).toEqual(["2.5M", "2.5M"]);
+    expect([compact(44_000, "ru"), compact(44_000, "en"), compact(950, "ru")]).toEqual(["44\u00a0000", "44,000", "950"]);
   });
 });
 

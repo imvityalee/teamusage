@@ -18,7 +18,7 @@ export function summaryRows(lang: Lang, view: CompanyView): Cell[][] {
     rows.push([t("reportConnected"), tiles.connected]);
     if (tiles.coverage !== null) rows.push([`${t("tileCoverage")} (%)`, percentOf(tiles.coverage)]);
     rows.push([t("tileActive"), tiles.activePeople]);
-    if (tiles.medianScore !== null) rows.push([t("tileMedian"), tiles.medianScore]);
+    if (tiles.medianScore !== null) rows.push([t("tileMedian"), medianCell(lang, tiles.medianScore)]);
     rows.push([t("tileTokens"), tiles.tokens]);
     if (tiles.work !== null && tiles.work.senders > 0) rows.push([t("tileLines"), tiles.work.linesAdded], [t("colLinesExisting"), tiles.work.linesAddedExisting]);
     if (tiles.engagedShare !== null) rows.push([`${t("tileEngaged")} (%)`, percentOf(tiles.engagedShare)]);
@@ -26,13 +26,16 @@ export function summaryRows(lang: Lang, view: CompanyView): Cell[][] {
   return [[], [t("reportSummary")], ...rows];
 }
 
+/** A median for a spreadsheet: a half takes the decimal sign Excel reads in the file's language (a comma in Russian, whose cells are cut at a semicolon); a whole score stays a number. */
+const medianCell = (lang: Lang, median: number | null): Cell => (median === null || Number.isInteger(median) || lang !== "ru" ? median : String(median).replace(".", ","));
+
 const groupLabel = (lang: Lang, group: GroupCounts): string => (group.merged ? tc(lang, "mergedName") : (group.name ?? tc(lang, "noGroup")));
 
 /** One row for each group the answer holds, without work counts. */
 export function groupRows(lang: Lang, view: CompanyView): Cell[][] {
   if (view.groups === undefined || view.groups.length === 0) return [];
   const head = [tc(lang, "colGroup"), tc(lang, "reportConnected"), tc(lang, "reportHeadcount"), ...STAGE_ORDER.map((stage) => stageLabel(lang, stage)), tc(lang, "colMedian")];
-  const rows = view.groups.map((g): Cell[] => [groupLabel(lang, g), g.connected, g.headcount, ...MEMBER_STAGES.map((stage) => g.stages[stage]), g.notConnected, g.medianScore]);
+  const rows = view.groups.map((g): Cell[] => [groupLabel(lang, g), g.connected, g.headcount, ...MEMBER_STAGES.map((stage) => g.stages[stage]), g.notConnected, medianCell(lang, g.medianScore)]);
   return [[], [tc(lang, "reportGroups")], head, ...rows];
 }
 

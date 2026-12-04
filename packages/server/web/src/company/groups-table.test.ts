@@ -22,6 +22,12 @@ describe("groups that came full", () => {
     expect(section.querySelector(".groups-merged")).toBeNull();
   });
 
+  test("a median with a half is written in the page's language, a whole one without decimals", () => {
+    const groups = [{ ...GROUP_COUNTS[0]!, medianScore: 9.5 }, GROUP_COUNTS[0]!];
+    expect(rows(sectionOf("ru", groups)).map((r) => r[3])).toEqual(["9,5", "70"]);
+    expect(rows(sectionOf("en", groups)).map((r) => r[3])).toEqual(["9.5", "70"]);
+  });
+
   test("the stages of a thin bar are also its tooltip, so a bar can be read without its colours", () => {
     const cell = sectionOf("en", GROUP_ROWS).querySelector("tbody tr td:nth-child(3)");
     expect(cell?.getAttribute("title")).toBe("Daily 4, Regular 3, Occasional 2, Not started 0, Not connected 3");

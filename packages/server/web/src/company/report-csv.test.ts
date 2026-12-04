@@ -113,6 +113,15 @@ test("a tile the answer does not hold is not written, and the percentages are wh
   expect(lines.some((line) => line.startsWith("Median score"))).toBe(false);
 });
 
+test("a median with a half is written with the language's decimal sign, a whole one as it is", () => {
+  const tiles = { ...view().tiles!, medianScore: 9.5 };
+  const groups = [{ ...GROUP_COUNTS[0]!, medianScore: 9.5 }, GROUP_COUNTS[0]!];
+  const en = reportCsv("en", "T", { ...view(), tiles, groups }).split("\r\n");
+  const ru = reportCsv("ru", "T", { ...view(), tiles, groups }).split("\r\n");
+  expect([en.includes("Median score,9.5"), en.includes("Mobile,9,12,4,3,2,0,3,9.5"), en.includes("Mobile,9,12,4,3,2,0,3,70")]).toEqual([true, true, true]);
+  expect([ru.includes("Медианный балл;9,5"), ru.includes("Mobile;9;12;4;3;2;0;3;9,5"), ru.includes("Mobile;9;12;4;3;2;0;3;70")]).toEqual([true, true, true]);
+});
+
 test("an answer with no tiles and no stages gives the rules without a summary", () => {
   const text = reportCsv("en", "T", { scoreVersion: 1, to: TO, scoreAccounts: "all" });
   expect(text).toContain("Counting every account");

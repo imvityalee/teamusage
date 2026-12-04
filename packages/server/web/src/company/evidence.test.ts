@@ -25,6 +25,11 @@ describe("the sum", () => {
     expect(el.querySelector(".evidence-active")?.textContent).toBe("Active days in the window: 14 of 28");
   });
 
+  test("in Russian the parts and their sum have a decimal comma", () => {
+    const el = body("ru", { score: 16, parts: { regularity: 3.125, consistency: 5, depth: 7.4659 } });
+    expect(rowsOf(el, ".evidence-sum").slice(1)).toEqual([["Регулярность", "3,125"], ["Постоянство", "5,000"], ["Глубина", "7,465"], ["Сумма", "15,590"], ["Балл после округления", "16"]]);
+  });
+
   test("the sum is the sum of the parts as printed, and rounds to the score even a hair under a half", () => {
     const small = body("en", { score: 16, parts: { regularity: 3.125, consistency: 5, depth: 7.4659 } });
     expect(rowsOf(small, ".evidence-sum").slice(1)).toEqual([["Regularity", "3.125"], ["Consistency", "5.000"], ["Depth", "7.465"], ["Sum", "15.590"], ["Score, rounded", "16"]]);
@@ -53,7 +58,7 @@ describe("the sum", () => {
   test("in Russian", () => {
     const el = body("ru");
     expect(el.querySelector(".evidence-head")?.textContent).toBe("Регулярно · 67, версия формулы 1");
-    expect(rowsOf(el, ".evidence-sum")[1]).toEqual(["Регулярность", "43.750"]);
+    expect(rowsOf(el, ".evidence-sum")[1]).toEqual(["Регулярность", "43,750"]);
     expect(el.querySelector(".evidence-active")?.textContent).toBe("Активных дней в окне: 14 из 28");
   });
 

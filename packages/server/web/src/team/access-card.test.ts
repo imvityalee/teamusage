@@ -1,5 +1,6 @@
 import { afterEach, expect, test } from "vitest";
 import { json, nobody, type Page } from "../site/page.fixture.js";
+import { ru } from "./strings/settings.js";
 import { bootTeam, loadRequests, dialogButton, openDialogOf, T, teamInfo, teamReply, visible } from "./page.fixture.js";
 
 let page: Page;
@@ -35,6 +36,14 @@ test("Change… shows the two options with the current one chosen, and the sign-
   expect(option("members").closest("label")?.textContent).toContain("Members open the dashboard from their coding agent.");
   expect(option("admins").closest("label")?.textContent).toContain("Members who are signed in to the dashboard are signed out.");
   expect(page.doc.activeElement).toBe(option("admins"));
+});
+
+test("the Admins only option says what members lose, as the card does, in both languages", async () => {
+  page = await bootTeam(teamInfo("owner", { dashboardAccess: "admins" }));
+  page.press("#access-change");
+  const note = "Members still see their own numbers in their agent, but cannot open the company page or see their own usage score.";
+  expect(option("admins").closest("label")?.textContent).toContain(note);
+  expect(ru.optAdminsNote).toBe("Только вы, а также администраторы и наблюдатели, которых вы добавите. Участники по-прежнему видят свою статистику в агенте, но не могут открыть обзор по компании и увидеть свой балл использования.");
 });
 
 test("choosing the same access sends nothing and closes the dialog", async () => {

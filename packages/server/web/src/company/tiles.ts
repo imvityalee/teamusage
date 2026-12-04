@@ -3,6 +3,7 @@ import { agentName } from "../agents.js";
 import { h } from "../dom.js";
 import { compact, count, percentOf, usd } from "../format.js";
 import type { Lang } from "../lang.js";
+import { medianText } from "./median.js";
 import { monthLabel } from "./months.js";
 import { tc } from "./strings.js";
 
@@ -22,7 +23,7 @@ const coverage: Maker = (lang, t) =>
 const active: Maker = (lang, t) => ({ key: "active", label: tc(lang, "tileActive"), value: count(lang, t.activePeople), notes: [tc(lang, "connectedNote", { n: count(lang, t.connected) })] });
 
 const median: Maker = (lang, t) =>
-  t.medianScore === null ? null : { key: "median", label: tc(lang, "tileMedian"), value: String(t.medianScore), notes: [tc(lang, "medianNote")] };
+  t.medianScore === null ? null : { key: "median", label: tc(lang, "tileMedian"), value: medianText(lang, t.medianScore), notes: [tc(lang, "medianNote")] };
 
 /** Lines are known only for the people who sent work counts; with nobody who did, the tile is left out. */
 const lines: Maker = (lang, t) => {
@@ -38,8 +39,8 @@ const lines: Maker = (lang, t) => {
 const tokens: Maker = (lang, t) => ({
   key: "tokens",
   label: tc(lang, "tileTokens"),
-  value: compact(t.tokens),
-  notes: t.tokensByAgent.length === 0 ? [] : [t.tokensByAgent.map((a) => `${agentName(a.agent)} ${compact(a.tokens)}`).join(" · ")],
+  value: compact(t.tokens, lang),
+  notes: t.tokensByAgent.length === 0 ? [] : [t.tokensByAgent.map((a) => `${agentName(a.agent)} ${compact(a.tokens, lang)}`).join(" · ")],
 });
 
 const engaged: Maker = (lang, t) =>

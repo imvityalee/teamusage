@@ -99,6 +99,14 @@ describe("a page that could not open", () => {
     expect(page.$("#sign-in").getAttribute("href")).toBe("/auth/github/start?to=teams");
   });
 
+  test("the sign-in panel says that a team with an admins-only dashboard has no company view for members, in both languages", async () => {
+    page = await bootCompany(asUser("owner"), nobody());
+    const panel = page.$('[data-view="signedOut"] .aside').textContent;
+    expect(panel).toContain("If the team's dashboard is open only to its owner, admins and viewers, the company view is not open to members either.");
+    page.$('#lang [data-lang="ru"]').click();
+    expect(page.$('[data-view="signedOut"] .aside').textContent).toContain("Если дашборд команды открыт только владельцу, администраторам и наблюдателям, обзор по компании участникам тоже недоступен.");
+  });
+
   test.each([
     ["a team that is not the user's", asUser("owner"), json({ error: "x" }, 404), `/company?team=${"6".repeat(16)}`],
     ["a refused role", asUser("owner"), json({ error: "x" }, 403), `/company?team=${T}`],

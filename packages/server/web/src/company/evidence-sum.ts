@@ -1,6 +1,6 @@
 import type { EvidenceDay, MemberEvidence } from "@teamusage/shared";
 import { h } from "../dom.js";
-import { count } from "../format.js";
+import { count, decimal } from "../format.js";
 import type { Lang } from "../lang.js";
 import { stageLabel } from "./stages.js";
 import { tc } from "./strings.js";
@@ -17,7 +17,7 @@ const THOUSANDTHS = 1000;
 const EPSILON = 1e-7;
 
 const cutToThousandths = (points: number): number => Math.floor(points * THOUSANDTHS + EPSILON);
-const printed = (thousandths: number): string => (thousandths / THOUSANDTHS).toFixed(3);
+const printed = (lang: Lang, thousandths: number): string => decimal(lang, thousandths / THOUSANDTHS, 3);
 
 function row(doc: Document, label: string, value: string, total = false): HTMLElement {
   return h(doc, "tr", total ? { class: "sum-row" } : {}, h(doc, "th", { scope: "row", class: "l" }, label), h(doc, "td", { class: "num" }, value));
@@ -45,10 +45,10 @@ export function evidenceSum(doc: Document, lang: Lang, evidence: MemberEvidence)
   const head = tc(lang, "evidenceHead", { stage: stageLabel(lang, evidence.stage), score: evidence.score, version: evidence.version });
   const heads = (["colPart", "colPoints"] as const).map((key) => h(doc, "th", { scope: "col", class: key === "colPart" ? "l" : "" }, tc(lang, key)));
   const rows = [
-    row(doc, tc(lang, "partRegularity"), printed(r)),
-    row(doc, tc(lang, "partConsistency"), printed(c)),
-    row(doc, tc(lang, "partDepth"), printed(d)),
-    row(doc, tc(lang, "partSum"), printed(r + c + d), true),
+    row(doc, tc(lang, "partRegularity"), printed(lang, r)),
+    row(doc, tc(lang, "partConsistency"), printed(lang, c)),
+    row(doc, tc(lang, "partDepth"), printed(lang, d)),
+    row(doc, tc(lang, "partSum"), printed(lang, r + c + d), true),
     row(doc, tc(lang, "partScore"), String(evidence.score), true),
   ];
   const table = h(doc, "table", { class: "data-table evidence-sum", "aria-label": tc(lang, "evidenceTitle") }, h(doc, "thead", {}, h(doc, "tr", {}, ...heads)), h(doc, "tbody", {}, ...rows));

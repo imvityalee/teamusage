@@ -1,6 +1,6 @@
 import { locale, type Lang } from "./lang.js";
 
-/** Number, money, date and name formatting. The dashboard's figures use the English grouping, as in the mockup; `count` follows the page's language. */
+/** Number, money, date and name formatting. The dashboard's figures use the English grouping, as in the mockup; `count`, `decimal` and `compact` with a language follow the page's language (the company page). */
 
 const DAY_MS = 86_400_000;
 
@@ -15,6 +15,11 @@ export function full(n: number): string {
 /** A whole number as the page's language writes it: 100000 → "100,000" in English, "100 000" (a no-break space) in Russian. */
 export function count(lang: Lang, n: number): string {
   return Math.round(n).toLocaleString(locale(lang));
+}
+
+/** A number with decimals as the page's language writes it: 9.5 → "9.5" in English, "9,5" in Russian. It shows at least `minDigits` decimals and at most `digits`. */
+export function decimal(lang: Lang, n: number, digits: number, minDigits = digits): string {
+  return n.toLocaleString(locale(lang), { minimumFractionDigits: minDigits, maximumFractionDigits: digits });
 }
 
 /** A share between 0 and 1 as a whole number of percent. */
@@ -41,14 +46,17 @@ const inUnit = (n: number, unit: Unit): number => (Math.sign(n) * Math.round(Mat
  * 9007199254740991 → "9.01Q", 4031300000000 → "4.03T", 2936526460 → "2.94B", 44200000 → "44.2M", 950 → "950".
  * A number moves up a unit once the unit below would show 1000 after rounding (999,995,000,000,000 → "1.00Q").
  * Q is the top: Number.MAX_SAFE_INTEGER reads "9.01Q", and a total above it is no longer an exact integer.
+ * Given a `lang`, the decimals and the grouping follow it: 2500000 → "2,5M" in Russian. Without one, the English form above.
  */
-export function compact(n: number): string {
+export function compact(n: number, lang?: Lang): string {
   for (const [i, unit] of UNITS.entries()) {
     const below = UNITS[i + 1];
     const reached = below === undefined ? Math.abs(n) >= unit.scale : Math.abs(inUnit(n, below)) >= 1000;
-    if (reached) return inUnit(n, unit).toFixed(unit.digits) + unit.suffix;
+    if (!reached) continue;
+    const value = inUnit(n, unit);
+    return (lang === undefined ? value.toFixed(unit.digits) : decimal(lang, value, unit.digits)) + unit.suffix;
   }
-  return full(n);
+  return lang === undefined ? full(n) : count(lang, n);
 }
 
 /** 2023.09 → "$2,023.09" */

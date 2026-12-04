@@ -2,6 +2,7 @@ import type { GroupCounts } from "@teamusage/shared";
 import { h } from "../dom.js";
 import { count, longDate, NO_VALUE } from "../format.js";
 import { locale, type Lang } from "../lang.js";
+import { medianText } from "./median.js";
 import { segmentBar } from "./stage-bar.js";
 import { STAGE_ORDER, stageLabel, withNotConnected } from "./stages.js";
 import { tc } from "./strings.js";
@@ -28,7 +29,7 @@ function stagesCell(doc: Document, lang: Lang, group: GroupCounts): HTMLElement 
 }
 
 function row(doc: Document, lang: Lang, group: GroupCounts): HTMLElement {
-  const score = group.medianScore === null ? NO_VALUE : String(group.medianScore);
+  const score = group.medianScore === null ? NO_VALUE : medianText(lang, group.medianScore);
   return h(
     doc,
     "tr",
