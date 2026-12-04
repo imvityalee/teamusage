@@ -4,10 +4,9 @@ import path from "node:path";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import { ApiError } from "./api.js";
 import { CollectError } from "./collect.js";
-import { ConfigError } from "./config.js";
+import { ConfigError, SyncError } from "./errors.js";
 import { clearCodexNotice, isSetupProblem, noticePath, writeCodexNotice } from "./notice.js";
 import { clientVersion } from "./version.js";
-import { SyncError } from "./errors.js";
 
 let home: string;
 beforeEach(() => {

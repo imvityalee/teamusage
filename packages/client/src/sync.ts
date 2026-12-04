@@ -130,9 +130,19 @@ function lazyIdentity(cfg: Config): () => Identity {
   };
 }
 
+/** What a config forgets when the server may have lost this machine's history: the next sync labels and counts it again. */
+const FORGOTTEN_HISTORY = {
+  lastSuccessfulSync: undefined,
+  lastSyncAgents: undefined,
+  claudeHistoryLabelled: undefined,
+  workCountsBackfilled: undefined,
+  logsReadAt: undefined,
+};
+
 /**
- * Registers and saves the new token, bound to this server and email. `forgetHistory` also clears the saved sync state:
- * after a 401 the server may have lost this machine's history, and if the resend fails the next sync sends it all.
+ * Registers and saves the new token, bound to this server and email. `forgetHistory` also clears the saved sync state
+ * and the flags of the one-time passes: after a 401 the server may have lost this machine's history, so the next sync
+ * sends it all, labels it and sends its work counts again.
  */
 async function registerAndSave(cfg: Config, inviteCode: string, identity: Identity, forgetHistory: boolean, now: Date): Promise<string> {
   const { token } = await registerWithSavedInvite(cfg.serverUrl, { inviteCode, ...identity }, now);
@@ -140,7 +150,7 @@ async function registerAndSave(cfg: Config, inviteCode: string, identity: Identi
     token,
     tokenServerUrl: cfg.serverUrl,
     tokenEmail: normalEmail(cfg.email),
-    ...(forgetHistory ? { lastSuccessfulSync: undefined, lastSyncAgents: undefined } : {}),
+    ...(forgetHistory ? FORGOTTEN_HISTORY : {}),
   });
   return token;
 }
@@ -161,7 +171,8 @@ async function reregisterAndResend(
   now: Date,
 ): Promise<{ plan: UploadPlan; counts: Counts }> {
   const token = await registerAndSave(cfg, inviteCode, identity, true, now);
-  const plan = await fullPlan();
+  // The saved state of the work-count reads is not written after this sync: the next one reads and sends them again.
+  const plan: UploadPlan = { ...(await fullPlan()), logsState: {} };
   try {
     return { plan, counts: await uploadPasses(cfg.serverUrl, token, plan.passes, paced, plan.activity) };
   } catch (e) {

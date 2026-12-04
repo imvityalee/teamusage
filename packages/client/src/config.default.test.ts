@@ -3,7 +3,8 @@ import { tmpdir } from "node:os";
 import path from "node:path";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import { HOSTED_SERVER_URL } from "@teamusage/shared";
-import { assertTokenBound, loadConfig, normalizeServerUrl, saveConfig } from "./config.js";
+import { assertTokenBound, loadConfig, saveConfig } from "./config.js";
+import { normalizeServerUrl } from "./server-url.js";
 import { SYNC_ERRORS } from "./errors.js";
 
 const PEOPLE = { name: "Ann", email: "ann@example.com" };

@@ -2,7 +2,9 @@ import { mkdtempSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
-import { ConfigError, configPath, insecureHttpAllowedByEnv, isInsecureRemoteHttp, loadConfig, normalizeServerUrl, saveConfig, updateConfigFile, type Config } from "./config.js";
+import { configPath, loadConfig, saveConfig, updateConfigFile, type Config } from "./config.js";
+import { ConfigError } from "./errors.js";
+import { insecureHttpAllowedByEnv, isInsecureRemoteHttp, normalizeServerUrl } from "./server-url.js";
 
 let home: string;
 beforeEach(() => {

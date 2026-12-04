@@ -1,6 +1,8 @@
 import { isDisplayName, isEmail, MAX_DISPLAY_NAME_CHARS, MAX_EMAIL_CHARS } from "@teamusage/shared";
 import { register } from "./api.js";
-import { ConfigError, insecureHttpAllowedByEnv, normalEmail, normalizeServerUrl, readConfigFile, saveConfig, type Config } from "./config.js";
+import { normalEmail, readConfigFile, saveConfig, type Config } from "./config.js";
+import { ConfigError } from "./errors.js";
+import { insecureHttpAllowedByEnv, normalizeServerUrl } from "./server-url.js";
 import { clearInvitePause } from "./invite-pause.js";
 import { currentMachineId } from "./machine-seed.js";
 import { machineLabel } from "./machine.js";

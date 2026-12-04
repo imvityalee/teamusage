@@ -9,6 +9,9 @@ export class UserError extends Error {
   }
 }
 
+/** A setting or a saved config this client cannot use. */
+export class ConfigError extends UserError {}
+
 /** A command line this client cannot use; the CLI exits with 2. */
 export class UsageError extends UserError {}
 

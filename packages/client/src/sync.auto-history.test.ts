@@ -202,3 +202,16 @@ test("--label-history still labels every Claude and Codex day, whatever the logs
   expect(d.collectActivity).toHaveBeenCalledWith(expect.objectContaining({ daysNotOf: undefined }));
   expect(lines(d)).not.toContain(AUTO_LINE);
 });
+
+test("a machine that registers again after the server lost its rows labels its history again", async () => {
+  await sync({ deps: deps() });
+  expect([labelsOn(srv.db), saved().claudeHistoryLabelled, saved().workCountsBackfilled]).toEqual([LABELLED, true, true]);
+  srv.db.exec("delete from usage"); // the operator removed the machine: its rows are gone and its token is refused
+  updateConfigFile({ token: "0".repeat(64) });
+
+  await sync({ deps: deps() }); // registers again and resends the history, still without labels
+  expect([labelsOn(srv.db), saved().claudeHistoryLabelled]).toEqual([NOT_LABELLED, undefined]);
+  expect([saved().workCountsBackfilled, saved().logsReadAt]).toEqual([undefined, undefined]);
+  await sync({ deps: deps() });
+  expect([labelsOn(srv.db), saved().claudeHistoryLabelled, saved().workCountsBackfilled]).toEqual([LABELLED, true, true]);
+});

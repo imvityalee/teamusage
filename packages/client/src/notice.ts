@@ -1,6 +1,6 @@
 import { rmSync } from "node:fs";
-import { ConfigError, configFile, writePrivateFile } from "./config.js";
-import { SyncError } from "./errors.js";
+import { configFile, writePrivateFile } from "./config.js";
+import { ConfigError, SyncError } from "./errors.js";
 import { clientVersion } from "./version.js";
 
 const NOTICE_FILE = "codex-notice.json";
