@@ -19,8 +19,8 @@ export function oldestDateKept(at: string, daysKept: number): string {
 }
 
 /**
- * Drops up to `most` of team `teamId`'s usage rows dated before `oldest` and takes them off its count, and up to `most`
- * of its work counts dated before it; returns how many usage rows.
+ * Drops up to `most` of team `teamId`'s usage rows dated before `oldest`, and up to `most` of its work counts dated
+ * before it, and takes both off its count; returns how many usage rows.
  */
 export function dropExpiredUsage(db: Db, teamId: number, oldest: string, most = EXPIRED_ROWS_PER_UPLOAD): number {
   return writing(db, () => {
@@ -30,8 +30,8 @@ export function dropExpiredUsage(db: Db, teamId: number, oldest: string, most = 
         "delete from usage where rowid in (select rowid from usage where team_id = ? and date < ? order by date limit ?)",
       )
       .run(teamId, oldest, most).changes;
-    if (dropped > 0) countRemovedRows(db, teamId, dropped);
-    dropActivityBefore(db, teamId, oldest, most);
+    const droppedCounts = dropActivityBefore(db, teamId, oldest, most);
+    if (dropped + droppedCounts > 0) countRemovedRows(db, teamId, dropped + droppedCounts);
     return dropped;
   });
 }

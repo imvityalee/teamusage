@@ -1,6 +1,6 @@
 import { validateAccount, type AccountLabel } from "./account.js";
 import { isIsoDate, isUsageDate } from "./dates.js";
-import { isName, MAX_ACTIVITY_BATCH, MAX_AGENT_CHARS, MAX_DAY_EDITS, MAX_DAY_LINES, MAX_DAY_SESSIONS } from "./limits.js";
+import { isName, MAX_ACTIVITY_BATCH, MAX_AGENT_CHARS, MAX_DAY_ACCOUNTS, MAX_DAY_EDITS, MAX_DAY_LINES, MAX_DAY_SESSIONS } from "./limits.js";
 import { DATE_OUT_OF_RANGE } from "./records.js";
 
 /**
@@ -65,12 +65,24 @@ export function validateActivityRecord(raw: unknown, now: Date): ActivityRecord 
 
 type ActivityResult = { ok: true; records: ActivityRecord[] } | { ok: false; error: string };
 
-/** What a list may hold one record of: a day, an agent and an account (a missing part differs from every name). */
-const dayAndAccount = ({ date, agent, account }: ActivityRecord): string => JSON.stringify([date, agent, account.kind, account.org ?? null, account.plan ?? null]);
+/** How work counts hold a part the account label does not have. */
+export const NO_ACCOUNT_PART = "";
+
+/**
+ * The label's kind, organisation and plan, a missing part as `NO_ACCOUNT_PART`: the one mapping by which work counts
+ * tell accounts apart, in a list and where they are stored. An empty organisation name is the same account as none.
+ */
+export const accountParts = ({ kind, org, plan }: AccountLabel): [kind: string, org: string, plan: string] => [kind, org ?? NO_ACCOUNT_PART, plan ?? NO_ACCOUNT_PART];
+
+/** What a list may hold up to MAX_DAY_ACCOUNTS records of: a day and an agent. */
+const dayAndAgent = ({ date, agent }: ActivityRecord): string => JSON.stringify([date, agent]);
+/** What a list may hold one record of: a day, an agent and an account. */
+const dayAndAccount = (record: ActivityRecord): string => JSON.stringify([record.date, record.agent, ...accountParts(record.account)]);
 
 /**
  * Never throws: any malformed input yields `{ ok: false }`. A list holds a day's account once: whoever stores it
- * replaces the day's records with the list's and does not add them up.
+ * replaces the day's records with the list's and does not add them up. It holds at most MAX_DAY_ACCOUNTS accounts for
+ * a day and agent, so the rows a machine can store for a day are bounded.
  */
 export function validateActivity(list: unknown, now: Date = new Date()): ActivityResult {
   try {
@@ -78,11 +90,15 @@ export function validateActivity(list: unknown, now: Date = new Date()): Activit
     if (list.length > MAX_ACTIVITY_BATCH) return { ok: false, error: `at most ${MAX_ACTIVITY_BATCH} activity records` };
     const records: ActivityRecord[] = [];
     const seen = new Set<string>();
+    const accountsOf = new Map<string, number>();
     for (let i = 0; i < list.length; i++) {
       const res = validateActivityRecord(list[i], now);
       if (typeof res === "string") return { ok: false, error: `activity[${i}]: ${res}` };
       if (seen.has(dayAndAccount(res))) return { ok: false, error: `activity[${i}]: the same day and account twice` };
       seen.add(dayAndAccount(res));
+      const accounts = (accountsOf.get(dayAndAgent(res)) ?? 0) + 1;
+      if (accounts > MAX_DAY_ACCOUNTS) return { ok: false, error: `activity[${i}]: more than ${MAX_DAY_ACCOUNTS} accounts for one day and agent` };
+      accountsOf.set(dayAndAgent(res), accounts);
       records.push(res);
     }
     return { ok: true, records };

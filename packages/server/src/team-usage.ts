@@ -2,7 +2,7 @@ import type { ActivityRecord, UsageRecord } from "@teamusage/shared";
 import { replaceActivityDays } from "./activity-store.js";
 import { writing, type Db } from "./db.js";
 import { refuseBeyondLimits, type TeamLimits } from "./team-limits.js";
-import { countAddedRows } from "./usage-counts.js";
+import { countAddedRows, countRemovedRows } from "./usage-counts.js";
 
 /** How a team's rows are written: `clock` gives the time written to them; `limits`, when set, bound what the team may hold. */
 export type WriteOptions = { clock: () => string; limits: TeamLimits | undefined };
@@ -13,17 +13,19 @@ export type WriteOptions = { clock: () => string; limits: TeamLimits | undefined
  */
 export type SyncExtras = { activity?: ActivityRecord[]; clientVersion?: string | null };
 
-/** The number of usage rows machine `machineId` of team `teamId` holds. */
+/** The rows machine `machineId` of team `teamId` holds: its usage rows and its work counts, which the caps bound together. */
 function machineRows(db: Db, teamId: number, machineId: string): number {
-  const row = db.prepare("select count(*) as n from usage where team_id = ? and machine_id = ?").get(teamId, machineId);
-  return (row as { n: number }).n;
+  const rowsIn = (table: "usage" | "activity"): number =>
+    (db.prepare(`select count(*) as n from ${table} where team_id = ? and machine_id = ?`).get(teamId, machineId) as { n: number }).n;
+  return rowsIn("usage") + rowsIn("activity");
 }
 
 /**
  * Stores the records of one machine of team `teamId` and counts the rows it added; `o.clock` gives the time written to
  * `last_sync_at` and the UTC date the new rows are counted on. The work counts of `extras` are stored and the client's
- * version is written to the machine in the same transaction. When `o.limits` are set and the records would add a row
- * beyond one, throws `LimitError` and stores nothing of the sync.
+ * version is written to the machine in the same transaction, and the rows they add count as the usage rows do. When
+ * `o.limits` are set and the sync would add a row beyond one, throws `LimitError` and stores nothing of the sync. A
+ * sync that leaves the machine fewer rows (a day's work counts replaced by fewer) takes them off the team's count.
  */
 export function upsertUsage(
   db: Db,
@@ -98,6 +100,8 @@ export function upsertUsage(
         { limit: "team-rows", wouldHold: counts.rows, cap: l.rowsPerTeam },
         { limit: "team-rows-per-day", wouldHold: counts.addedToday, cap: l.rowsAddedPerDay },
       ]);
+    } else if (added < 0) {
+      countRemovedRows(db, teamId, -added);
     }
     db.prepare("update machines set last_sync_at = ?, client_version = ? where team_id = ? and id = ?").run(at, extras.clientVersion ?? null, teamId, who.machineId);
     return { stored, kept };

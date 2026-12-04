@@ -1,5 +1,6 @@
 import type { ActivityRecord } from "@teamusage/shared";
 import { beforeEach, expect, test } from "vitest";
+import { work } from "./activity.fixture.js";
 import { storedActivity } from "./activity-store.js";
 import { twoTeams, type Person } from "./company.fixture.js";
 import { forTeam } from "./team-data.js";
@@ -13,10 +14,6 @@ const PAST = "2024-11-25";
 const OLDER = "2024-11-24";
 const noonOf = (day: string) => () => `${day}T12:00:00.000Z`;
 
-const work = (date: string): ActivityRecord => ({
-  date, agent: "claude", account: { kind: "team", org: "Acme" }, sessions: 1, edits: 2, linesAdded: 3, linesAddedExisting: 1, linesRemoved: 4,
-});
-
 let w: ReturnType<typeof twoTeams>;
 beforeEach(() => {
   w = twoTeams();
@@ -24,7 +21,7 @@ beforeEach(() => {
 
 /** Stores work counts as a sync does, in a team that keeps `daysKept` days (every day when undefined). */
 const sync = (team: number, who: Person, days: string[], daysKept?: number) =>
-  forTeam(w.db, team, { clock: noonOf(TODAY), daysKept }).upsertUsage(who, [], { activity: days.map(work) });
+  forTeam(w.db, team, { clock: noonOf(TODAY), daysKept }).upsertUsage(who, [], { activity: days.map((day) => work(day)) });
 const datesOf = (team: number, who: Person) => storedActivity(w.db, team, who.machineId).map((r) => r.date);
 
 test("a sync of a team that keeps 730 days sets aside the work counts dated before the oldest day kept", () => {

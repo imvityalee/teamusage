@@ -2,6 +2,8 @@ import type { Db } from "./db.js";
 
 export type UsageCounts = { rows: number; addedToday: number };
 
+// A team's rows are its usage rows and its work counts: both are counted here, and the caps bound them together.
+
 /** The team's counts on UTC date `day`; zeros for a team that has stored nothing, and `addedToday` 0 on a day it added nothing. */
 export function usageCounts(db: Db, teamId: number, day: string): UsageCounts {
   const row = db.prepare("select rows, day, added from usage_counts where team_id = ?").get(teamId) as

@@ -1,6 +1,7 @@
 import { describe, expect, test } from "vitest";
 import { validateActivity, type ActivityRecord } from "./activity.js";
-import { MAX_ACTIVITY_BATCH, MAX_DAY_EDITS, MAX_DAY_LINES, MAX_DAY_SESSIONS } from "./limits.js";
+import { addDays } from "./dates.js";
+import { MAX_ACTIVITY_BATCH, MAX_DAY_ACCOUNTS, MAX_DAY_EDITS, MAX_DAY_LINES, MAX_DAY_SESSIONS } from "./limits.js";
 
 const NOW = new Date("2026-11-25T10:30:00.000Z");
 const good: ActivityRecord = {
@@ -88,7 +89,8 @@ describe("the list", () => {
     expect(validateActivity(list, NOW)).toEqual({ ok: false, error: "activity must be an array" }));
   test("an empty list is accepted", () => expect(validateActivity([], NOW)).toEqual({ ok: true, records: [] }));
   test("at most MAX_ACTIVITY_BATCH records", () => {
-    const many = (n: number) => Array.from({ length: n }, (_, i) => ({ ...good, account: { kind: "team", org: `Org ${i}` } }));
+    // Two accounts a day: a day holds at most MAX_DAY_ACCOUNTS.
+    const many = (n: number) => Array.from({ length: n }, (_, i) => ({ ...good, date: addDays("2024-01-01", i >> 1), account: { kind: "team", org: `Org ${i % 2}` } }));
     expect(validateActivity(many(MAX_ACTIVITY_BATCH), NOW).ok).toBe(true);
     expect(validateActivity(many(MAX_ACTIVITY_BATCH + 1), NOW)).toEqual({ ok: false, error: "at most 2000 activity records" });
   });
@@ -97,6 +99,22 @@ describe("the list", () => {
     const noPlan = { ...good, account: { kind: good.account.kind, org: good.account.org } };
     expect(validateActivity([good, other, noPlan, { ...good, date: "2026-11-24" }, { ...good, agent: "codex", account: { kind: "team" } }], NOW).ok).toBe(true);
     expect(validateActivity([good, other, { ...good, sessions: 9 }], NOW)).toEqual({ ok: false, error: "activity[2]: the same day and account twice" });
+  });
+  test("an empty organisation name is the same account as none: beside it, a record without one is the day and account twice", () => {
+    const empty = { ...good, account: { kind: "team", org: "" } };
+    const none = { ...good, account: { kind: "team" } };
+    expect(validateActivity([empty, none], NOW)).toEqual({ ok: false, error: "activity[1]: the same day and account twice" });
+    expect(validateActivity([none, empty], NOW)).toEqual({ ok: false, error: "activity[1]: the same day and account twice" });
+    expect(validateActivity([empty, { ...none, date: "2026-11-24" }], NOW).ok).toBe(true);
+  });
+  test("at most MAX_DAY_ACCOUNTS accounts for one day and agent, each day and agent counted by itself", () => {
+    const accounts = (n: number, over: object = {}) => Array.from({ length: n }, (_, i) => ({ ...good, account: { kind: "team", org: `Org ${i}` }, ...over }));
+    expect(MAX_DAY_ACCOUNTS).toBe(8);
+    expect(validateActivity(accounts(8), NOW).ok).toBe(true);
+    expect(validateActivity(accounts(9), NOW)).toEqual({ ok: false, error: "activity[8]: more than 8 accounts for one day and agent" });
+    expect(validateActivity([...accounts(8), ...accounts(8, { date: "2026-11-24" })], NOW).ok).toBe(true);
+    const codex = [{ kind: "team" }, { kind: "enterprise" }, { kind: "team", plan: "business" }].map((account) => ({ ...good, agent: "codex", account }));
+    expect(validateActivity([...accounts(8), ...codex], NOW).ok).toBe(true);
   });
   test("the error names the record that is wrong", () =>
     expect(validateActivity([good, { ...good, date: "2026-11-17" }, { ...good, edits: -1 }], NOW)).toMatchObject({ error: expect.stringMatching(/^activity\[2\]: /) }));

@@ -1,6 +1,7 @@
-import { MAX_ACTIVITY_BATCH, MAX_DAY_LINES } from "@teamusage/shared";
+import { addDays, MAX_ACTIVITY_BATCH, MAX_DAY_ACCOUNTS, MAX_DAY_LINES } from "@teamusage/shared";
 import { describe, expect, test } from "vitest";
 import { storedActivity } from "./activity-store.js";
+import { work as workOf } from "./activity.fixture.js";
 import { MID, record } from "./app.fixture.js";
 import * as selfHosted from "./app.harness.js";
 import { countOf } from "./db.js";
@@ -12,10 +13,8 @@ import { requestAs, twoTeams, type World } from "./hosted.two-teams.fixture.js";
 
 const NOW = Date.parse("2026-11-26T10:30:00.000Z");
 const DAY = "2026-11-25";
-const work = (over: Record<string, unknown> = {}) => ({
-  date: DAY, agent: "claude", account: { kind: "team", org: "Acme", plan: "team_premium" },
-  sessions: 2, edits: 30, linesAdded: 400, linesAddedExisting: 150, linesRemoved: 6000, ...over,
-});
+/** A work count of `DAY`; `over` may hold what a client must not send. */
+const work = (over: Record<string, unknown> = {}) => ({ ...workOf(DAY), ...over });
 
 const world = (limits?: Parameters<typeof twoTeams>[0]) => twoTeams({ now: () => NOW, ...limits });
 const send = (w: World, body: unknown) => requestAs(w.app, w.callers.machineB, "/api/usage", { method: "POST", body });
@@ -86,9 +85,26 @@ describe("a bad work count refuses the whole request, as a bad usage record does
     expect(activityRows(w, "B")).toBe(0);
   });
 
+  test("an empty organisation name beside none is the same account twice: refused, not an error of the server", async () => {
+    const w = await world();
+    const res = await send(w, { records: [record({ date: DAY })], activity: [work({ account: { kind: "team", org: "" } }), work({ account: { kind: "team" } })] });
+    expect([res.status, await res.json()]).toEqual([400, { error: "activity[1]: the same day and account twice" }]);
+    expect([activityRows(w, "B"), usageRows(w, "B")]).toEqual([0, 1]);
+  });
+
+  test(`more than ${MAX_DAY_ACCOUNTS} accounts for one day and agent`, async () => {
+    const w = await world();
+    const accounts = Array.from({ length: MAX_DAY_ACCOUNTS + 1 }, (_, i) => work({ account: { kind: "team", org: `Org ${i}` } }));
+    const res = await send(w, { records: [], activity: accounts });
+    expect([res.status, await res.json()]).toEqual([400, { error: "activity[8]: more than 8 accounts for one day and agent" }]);
+    expect((await send(w, { records: [], activity: accounts.slice(1) })).status).toBe(200);
+    expect(activityRows(w, "B")).toBe(8);
+  });
+
   test(`more than ${MAX_ACTIVITY_BATCH} work counts`, async () => {
     const w = await world();
-    const many = Array.from({ length: MAX_ACTIVITY_BATCH + 1 }, (_, i) => work({ account: { kind: "team", org: `Org ${i}` } }));
+    // Two accounts a day: a day holds at most MAX_DAY_ACCOUNTS.
+    const many = Array.from({ length: MAX_ACTIVITY_BATCH + 1 }, (_, i) => work({ date: addDays("2024-01-01", i >> 1), account: { kind: "team", org: `Org ${i % 2}` } }));
     const res = await send(w, { records: [], activity: many });
     expect([res.status, await res.json()]).toEqual([400, { error: `at most ${MAX_ACTIVITY_BATCH} activity records` }]);
     expect((await send(w, { records: [], activity: many.slice(1) })).status).toBe(200);
@@ -96,8 +112,8 @@ describe("a bad work count refuses the whole request, as a bad usage record does
 });
 
 test("the work counts are written in the sync's transaction: when a cap refuses the usage, neither is stored", async () => {
-  const w = await world({ limits: testLimits(testCaps({ rowsPerMachine: 2 }), { uploadsPerMinute: 10 }) });
-  const res = await send(w, { records: [record({ date: DAY }), record({ date: DAY, model: "m2" })], activity: [work()] });
+  const w = await world({ limits: testLimits(testCaps({ rowsPerMachine: 3 }), { uploadsPerMinute: 10 }) });
+  const res = await send(w, { records: [record({ date: DAY }), record({ date: DAY, model: "m2" }), record({ date: DAY, model: "m3" })], activity: [work()] });
   expect(res.status).toBe(409);
   expect([activityRows(w, "B"), usageRows(w, "B")]).toEqual([0, 1]);
   expect((await send(w, { records: [record({ date: DAY })], activity: [work()] })).status).toBe(200);

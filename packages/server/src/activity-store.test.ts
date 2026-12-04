@@ -1,5 +1,6 @@
 import type { AccountLabel, ActivityRecord } from "@teamusage/shared";
 import { beforeEach, expect, test } from "vitest";
+import { work } from "./activity.fixture.js";
 import { replaceActivityDays, storedActivity } from "./activity-store.js";
 import { twoTeams, type Person } from "./company.fixture.js";
 import { countOf, writing, type Db } from "./db.js";
@@ -10,13 +11,6 @@ import { forTeam } from "./team-data.js";
 
 const DAY = "2026-11-20";
 const NEXT = "2026-11-21";
-const ACME: AccountLabel = { kind: "team", org: "Acme", plan: "team_premium" };
-
-/** One day's work counts, each number with digits of its own. */
-const work = (date: string, over: Partial<ActivityRecord> = {}): ActivityRecord => ({
-  date, agent: "claude", account: ACME, sessions: 2, edits: 30, linesAdded: 400, linesAddedExisting: 150, linesRemoved: 6000, ...over,
-});
-
 let w: ReturnType<typeof twoTeams>;
 let db: Db;
 beforeEach(() => {

@@ -24,6 +24,8 @@ const DELETE_MACHINES_USAGE = `delete from usage where rowid in (
   select rowid from usage where team_id = @teamId and machine_id in (${NAMED_MACHINES}) limit @most)`;
 /** Any of the team's usage rows. */
 const DELETE_ANY_USAGE = "delete from usage where rowid in (select rowid from usage where team_id = @teamId limit @most)";
+/** The work counts of a named machine or of a named member's machine. */
+const DELETE_MACHINES_WORK_COUNTS = `delete from activity where team_id = @teamId and machine_id in (${NAMED_MACHINES})`;
 const DELETE_MACHINES = `delete from machines where team_id = @teamId
   and (id in (select value from json_each(@machines)) or member_id in (${NAMED_MEMBERS}))`;
 const DELETE_MEMBERS = `delete from members where team_id = @teamId and id in (${NAMED_MEMBERS})`;
@@ -45,6 +47,11 @@ function deleteUsageOf(db: Db, teamId: number, what: Removal, most: number): num
   const byMachine = db.prepare(DELETE_MACHINES_USAGE).run({ ...ids, most: left }).changes;
   countRemovedRows(db, teamId, byMember + byMachine);
   return byMember + byMachine;
+}
+
+/** Deletes the work counts `what` holds in team `teamId` and takes them off its count: a few rows a machine and day. */
+function deleteWorkCountsOf(db: Db, teamId: number, what: Removal): void {
+  countRemovedRows(db, teamId, db.prepare(DELETE_MACHINES_WORK_COUNTS).run(boundIds(teamId, what)).changes);
 }
 
 /** `most` when it is a positive whole number; otherwise a RangeError, since SQLite reads a negative limit as none. */
@@ -70,12 +77,14 @@ export function removeAnyUsageSlice(db: Db, teamId: number, most: number): numbe
 }
 
 /**
- * Removes the named members with their machines, the named machines, and the usage they still hold, in one transaction.
- * The usage is deleted and counted here, before the machines and members: the cascade that would take it counts nothing.
+ * Removes the named members with their machines, the named machines, and the usage and work counts they still hold, in
+ * one transaction. Both are deleted and counted here, before the machines and members: the cascade that would take
+ * them counts nothing.
  */
 export function remove(db: Db, teamId: number, what: Removal): { members: number; machines: number } {
   return writing(db, () => {
     deleteUsageOf(db, teamId, what, NO_LIMIT);
+    deleteWorkCountsOf(db, teamId, what);
     const ids = boundIds(teamId, what);
     const machines = db.prepare(DELETE_MACHINES).run(ids).changes;
     const members = db.prepare(DELETE_MEMBERS).run(ids).changes;

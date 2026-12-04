@@ -1,17 +1,19 @@
-import type { AccountLabel, ActivityRecord } from "@teamusage/shared";
+import { accountParts, NO_ACCOUNT_PART, type AccountLabel, type ActivityRecord } from "@teamusage/shared";
 import type { Db } from "./db.js";
 
-/** The three columns of an account in `activity`: a part the label does not have is the empty string there. */
+/** The three columns of an account in `activity`: a part the label does not have is `NO_ACCOUNT_PART` there. */
 type AccountColumns = { accountKind: string; accountOrg: string; accountPlan: string };
-const MISSING = "";
 
-/** The only place that knows how a label's missing part is stored: as `MISSING`, and read back as missing. */
+/** A label as its columns, by the mapping the work counts share (`accountParts`), and the columns read back as a label. */
 const accountColumns = {
-  of: ({ kind, org, plan }: AccountLabel): AccountColumns => ({ accountKind: kind, accountOrg: org ?? MISSING, accountPlan: plan ?? MISSING }),
+  of: (account: AccountLabel): AccountColumns => {
+    const [accountKind, accountOrg, accountPlan] = accountParts(account);
+    return { accountKind, accountOrg, accountPlan };
+  },
   label: ({ accountKind, accountOrg, accountPlan }: AccountColumns): AccountLabel => ({
     kind: accountKind as AccountLabel["kind"],
-    ...(accountOrg === MISSING ? {} : { org: accountOrg }),
-    ...(accountPlan === MISSING ? {} : { plan: accountPlan as AccountLabel["plan"] }),
+    ...(accountOrg === NO_ACCOUNT_PART ? {} : { org: accountOrg }),
+    ...(accountPlan === NO_ACCOUNT_PART ? {} : { plan: accountPlan as AccountLabel["plan"] }),
   }),
 };
 

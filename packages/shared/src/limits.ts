@@ -14,6 +14,8 @@ export const MAX_COST_USD = 1e7;
 
 // Work counts: one record per day and company account. Far above what a day of work can reach.
 export const MAX_ACTIVITY_BATCH = 2000;
+/** Most accounts one list of work counts may name for one day and agent: a person works under one or two. */
+export const MAX_DAY_ACCOUNTS = 8;
 export const MAX_DAY_SESSIONS = 10_000;
 export const MAX_DAY_EDITS = 1_000_000;
 export const MAX_DAY_LINES = 100_000_000; // each of linesAdded, linesAddedExisting, linesRemoved
