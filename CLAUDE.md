@@ -42,3 +42,24 @@ The skills give the principles; the repository's own rules decide how they are b
 vanilla TypeScript built with Vite under a strict Content-Security-Policy, with every string in English and
 Russian (`packages/server/web/src/i18n.ts`). Where a skill reaches for a library or a framework, apply the idea
 with what the repository already has, and ask before adding a dependency.
+
+## Which model does which work
+
+The session that runs a plan (the controller) hands work to subagents. An agent dispatched without `model` runs on
+the controller's own model, which is the dearest one, so every dispatch names its model. Pick the cheapest that can
+do the job:
+
+| The work | Model |
+|----------|-------|
+| Running the plan: briefs, rulings, the ledger, checking a returned diff inline, talks with the owner | Fable (the session itself) |
+| A review where a miss is costly: who sees whom (access rules), what leaves a person's machine, the final review of a whole branch | Fable |
+| A task with design decisions the plan did not settle, a hard bug, a change across packages, a second attempt after Sonnet failed | Opus |
+| A task the plan spells out: routes, stores, pages, cards, tests, a fix round with a list of findings, documents | Sonnet |
+| Searching and listing, mechanical edits (a rename, a moved helper), running a command and reporting counts, `native-text` on a few strings | Haiku |
+
+- Start one step lower when unsure, and move up only after the cheaper model returned work that did not pass; say in
+  the ledger which model did what, so the next choice rests on what happened.
+- Whatever the model, an implementer saves its failing test run before it writes the code, and the controller reads
+  that file: every model has at times written the code first.
+- A small fix after a review is checked inline by the controller, not by a new agent.
+- Do not pass `effort`; the model's own default stands unless the owner asks.
