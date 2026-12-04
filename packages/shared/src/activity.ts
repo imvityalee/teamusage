@@ -65,15 +65,24 @@ export function validateActivityRecord(raw: unknown, now: Date): ActivityRecord 
 
 type ActivityResult = { ok: true; records: ActivityRecord[] } | { ok: false; error: string };
 
-/** Never throws: any malformed input yields `{ ok: false }`. */
+/** What a list may hold one record of: a day, an agent and an account (a missing part differs from every name). */
+const dayAndAccount = ({ date, agent, account }: ActivityRecord): string => JSON.stringify([date, agent, account.kind, account.org ?? null, account.plan ?? null]);
+
+/**
+ * Never throws: any malformed input yields `{ ok: false }`. A list holds a day's account once: whoever stores it
+ * replaces the day's records with the list's and does not add them up.
+ */
 export function validateActivity(list: unknown, now: Date = new Date()): ActivityResult {
   try {
     if (!Array.isArray(list)) return { ok: false, error: "activity must be an array" };
     if (list.length > MAX_ACTIVITY_BATCH) return { ok: false, error: `at most ${MAX_ACTIVITY_BATCH} activity records` };
     const records: ActivityRecord[] = [];
+    const seen = new Set<string>();
     for (let i = 0; i < list.length; i++) {
       const res = validateActivityRecord(list[i], now);
       if (typeof res === "string") return { ok: false, error: `activity[${i}]: ${res}` };
+      if (seen.has(dayAndAccount(res))) return { ok: false, error: `activity[${i}]: the same day and account twice` };
+      seen.add(dayAndAccount(res));
       records.push(res);
     }
     return { ok: true, records };

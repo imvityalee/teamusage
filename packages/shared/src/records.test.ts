@@ -89,6 +89,8 @@ test.each([
 });
 test("accepts exactly MAX_BATCH records", () =>
   expect(validateBatch({ records: Array(MAX_BATCH).fill(good) }).ok).toBe(true));
+test("a field beside the records is ignored, so a server of this version accepts a newer client's body", () =>
+  expect(validateBatch({ records: [good], activity: [{ anything: 1 }], clientVersion: "9.9.9" })).toEqual({ ok: true, records: [good] }));
 test("drops unknown extra fields", () =>
   expect(validateBatch({ records: [{ ...good, email: "a@b.c", extra: 1 }] })).toEqual({ ok: true, records: [good] }));
 test("rejects non-object bodies", () => expect(validateBatch("x").ok).toBe(false));

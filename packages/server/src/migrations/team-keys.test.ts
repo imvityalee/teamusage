@@ -51,7 +51,7 @@ test("every column of every row is copied unchanged into team 1", () => {
   expect(db.prepare("select * from machines").all()).toEqual([
     {
       team_id: 1, id: MID, member_id: 7, label: "mbp", token_hash: H,
-      created_at: "2026-10-02T02:00:00.000Z", last_sync_at: "2026-10-03T03:00:00.000Z",
+      created_at: "2026-10-02T02:00:00.000Z", last_sync_at: "2026-10-03T03:00:00.000Z", client_version: null,
     },
   ]);
   expect(db.prepare("select * from usage").all()).toEqual([

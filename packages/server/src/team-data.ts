@@ -6,7 +6,7 @@ import { endMachineSessions } from "./sessions.js";
 import { refuseBeyondLimits, type TeamLimits } from "./team-limits.js";
 import { dropExpiredUsage, oldestDateKept } from "./team-retention.js";
 import { memberIdOfEmail, remove, removeAnyUsageSlice, removeUsageSlice, type Removal } from "./team-removal.js";
-import { upsertUsage, type WriteOptions } from "./team-usage.js";
+import { upsertUsage, type SyncExtras, type WriteOptions } from "./team-usage.js";
 
 /** The machine id is already registered to a different member. */
 export class MachineOwnedError extends Error {
@@ -32,7 +32,7 @@ export interface TeamData {
     token: string;
     memberId: number;
   };
-  upsertUsage(who: { memberId: number; machineId: string }, records: UsageRecord[]): { stored: number; kept: number };
+  upsertUsage(who: { memberId: number; machineId: string }, records: UsageRecord[], extras?: SyncExtras): { stored: number; kept: number };
   listMembers(): {
     id: number;
     name: string;
@@ -139,15 +139,16 @@ function renewMachine(db: Db, teamId: number, m: { machineId: string; label: str
 /**
  * The team's upload. With `daysKept`, it first drops the team's expired rows in a transaction of their own, so that an
  * upload a cap refuses has still dropped them, and sets aside the records dated before the oldest date kept: they are
- * not written and count as kept.
+ * not written and count as kept. Work counts dated before it are set aside too.
  */
 function uploadUnderRetention(db: Db, teamId: number, o: WriteOptions, daysKept: number | undefined): TeamData["upsertUsage"] {
-  return (who, records) => {
-    if (daysKept === undefined) return upsertUsage(db, teamId, o, who, records);
+  return (who, records, extras = {}) => {
+    if (daysKept === undefined) return upsertUsage(db, teamId, o, who, records, extras);
     const oldest = oldestDateKept(o.clock(), daysKept);
     dropExpiredUsage(db, teamId, oldest);
     const current = records.filter((r) => r.date >= oldest);
-    const { stored, kept } = upsertUsage(db, teamId, o, who, current);
+    const activity = extras.activity?.filter((a) => a.date >= oldest);
+    const { stored, kept } = upsertUsage(db, teamId, o, who, current, { ...extras, activity });
     return { stored, kept: kept + records.length - current.length };
   };
 }

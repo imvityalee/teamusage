@@ -88,12 +88,18 @@ describe("the list", () => {
     expect(validateActivity(list, NOW)).toEqual({ ok: false, error: "activity must be an array" }));
   test("an empty list is accepted", () => expect(validateActivity([], NOW)).toEqual({ ok: true, records: [] }));
   test("at most MAX_ACTIVITY_BATCH records", () => {
-    const many = (n: number) => Array.from({ length: n }, () => good);
+    const many = (n: number) => Array.from({ length: n }, (_, i) => ({ ...good, account: { kind: "team", org: `Org ${i}` } }));
     expect(validateActivity(many(MAX_ACTIVITY_BATCH), NOW).ok).toBe(true);
     expect(validateActivity(many(MAX_ACTIVITY_BATCH + 1), NOW)).toEqual({ ok: false, error: "at most 2000 activity records" });
   });
+  test("the same day, agent and account twice is refused: a day's rows are replaced, not added up", () => {
+    const other = { ...good, account: { kind: "team", org: "Other" } };
+    const noPlan = { ...good, account: { kind: good.account.kind, org: good.account.org } };
+    expect(validateActivity([good, other, noPlan, { ...good, date: "2026-11-24" }, { ...good, agent: "codex", account: { kind: "team" } }], NOW).ok).toBe(true);
+    expect(validateActivity([good, other, { ...good, sessions: 9 }], NOW)).toEqual({ ok: false, error: "activity[2]: the same day and account twice" });
+  });
   test("the error names the record that is wrong", () =>
-    expect(validateActivity([good, good, { ...good, edits: -1 }], NOW)).toMatchObject({ error: expect.stringMatching(/^activity\[2\]: /) }));
+    expect(validateActivity([good, { ...good, date: "2026-11-17" }, { ...good, edits: -1 }], NOW)).toMatchObject({ error: expect.stringMatching(/^activity\[2\]: /) }));
   test("input that throws when read is refused, not thrown", () => {
     const hostile = new Proxy([], { get: () => { throw new Error("boom"); } });
     expect(validateActivity(hostile, NOW)).toEqual({ ok: false, error: "malformed activity" });

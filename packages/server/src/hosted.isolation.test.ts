@@ -187,7 +187,7 @@ describe("codes", () => {
     const [teamId, at] = [w.teams[code].id, new Date().toISOString()];
     expected[code].members.push({ id: memberId, team_id: teamId, email, name: "New Joiner", created_at: at, group_id: null });
     expected[code].machines.push({
-      team_id: teamId, id: machineId, member_id: memberId, label: "joiner-laptop", token_hash: sha256(token), created_at: at, last_sync_at: null,
+      team_id: teamId, id: machineId, member_id: memberId, label: "joiner-laptop", token_hash: sha256(token), created_at: at, last_sync_at: null, client_version: null,
     });
     expectRowsAsExpected();
   });

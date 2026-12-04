@@ -10,6 +10,7 @@ import type { Step } from "../migrate.js";
 // the account is the empty string; one function, written with the work counts' store, turns the label's missing part
 // into '' and back. `lines_added` is the total as Claude Code's own analytics count it; `lines_added_existing` is its
 // part that went into files that already existed.
+// `machines.client_version` is the version of the client that sent the machine's last sync; null until a sync names one.
 // `activity_by_day` holds everything the company view reads of a team's days, in the order it groups them (day, then
 // member), so a read is one range of the index and never opens the table.
 const COMPANY_VIEW = `
@@ -56,9 +57,13 @@ create table activity (
   foreign key (member_id, team_id) references members(id, team_id) on delete cascade
 );
 create index activity_by_day on activity (team_id, date, member_id, sessions, edits, lines_added, lines_added_existing, lines_removed);
+alter table machines add column client_version text;
 `;
 
-/** Adds the groups, the seat prices, the table of work counts and the team's two settings for the company view. */
+/**
+ * Adds the groups, the seat prices, the table of work counts, the team's two settings for the company view and the
+ * version of a machine's client.
+ */
 export const companyView: Step = (db) => {
   db.exec(COMPANY_VIEW);
 };

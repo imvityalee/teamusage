@@ -1,9 +1,11 @@
 import type { Context, Hono } from "hono";
-import { isDisplayName, isEmail, validateBatch, type UsageRecord } from "@teamusage/shared";
+import { isDisplayName, isEmail } from "@teamusage/shared";
 import type { RouteContext } from "./app-context.js";
+import { clientVersionOf } from "./client-version.js";
 import { bearerToken, fail, readJson } from "./http.js";
 import { createLimiter, MINUTE_MS } from "./limiter.js";
 import { limitAnswer, secondsToUtcMidnight } from "./limit-answers.js";
+import { parseSyncBody, type SyncBody } from "./sync-body.js";
 import { authenticate, isMachineId, MachineOwnedError, type MachineIdentity } from "./team-data.js";
 import { LimitError } from "./team-limits.js";
 
@@ -57,18 +59,21 @@ export function machineRoutes(app: Hono, ctx: RouteContext): void {
 
   /**
    * Refuses the batch when its token no longer opens the machine `who` it opened before the body was read, or when the
-   * team has used up its budget; otherwise counts it against the budget and stores it. Nothing here is awaited, so no
-   * removal and no other upload of the team comes between the checks and the store.
+   * team has used up its budget; otherwise counts it against the budget (its usage records and its work counts alike)
+   * and stores it, with the version its client names. Nothing here is awaited, so no removal and no other upload of
+   * the team comes between the checks and the store.
    */
-  const store = (c: Context, token: string, who: MachineIdentity, records: UsageRecord[]): Response => {
+  const store = (c: Context, token: string, who: MachineIdentity, { records, activity }: SyncBody): Response => {
     // The machine may have been removed, or its team deleted, while this body was read.
     if (!sameMachine(authenticate(db, token), who)) return fail(c, 401, "unauthorized");
     // Other uploads of the team may have been counted while this body was read.
     const overBudget = teamOverBudget(c, who.teamId);
     if (overBudget) return overBudget;
-    if (records.length > 0) limits?.teamRecords.count(String(who.teamId), records.length);
+    const entries = records.length + (activity?.length ?? 0);
+    if (entries > 0) limits?.teamRecords.count(String(who.teamId), entries);
     try {
-      return c.json(team(who.teamId).upsertUsage(who, records));
+      const clientVersion = clientVersionOf(c.req.header("User-Agent"));
+      return c.json(team(who.teamId).upsertUsage(who, records, { activity, clientVersion }));
     } catch (err) {
       return refused(c, err);
     }
@@ -100,8 +105,8 @@ export function machineRoutes(app: Hono, ctx: RouteContext): void {
     if (overBudget) return overBudget;
     const body = await readJson(c);
     if (body === undefined) return fail(c, 400, "invalid JSON body");
-    const batch = validateBatch(body, new Date(ctx.now()));
-    if (!batch.ok) return fail(c, 400, batch.error);
-    return store(c, token, who, batch.records);
+    const sync = parseSyncBody(body, new Date(ctx.now()));
+    if (!sync.ok) return fail(c, 400, sync.error);
+    return store(c, token, who, sync);
   });
 }

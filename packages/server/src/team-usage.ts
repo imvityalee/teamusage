@@ -1,10 +1,17 @@
-import type { UsageRecord } from "@teamusage/shared";
+import type { ActivityRecord, UsageRecord } from "@teamusage/shared";
+import { replaceActivityDays } from "./activity-store.js";
 import { writing, type Db } from "./db.js";
 import { refuseBeyondLimits, type TeamLimits } from "./team-limits.js";
 import { countAddedRows } from "./usage-counts.js";
 
 /** How a team's rows are written: `clock` gives the time written to them; `limits`, when set, bound what the team may hold. */
 export type WriteOptions = { clock: () => string; limits: TeamLimits | undefined };
+
+/**
+ * What a sync sends besides its usage records: the work counts, when its client sends them, and the client's version,
+ * null when it named none.
+ */
+export type SyncExtras = { activity?: ActivityRecord[]; clientVersion?: string | null };
 
 /** The number of usage rows machine `machineId` of team `teamId` holds. */
 function machineRows(db: Db, teamId: number, machineId: string): number {
@@ -14,8 +21,9 @@ function machineRows(db: Db, teamId: number, machineId: string): number {
 
 /**
  * Stores the records of one machine of team `teamId` and counts the rows it added; `o.clock` gives the time written to
- * `last_sync_at` and the UTC date the new rows are counted on. When `o.limits` are set and the records would add a row
- * beyond one, throws `LimitError` and stores nothing of them.
+ * `last_sync_at` and the UTC date the new rows are counted on. The work counts of `extras` are stored and the client's
+ * version is written to the machine in the same transaction. When `o.limits` are set and the records would add a row
+ * beyond one, throws `LimitError` and stores nothing of the sync.
  */
 export function upsertUsage(
   db: Db,
@@ -23,6 +31,7 @@ export function upsertUsage(
   o: WriteOptions,
   who: { memberId: number; machineId: string },
   records: UsageRecord[],
+  extras: SyncExtras = {},
 ): { stored: number; kept: number } {
   // The label changes only when tokens grew (or none is stored yet); a record without a label never clears one.
   // Kind and org share one condition and are set in the same statement, so they change together.
@@ -78,6 +87,7 @@ export function upsertUsage(
       if (res.changes > 0) stored++;
       else kept++;
     }
+    if (extras.activity) replaceActivityDays(db, teamId, who, extras.activity);
     const at = o.clock();
     const rowsAfter = machineRows(db, teamId, who.machineId);
     const added = rowsAfter - rowsBefore;
@@ -89,7 +99,7 @@ export function upsertUsage(
         { limit: "team-rows-per-day", wouldHold: counts.addedToday, cap: l.rowsAddedPerDay },
       ]);
     }
-    db.prepare("update machines set last_sync_at = ? where team_id = ? and id = ?").run(at, teamId, who.machineId);
+    db.prepare("update machines set last_sync_at = ?, client_version = ? where team_id = ? and id = ?").run(at, extras.clientVersion ?? null, teamId, who.machineId);
     return { stored, kept };
   });
 }

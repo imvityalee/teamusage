@@ -1,10 +1,12 @@
 import { addDays } from "@teamusage/shared";
+import { dropActivityBefore } from "./activity-store.js";
 import { writing, type Db } from "./db.js";
 import { countRemovedRows } from "./usage-counts.js";
 
 /**
- * Days of usage a hosted team keeps. A row dated more than this many days before today (UTC) is dropped at the team's
- * next uploads, at most `EXPIRED_ROWS_PER_UPLOAD` at each; a team that does not upload keeps it.
+ * Days of usage a hosted team keeps, and of work counts with it. A row dated more than this many days before today
+ * (UTC) is dropped at the team's next uploads, at most `EXPIRED_ROWS_PER_UPLOAD` of each kind at each; a team that
+ * does not upload keeps it.
  */
 export const USAGE_DAYS_KEPT = 730;
 
@@ -16,7 +18,10 @@ export function oldestDateKept(at: string, daysKept: number): string {
   return addDays(new Date(at).toISOString().slice(0, 10), -daysKept);
 }
 
-/** Drops up to `most` of team `teamId`'s usage rows dated before `oldest` and takes them off its count; returns how many. */
+/**
+ * Drops up to `most` of team `teamId`'s usage rows dated before `oldest` and takes them off its count, and up to `most`
+ * of its work counts dated before it; returns how many usage rows.
+ */
 export function dropExpiredUsage(db: Db, teamId: number, oldest: string, most = EXPIRED_ROWS_PER_UPLOAD): number {
   return writing(db, () => {
     // The oldest dates go first, found through usage_by_day, which starts with (team_id, date).
@@ -26,6 +31,7 @@ export function dropExpiredUsage(db: Db, teamId: number, oldest: string, most = 
       )
       .run(teamId, oldest, most).changes;
     if (dropped > 0) countRemovedRows(db, teamId, dropped);
+    dropActivityBefore(db, teamId, oldest, most);
     return dropped;
   });
 }
