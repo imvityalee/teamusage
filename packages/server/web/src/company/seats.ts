@@ -7,6 +7,7 @@ import { monthLabel } from "./months.js";
 import { segmentBar } from "./stage-bar.js";
 import { MEMBER_STAGES, stageLabel, withNotConnected } from "./stages.js";
 import { tc } from "./strings.js";
+import { scrollRegion } from "./scroll-region.js";
 
 /** Seats (role holders): the last full month per plan, with the stages of the people on it, the seat price and the usage at API prices (an estimate). */
 
@@ -55,7 +56,7 @@ export function seatsSection(doc: Document, lang: Lang, seats: CompanySeats): HT
     { class: "block seats" },
     h(doc, "h2", {}, tc(lang, "seatsTitle")),
     h(doc, "p", { class: "block-note" }, tc(lang, "seatsMonthNote", { month: monthLabel(lang, seats.month, true) })),
-    h(doc, "div", { class: "scroll" }, table),
+    scrollRegion(doc, tc(lang, "seatsTitle"), table),
     h(doc, "p", { class: "block-note seats-unused" }, tc(lang, "seatsUnused")),
   );
 }

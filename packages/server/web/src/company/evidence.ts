@@ -6,6 +6,7 @@ import { dayOfTime } from "./people-data.js";
 import { dayStrip, daysTable } from "./evidence-days.js";
 import { evidenceSum } from "./evidence-sum.js";
 import { tc } from "./strings.js";
+import { scrollRegion } from "./scroll-region.js";
 
 /**
  * A person's evidence: the score as a sum, the 28 days as a strip and a table, and the completeness line. It is a block
@@ -27,7 +28,7 @@ function completenessLine(doc: Document, lang: Lang, c: EvidenceCompleteness): H
 }
 
 export function evidenceBody(doc: Document, lang: Lang, evidence: MemberEvidence, completeness: EvidenceCompleteness): HTMLElement {
-  const days = evidence.days.length === 0 ? [] : [h(doc, "h3", {}, tc(lang, "daysTitle")), dayStrip(doc, lang, evidence.days), h(doc, "div", { class: "scroll" }, daysTable(doc, lang, evidence.days))];
+  const days = evidence.days.length === 0 ? [] : [h(doc, "h3", {}, tc(lang, "daysTitle")), dayStrip(doc, lang, evidence.days), scrollRegion(doc, tc(lang, "daysTitle"), daysTable(doc, lang, evidence.days))];
   return h(doc, "div", { class: "evidence" }, ...evidenceSum(doc, lang, evidence), ...days, completenessLine(doc, lang, completeness));
 }
 

@@ -15,7 +15,7 @@ import { trendSection } from "./trend.js";
 
 /** The blocks under the title row, each in a container of company.html, drawn only when the answer holds its part. */
 
-export const SLOT_IDS = ["own-score", "own-evidence", "tiles", "stages", "trend", "groups", "people", "attention", "seats", "empty"] as const;
+export const SLOT_IDS = ["own-score", "own-evidence", "tiles", "stages", "trend", "groups", "attention", "seats", "people", "empty"] as const;
 type SlotId = (typeof SLOT_IDS)[number];
 export type Slots = Record<SlotId, HTMLElement>;
 

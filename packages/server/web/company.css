@@ -1,13 +1,15 @@
 /* `/company`: the company view. Loads after site.css. */
 
 /* The stage colours, defined once: one ordered blue scale from Daily (the most) to Not started, and a neutral grey for
-   Not connected. Light and dark each hold their own steps from the same ramp: every step is at least 3:1 against the card
-   and the steps stay apart (the numbers are in the task's evidence, `contrast.md`). Colour is never the only carrier: every stage is named in a legend and a table. */
+   Not connected. Light and dark each hold their own steps from the same ramp, spread so that neighbours are told apart
+   (OKLab 12.6 or more). The step nearest the card clears 2:1 and the others 3:1: below the 3:1 that WCAG 1.4.11 asks of
+   graphics, which holds here only because colour never carries a stage alone: every stage is named in the legend and the
+   tables beside each bar. Numbers in `stage-colours.md` of the hand check's evidence (2026-12-10). */
 :root {
-  --stage-daily: #104784; --stage-regular: #1660b5; --stage-occasional: #1c78e0; --stage-not-started: #4e96e9; --stage-not-connected: #a1a1a6;
+  --stage-daily: #0e3d7e; --stage-regular: #1b64be; --stage-occasional: #338ced; --stage-not-started: #84b9f3; --stage-not-connected: #a1a1a6;
 }
 @media (prefers-color-scheme: dark) {
-  :root { --stage-daily: #95c0f2; --stage-regular: #5d9feb; --stage-occasional: #3084e5; --stage-not-started: #1867c2; --stage-not-connected: #8e8e93; }
+  :root { --stage-daily: #b6d5f8; --stage-regular: #6aabf1; --stage-occasional: #257de0; --stage-not-started: #1757ac; --stage-not-connected: #8e8e93; }
 }
 .stage-daily { fill: var(--stage-daily); background: var(--stage-daily); }
 .stage-regular { fill: var(--stage-regular); background: var(--stage-regular); }
@@ -87,6 +89,9 @@
 .data-table td.l { white-space: normal; min-width: 120px; overflow-wrap: anywhere; }
 .data-table tr.sum-row th, .data-table tr.sum-row td { font-weight: 600; border-bottom: 0; }
 .people-table th[scope="row"] { max-width: 240px; }
+/* The counts' heads may take two lines, so the whole table fits a laptop's width without the Data column cut off */
+.people-table th[scope="col"]:not(.l) { white-space: normal; min-width: 72px; }
+.company .scroll:focus-visible, .evidence .scroll:focus-visible { outline: 2px solid var(--link); outline-offset: 2px; border-radius: 8px; }
 .person-name { display: inline-flex; align-items: center; min-height: 44px; max-width: 100%; padding: 0; border: 0; background: none; color: var(--link); font: inherit; font-weight: 600; text-align: left; cursor: pointer; overflow-wrap: anywhere; -webkit-user-select: none; user-select: none; }
 .person-name:active { opacity: .6; }
 .person-name:focus-visible, .note-btn:focus-visible { outline: 2px solid var(--link); outline-offset: 2px; border-radius: 6px; }

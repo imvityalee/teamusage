@@ -6,6 +6,7 @@ import { medianText } from "./median.js";
 import { segmentBar } from "./stage-bar.js";
 import { STAGE_ORDER, stageLabel, withNotConnected } from "./stages.js";
 import { tc } from "./strings.js";
+import { scrollRegion } from "./scroll-region.js";
 
 /** Groups: a table with the people (connected of headcount), a small stage bar and the median score. */
 
@@ -46,7 +47,7 @@ export function groupsSection(doc: Document, lang: Lang, groups: readonly GroupC
   if (groups.length === 0) return null;
   const heads = (["colGroup", "colPeople", "colStages", "colMedian"] as const).map((key) => h(doc, "th", { scope: "col" }, tc(lang, key)));
   const table = h(doc, "table", { class: "groups-table", "aria-label": tc(lang, "groupsTitle") }, h(doc, "thead", {}, h(doc, "tr", {}, ...heads)), h(doc, "tbody", {}, ...groups.map((g) => row(doc, lang, g))));
-  const section = h(doc, "section", { class: "block groups" }, h(doc, "h2", {}, tc(lang, "groupsTitle")), h(doc, "div", { class: "scroll" }, table));
+  const section = h(doc, "section", { class: "block groups" }, h(doc, "h2", {}, tc(lang, "groupsTitle")), scrollRegion(doc, tc(lang, "groupsTitle"), table));
   if (groups.some((g) => g.merged)) section.append(h(doc, "p", { class: "block-note groups-merged" }, tc(lang, "groupsMerged")));
   return section;
 }

@@ -18,30 +18,30 @@ describe("the sum", () => {
     expect(evidenceOf()).toMatchObject({ score: 67, stage: "regular" });
   });
 
-  test("the three parts to three decimals, their sum, and the score rounded once: the printed column adds up", () => {
+  test("the three parts to at most three decimals, with no trailing zeros, their sum, and the score rounded once: the printed column adds up", () => {
     const el = body();
     expect(el.querySelector(".evidence-head")?.textContent).toBe("Regular · 67, formula version 1");
-    expect(rowsOf(el, ".evidence-sum")).toEqual([["Part", "Points"], ["Regularity", "43.750"], ["Consistency", "20.000"], ["Depth", "3.010"], ["Sum", "66.760"], ["Score, rounded", "67"]]);
+    expect(rowsOf(el, ".evidence-sum")).toEqual([["Part", "Points"], ["Regularity", "43.75"], ["Consistency", "20"], ["Depth", "3.01"], ["Sum", "66.76"], ["Score, rounded", "67"]]);
     expect(el.querySelector(".evidence-active")?.textContent).toBe("Active days in the window: 14 of 28");
   });
 
   test("in Russian the parts and their sum have a decimal comma", () => {
     const el = body("ru", { score: 16, parts: { regularity: 3.125, consistency: 5, depth: 7.4659 } });
-    expect(rowsOf(el, ".evidence-sum").slice(1)).toEqual([["Регулярность", "3,125"], ["Постоянство", "5,000"], ["Глубина", "7,465"], ["Сумма", "15,590"], ["Балл после округления", "16"]]);
+    expect(rowsOf(el, ".evidence-sum").slice(1)).toEqual([["Регулярность", "3,125"], ["Постоянство", "5"], ["Глубина", "7,465"], ["Сумма", "15,59"], ["Балл после округления", "16"]]);
   });
 
   test("the sum is the sum of the parts as printed, and rounds to the score even a hair under a half", () => {
     const small = body("en", { score: 16, parts: { regularity: 3.125, consistency: 5, depth: 7.4659 } });
-    expect(rowsOf(small, ".evidence-sum").slice(1)).toEqual([["Regularity", "3.125"], ["Consistency", "5.000"], ["Depth", "7.465"], ["Sum", "15.590"], ["Score, rounded", "16"]]);
+    expect(rowsOf(small, ".evidence-sum").slice(1)).toEqual([["Regularity", "3.125"], ["Consistency", "5"], ["Depth", "7.465"], ["Sum", "15.59"], ["Score, rounded", "16"]]);
     const edge = body("en", { score: 72, parts: { regularity: 43.75, consistency: 20, depth: 8.74996 } });
-    expect(rowsOf(edge, ".evidence-sum").slice(1)).toEqual([["Regularity", "43.750"], ["Consistency", "20.000"], ["Depth", "8.749"], ["Sum", "72.499"], ["Score, rounded", "72"]]);
+    expect(rowsOf(edge, ".evidence-sum").slice(1)).toEqual([["Regularity", "43.75"], ["Consistency", "20"], ["Depth", "8.749"], ["Sum", "72.499"], ["Score, rounded", "72"]]);
   });
 
   test("a score of 0 and of 100, with parts that are not round", () => {
     const zero = body("en", { score: 0, stage: "not_started", parts: { regularity: 0, consistency: 0, depth: 0 }, days: days28({ scoreTokens: 0, active: false }) });
-    expect(rowsOf(zero, ".evidence-sum").slice(-2)).toEqual([["Sum", "0.000"], ["Score, rounded", "0"]]);
+    expect(rowsOf(zero, ".evidence-sum").slice(-2)).toEqual([["Sum", "0"], ["Score, rounded", "0"]]);
     const top = body("en", { score: 100, stage: "daily", parts: { regularity: 50, consistency: 20, depth: 30 } });
-    expect(rowsOf(top, ".evidence-sum").slice(-2)).toEqual([["Sum", "100.000"], ["Score, rounded", "100"]]);
+    expect(rowsOf(top, ".evidence-sum").slice(-2)).toEqual([["Sum", "100"], ["Score, rounded", "100"]]);
     const odd = body("en", { parts: { regularity: 43.75, consistency: 15, depth: 12.3456 } });
     expect(rowsOf(odd, ".evidence-sum")[4]).toEqual(["Sum", "71.095"]);
   });
@@ -55,10 +55,15 @@ describe("the sum", () => {
     expect(median(tokens())).toBeUndefined();
   });
 
+  test("the days table's scroller can be reached from the keyboard and is named after its heading", () => {
+    const scroller = body().querySelector(".scroll") as HTMLElement;
+    expect([scroller.getAttribute("tabindex"), scroller.getAttribute("role"), scroller.getAttribute("aria-label")]).toEqual(["0", "region", "The 28 days"]);
+  });
+
   test("in Russian", () => {
     const el = body("ru");
     expect(el.querySelector(".evidence-head")?.textContent).toBe("Регулярно · 67, версия формулы 1");
-    expect(rowsOf(el, ".evidence-sum")[1]).toEqual(["Регулярность", "43,750"]);
+    expect(rowsOf(el, ".evidence-sum")[1]).toEqual(["Регулярность", "43,75"]);
     expect(el.querySelector(".evidence-active")?.textContent).toBe("Активных дней в окне: 14 из 28");
   });
 

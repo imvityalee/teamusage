@@ -8,6 +8,7 @@ import { nextPeopleSort, sortPeople, type PeopleBy, type PeopleSort } from "./pe
 import { sessionsNoteButton } from "./sessions-note.js";
 import { stageLabel } from "./stages.js";
 import { tc, type CompanyKey } from "./strings.js";
+import { scrollRegion } from "./scroll-region.js";
 
 /**
  * People (name viewers): one row for each person the answer names, by name at first; a column head sorts by it. There is
@@ -109,5 +110,5 @@ export function peopleSection(doc: Document, lang: Lang, view: CompanyView, hand
     if (person !== undefined && opener) handlers.open(person, opener);
   });
   draw();
-  return h(doc, "section", { class: "block people" }, h(doc, "h2", {}, tc(lang, "peopleTitle")), h(doc, "p", { class: "block-note" }, tc(lang, "peopleNote")), h(doc, "div", { class: "scroll" }, table));
+  return h(doc, "section", { class: "block people" }, h(doc, "h2", {}, tc(lang, "peopleTitle")), h(doc, "p", { class: "block-note" }, tc(lang, "peopleNote")), scrollRegion(doc, tc(lang, "peopleTitle"), table));
 }

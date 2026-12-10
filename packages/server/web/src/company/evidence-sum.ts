@@ -6,7 +6,8 @@ import { stageLabel } from "./stages.js";
 import { tc } from "./strings.js";
 
 /**
- * The score as a sum an auditor can add up: the three parts to three decimals, their sum, and the one rounding that gives
+ * The score as a sum an auditor can add up: the three parts to at most three decimals (no trailing zeros, so that 50 never
+ * reads as «50.000», fifty thousand), their sum, and the one rounding that gives
  * the score. Each part is cut at the third decimal and the sum is the sum of the parts as printed, so the column adds up;
  * only the depth has more decimals than that (regularity is a multiple of 3.125, consistency of 5), so the cut sum is
  * the true sum cut, and it rounds to the score the server gave.
@@ -17,7 +18,7 @@ const THOUSANDTHS = 1000;
 const EPSILON = 1e-7;
 
 const cutToThousandths = (points: number): number => Math.floor(points * THOUSANDTHS + EPSILON);
-const printed = (lang: Lang, thousandths: number): string => decimal(lang, thousandths / THOUSANDTHS, 3);
+const printed = (lang: Lang, thousandths: number): string => decimal(lang, thousandths / THOUSANDTHS, 3, 0);
 
 function row(doc: Document, label: string, value: string, total = false): HTMLElement {
   return h(doc, "tr", total ? { class: "sum-row" } : {}, h(doc, "th", { scope: "row", class: "l" }, label), h(doc, "td", { class: "num" }, value));

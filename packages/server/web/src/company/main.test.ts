@@ -167,3 +167,22 @@ describe("a busy answer", () => {
     expect(text("#failed-text")).toBe("Still too many requests for this team's statistics. Try again in a minute.");
   });
 });
+
+describe("the header", () => {
+  test("a member's header says they signed in from their agent and offers Sign out, as the dashboard does, in both languages", async () => {
+    page = await bootCompany(asMember(), json(nameless()));
+    expect(visible(page, "#account")).toBe(true);
+    expect(text("#login")).toBe("Signed in from your agent");
+    expect(visible(page, "#initials")).toBe(false);
+    expect(visible(page, "#your-teams")).toBe(false);
+    expect(visible(page, "#sign-out")).toBe(true);
+    page.$('#lang [data-lang="ru"]').click();
+    expect(text("#login")).toBe("Вы вошли через своего агента");
+  });
+
+  test("a GitHub user's header: initials, @login and Your teams", async () => {
+    page = await bootCompany(asUser("owner"), json(fullView()));
+    expect(text("#login")).toMatch(/^@/);
+    expect(visible(page, "#your-teams")).toBe(true);
+  });
+});

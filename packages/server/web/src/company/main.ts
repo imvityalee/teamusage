@@ -2,7 +2,7 @@ import type { CompanyView } from "@teamusage/shared";
 import { busyRetry } from "../dashboard/busy-retry.js";
 import type { Text } from "../dashboard/strings.js";
 import type { Lang } from "../lang.js";
-import { paintAccount } from "../site/account.js";
+import { paintAccount, paintAgentAccount } from "../site/account.js";
 import { applyText, languageSwitch } from "../site/i18n.js";
 import { reloadWhenRestored } from "../site/restored.js";
 import { me, type MeAnswer } from "../site/session.js";
@@ -40,6 +40,8 @@ let lang: Lang = languageSwitch(document, (next) => {
 });
 let view: PageView | "loading" = team === null ? "notFound" : "loading";
 let login: string | null = null;
+/** A member signed in from their agent: the header says so, as the dashboard does. */
+let member = false;
 let access: Access | null = null;
 let answer: CompanyView | null = null;
 let failure: Failure = { kind: "failed" };
@@ -71,7 +73,8 @@ function paint(): void {
   ui.failedText.textContent = waiting !== null && view === "failed" ? waiting(lang) : isTooLarge(failure) ? tc(lang, "tooLarge") : failureText(lang, failure);
   ui.retry.hidden = isTooLarge(failure);
   ui.retry.disabled = retrying;
-  paintAccount(document, view === "signedOut" ? null : login);
+  if (member && view !== "signedOut") paintAgentAccount(document, tc(lang, "fromAgent"));
+  else paintAccount(document, view === "signedOut" ? null : login);
   signOut.paint();
 }
 
@@ -88,6 +91,7 @@ async function load(): Promise<void> {
   const now = new Date();
   const [session, result] = await Promise.all([me(), getCompany(team, pageDate(location.search, now), namesOff(location.search))]);
   login = session.kind === "me" && session.me.kind === "user" ? session.me.login : null;
+  member = session.kind === "me" && session.me.kind === "member";
   const reach = accessOf(team, session);
   const next = typeof reach === "string" ? reach : answerView(result);
   dropAnswer();

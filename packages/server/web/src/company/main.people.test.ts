@@ -23,6 +23,22 @@ describe("what each asker sees", () => {
     expect(slotText("names-slot")).toBe("Hide names");
   });
 
+  test("the long people table comes after the short blocks, so the attention list and the seats are not under hundreds of rows", async () => {
+    page = await bootCompany(asUser("owner"), json(ownerView()));
+    const order = [...page.$(".company").children].map((el) => el.id).filter((id) => id !== "" && visible(page, `#${id}`));
+    expect(order).toEqual(["tiles", "stages", "trend", "groups", "attention", "seats", "people"]);
+  });
+
+  test("every table's scroller can be reached and scrolled from the keyboard, and is named after its block", async () => {
+    page = await bootCompany(asUser("owner"), json(ownerView()));
+    const scrollers = [...page.doc.querySelectorAll<HTMLElement>(".company .scroll")];
+    expect(scrollers.map((s) => [s.getAttribute("tabindex"), s.getAttribute("role"), s.getAttribute("aria-label")])).toEqual([
+      ["0", "region", "Groups"],
+      ["0", "region", "Seats"],
+      ["0", "region", "People"],
+    ]);
+  });
+
   test("an owner who arrived with names=off: no name anywhere, the two counts, no people table, a switch to show names again", async () => {
     page = await bootCompany(asUser("owner"), json(ownerNoNames()), "&names=off");
     expect(page.calls[1]?.url).toBe(`/api/company?team=${T}&to=${TO}&names=off`);
