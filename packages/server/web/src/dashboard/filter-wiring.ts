@@ -1,20 +1,18 @@
-import { fitPopover, FILTER_TEXT, type FilterBarHandlers } from "../filterbar.js";
+import { FILTER_TEXT, type FilterBarHandlers } from "../filterbar.js";
 import { equalFilters, LIMITS, NO_FILTERS, toggleAgent, toggleKey, toggleModel, type FilterKind, type Filters, type Toggled } from "../filters.js";
 import { focusQuietly, isMovingFocus } from "./focus.js";
 import type { DashboardState } from "./state.js";
-import type { ui as Ui } from "./ui.js";
 
-/** The filter bar's events: what a press on a filter, a chip or the popover's edges does to the state, and the requests and repaints that follow. */
+/** The Filter menu's events: what a press on one of its lines, a tick, a chip or outside the open list does to the state, and the requests and repaints that follow. */
 
 export type FilterWiringDeps = {
   state: DashboardState;
-  ui: typeof Ui;
   /** Loads the current range, route and filters. */
   load: () => void;
   paintFilters: () => void;
 };
 
-export function wireFilters({ state, ui, load, paintFilters }: FilterWiringDeps): FilterBarHandlers {
+export function wireFilters({ state, load, paintFilters }: FilterWiringDeps): FilterBarHandlers {
   /** A new filter applies at once: one request, with the usual abort of the one before. */
   function setFilters(next: Filters): void {
     state.note = null;
@@ -90,6 +88,5 @@ export function wireFilters({ state, ui, load, paintFilters }: FilterWiringDeps)
   }
   document.addEventListener("click", closeIfOutside);
   document.addEventListener("focusin", closeIfOutside);
-  window.addEventListener("resize", () => fitPopover(ui.filterControls));
   return handlers;
 }

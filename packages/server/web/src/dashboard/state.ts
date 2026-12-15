@@ -1,4 +1,5 @@
 import type { Stats } from "@teamusage/shared";
+import type { Metric } from "../chart.js";
 import { NO_FILTERS, type FilterKind, type Filters } from "../filters.js";
 import { loadLang, pickLang, type Lang, type MessageKey } from "../i18n.js";
 import { parseRoute, type Route } from "../route.js";
@@ -11,6 +12,8 @@ import type { Text } from "./strings.js";
 /** What the dashboard's page holds between paints. */
 
 export type Preset = 30 | 90 | 180;
+/** The menus of the filter bar. */
+export type Menu = "period" | "filter";
 export type Message = { key: MessageKey; vars?: Record<string, string | number> };
 /**
  * What `#stats` shows: the answer for the route and filters it was loaded for, which may lag the URL and the
@@ -38,10 +41,15 @@ export interface DashboardState {
   members: MembersTable;
   /** The agent, model, account and plan filters. Only here: sent as query parameters, never stored or put in the URL. */
   filters: Filters;
+  /** The open menu of the filter bar. */
+  menu: Menu | null;
+  /** The list that is open inside the Filter menu. */
   open: FilterKind | null;
   /** The models search text: a plain substring match on the rows already drawn; never sent or stored. */
   modelQuery: string;
   note: Message | null;
+  /** What the chart and the large figure measure. Only here: a reload starts with tokens. */
+  metric: Metric;
   /** The team's unfiltered total for the last team period loaded, for "N% of the team's tokens". */
   team: { from: string; to: string; tokens: number } | null;
   request: AbortController | null;
@@ -62,9 +70,11 @@ export const newState = (): DashboardState => ({
   query: "",
   members: newTable(),
   filters: NO_FILTERS,
+  menu: null,
   open: null,
   modelQuery: "",
   note: null,
+  metric: "tokens",
   team: null,
   request: null,
   status: null,

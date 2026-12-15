@@ -20,6 +20,13 @@ describe("members table", () => {
     expect(r.map((row) => row.querySelector(".avatar")?.getAttribute("aria-hidden"))).toEqual(["true", "true", "true"]);
   });
 
+  test("a member's tokens of a million or more read short and carry the exact count as their hint", () => {
+    const stats = statsFixture();
+    (stats.members[0] as Stats["members"][number]).tokens = 44_200_000;
+    const cell = rows(render(stats), "members")[0]?.querySelectorAll("td")[0];
+    expect([cell?.textContent, cell?.getAttribute("title")]).toEqual(["44.2M", "44,200,000"]);
+  });
+
   test("a last sync 7 or more days ago, or none at all, is marked stale, in words and colour", () => {
     const r = rows(render(), "members");
     expect(r.map((row) => row.querySelectorAll("td")[4]?.classList.contains("stale"))).toEqual([false, true, true]);
@@ -232,7 +239,9 @@ describe("member search", () => {
     expect(rows(root, "members")).toHaveLength(0);
     expect(count(root)?.textContent).toBe("No members match");
     expect((root.querySelector("#members")?.closest(".scroll") as HTMLElement).hidden).toBe(true);
-    expect(root.querySelector("b")).toBeNull();
+    // The query is text: no <b> in the members panel (the card above it has its own, for the figures).
+    expect(root.querySelector("#members-count")?.closest("section")?.querySelector("b")).toBeNull();
+    expect(root.querySelector("#members-count")?.closest("section")).not.toBeNull();
     expect(renderQuery("zzz", "ru").querySelector("#members-count")?.textContent).toBe("Участники не найдены");
   });
 

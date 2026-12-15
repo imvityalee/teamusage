@@ -1,9 +1,11 @@
 import { checkRange, localIsoDate, MAX_RANGE_DAYS, presetRange, type Stats } from "@teamusage/shared";
 import { fetchStats } from "./api.js";
+import type { Metric } from "./chart.js";
 import { busyRetry } from "./dashboard/busy-retry.js";
 import { ownScore as ownScoreReader, renderOwnScore } from "./dashboard/own-score.js";
 import { dashboardFrame } from "./dashboard/frame.js";
 import { wireFilters } from "./dashboard/filter-wiring.js";
+import { wireMenus } from "./dashboard/menus.js";
 import { rememberFocus, restoreFocus } from "./dashboard/focus.js";
 import { applyMemberSearch } from "./dashboard/members-panel.js";
 import { newState, type Message, type Preset } from "./dashboard/state.js";
@@ -11,9 +13,9 @@ import { dashboardStart } from "./dashboard/start.js";
 import type { Text } from "./dashboard/strings.js";
 import { ui } from "./dashboard/ui.js";
 import { fitPopover, renderChips, renderFilterControls } from "./filterbar.js";
-import { anyFilterEmptied, availableTotal, isActive, prune, type Filters } from "./filters.js";
+import { anyFilterEmptied, availableTotal, FILTER_KINDS, isActive, prune } from "./filters.js";
 import { rangeText } from "./format.js";
-import { saveLang, t, type MessageKey } from "./i18n.js";
+import { locale, saveLang, t, type MessageKey } from "./i18n.js";
 import { applyStaticText, renderBackLink, renderMember, renderMemberHead, renderNotFound, renderStats } from "./render.js";
 import { parseRoute } from "./route.js";
 
@@ -27,7 +29,10 @@ const NOTHING: Stats["available"] = { agents: [], models: [], accounts: [], plan
 
 const today = () => localIsoDate(new Date());
 
-const handlers = wireFilters({ state, ui, load: () => void load(), paintFilters });
+const PRESET_TEXT = { 30: "past30", 90: "past90", 180: "past180" } as const satisfies Record<Preset, MessageKey>;
+
+const handlers = wireFilters({ state, load: () => void load(), paintFilters });
+const menus = wireMenus({ state, ui, paintFilters, fit: () => fitPopover(ui.filterbar) });
 
 /** The member's own "stage · score", read once for each own page; a score that arrives is drawn at once. */
 const ownScore = ownScoreReader(() => paint());
@@ -42,7 +47,7 @@ function availableShown(): Stats["available"] {
   return shown === null || shown.kind === "notFound" ? NOTHING : shown.stats.available;
 }
 
-/** The filter buttons, the open popover and the chips. */
+/** The Filter menu's button and lines, its open list and the chips. */
 function paintFilters(): void {
   const memo = rememberFocus([ui.filterControls, ui.chips]);
   const model = { available: availableShown(), filters: state.filters, open: state.open, modelQuery: state.modelQuery, note: state.note };
@@ -50,8 +55,11 @@ function paintFilters(): void {
   const chips = renderChips(document, state.filters, state.lang, handlers);
   ui.chips.replaceChildren(...chips);
   ui.chips.hidden = chips.length === 0;
+  const chosen = FILTER_KINDS.reduce((n, kind) => n + state.filters[kind].length, 0);
+  ui.filterText.textContent = chosen === 0 ? t(state.lang, "filter") : `${t(state.lang, "filter")} · ${chosen}`;
+  ui.filterBtn.classList.toggle("on", chosen > 0);
   restoreFocus(memo);
-  fitPopover(ui.filterControls);
+  fitPopover(ui.filterbar);
 }
 
 function teamTokensFor(stats: Stats): number | null {
@@ -68,7 +76,8 @@ function paint(): void {
   for (const b of ui.lang.querySelectorAll<HTMLElement>("button[data-lang]")) {
     b.setAttribute("aria-pressed", String(b.dataset.lang === lang));
   }
-  ui.sub.textContent = state.from && state.to ? rangeText(state.from, state.to, lang === "ru" ? "ru-RU" : "en-GB") : "";
+  ui.periodText.textContent = t(lang, state.preset === null ? "customRange" : PRESET_TEXT[state.preset]);
+  ui.sub.textContent = state.from && state.to ? rangeText(state.from, state.to, locale(lang)) : "";
   showMessage(ui.rangeMsg, state.rangeMsg);
   ui.statusText.textContent = state.status?.(lang) ?? "";
   ui.status.hidden = state.status === null;
@@ -76,16 +85,19 @@ function paint(): void {
   ui.stats.hidden = state.view !== "stats" && !(state.view === "waiting" && state.status === null);
   ui.filterbar.hidden = state.view !== "stats";
   ui.pageHead.hidden = state.view !== "stats";
+  menus.paint();
   paintFilters();
   const { shown } = state;
   if (shown === null) return;
+  // The card changes its own figures when the switch is pressed; the choice is kept here for the next repaint.
+  const metricOpts = { metric: state.metric, onMetric: (metric: Metric) => void (state.metric = metric) };
   // A load can finish while someone types in the search box; give them back the box they were typing in.
   const active = document.activeElement as HTMLInputElement | null;
   const typing = active?.id === "member-search" ? ([active.selectionStart, active.selectionEnd] as const) : null;
   switch (shown.kind) {
     case "team":
       ui.pageHead.replaceChildren();
-      ui.stats.replaceChildren(renderStats(document, shown.stats, lang, today(), { query: state.query, filters: shown.filters, table: state.members }));
+      ui.stats.replaceChildren(renderStats(document, shown.stats, lang, today(), { query: state.query, filters: shown.filters, table: state.members, ...metricOpts }));
       break;
     case "member": {
       const head = renderMemberHead(document, shown.stats, shown.id, lang, today());
@@ -93,7 +105,7 @@ function paint(): void {
       if (own !== null) head.append(renderOwnScore(document, lang, own));
       ui.pageHead.replaceChildren(head);
       ui.stats.replaceChildren(
-        renderMember(document, shown.stats, shown.id, lang, today(), { filters: shown.filters, teamTokens: teamTokensFor(shown.stats) }),
+        renderMember(document, shown.stats, shown.id, lang, today(), { filters: shown.filters, teamTokens: teamTokensFor(shown.stats), ...metricOpts }),
       );
       const name = shown.stats.members.find((m) => m.id === shown.id)?.name;
       if (name !== undefined && state.view === "stats") document.title = t(lang, "memberTitle", { name });
@@ -221,7 +233,9 @@ function onCustomRange(): void {
 ui.range.addEventListener("click", (e) => {
   const button = (e.target as Element | null)?.closest<HTMLElement>("button[data-days]");
   const days = Number(button?.dataset.days);
-  if (PRESETS.includes(days as Preset)) selectPreset(days as Preset);
+  if (!PRESETS.includes(days as Preset)) return;
+  selectPreset(days as Preset);
+  menus.close(true);
 });
 ui.from.addEventListener("change", onCustomRange);
 ui.to.addEventListener("change", onCustomRange);

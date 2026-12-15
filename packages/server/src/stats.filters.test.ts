@@ -33,8 +33,8 @@ describe("agent and model filters", () => {
     expect(s.totals).toEqual({ tokens: 43, costUsd: 0.43, activeMembers: 2, memberCount: 2 });
     expect(s.members.map((m) => [m.name, m.tokens, m.costUsd])).toEqual([["Ann", 40, 0.4], ["Bob", 3, 0.03]]);
     expect(s.daily.filter((d) => Object.keys(d.byAgent).length > 0)).toEqual([
-      { date: "2026-11-03", byAgent: { codex: 40 } },
-      { date: "2026-11-04", byAgent: { codex: 3 } },
+      { date: "2026-11-03", byAgent: { codex: 40 }, costByAgent: { codex: 0.4 } },
+      { date: "2026-11-04", byAgent: { codex: 3 }, costByAgent: { codex: 0.03 } },
     ]);
     expect(s.models.map((m) => [m.agent, m.model, m.total, m.costUsd])).toEqual([
       ["codex", "gpt", 41, 0.41],

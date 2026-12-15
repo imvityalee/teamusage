@@ -35,7 +35,7 @@ const has = (text: string, selector: string, declaration: string) =>
   rules(text).some((r) => r.selectors.includes(selector) && r.body.includes(declaration));
 
 const PRESSED = {
-  "style.css": { scale: [".seg button", ".pill", ".chip", ".status button", ".login button"], dim: ["a", ".link", ".pop-row"] },
+  "style.css": { scale: [".seg button", ".menu-btn", ".chip", ".status button", ".login button"], dim: ["a", ".link", ".pop-row", ".menu-row", ".sect"] },
   "base.css": { scale: [".pager button", ".team-nav a"], dim: [".pager select", ".sort-btn"] },
   "chrome.css": { scale: [".signed-out .btn"], dim: [".brand-link", ".text-button", ".account a", ".sample a", ".signed-out .aside a"] },
   "team.css": { scale: [], dim: [".more-btn", ".tick-box"] },

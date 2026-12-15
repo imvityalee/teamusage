@@ -19,10 +19,10 @@ describe("getStats", () => {
       { agent: "codex", model: "m2", input: 17, output: 1, cacheCreate: 1, cacheRead: 1, total: 20, costUsd: 0.2, unpriced: true },
     ]);
     expect(s.daily).toHaveLength(10);
-    expect(s.daily[0]).toEqual({ date: "2026-11-01", byAgent: {} });
-    expect(s.daily[1]).toEqual({ date: "2026-11-02", byAgent: { claude: 130 } });
-    expect(s.daily[2]).toEqual({ date: "2026-11-03", byAgent: { codex: 20 } });
-    expect(s.daily[9]).toEqual({ date: "2026-11-10", byAgent: { claude: 5 } });
+    expect(s.daily[0]).toEqual({ date: "2026-11-01", byAgent: {}, costByAgent: {} });
+    expect(s.daily[1]).toEqual({ date: "2026-11-02", byAgent: { claude: 130 }, costByAgent: { claude: 1.3 } });
+    expect(s.daily[2]).toEqual({ date: "2026-11-03", byAgent: { codex: 20 }, costByAgent: { codex: 0.2 } });
+    expect(s.daily[9]).toEqual({ date: "2026-11-10", byAgent: { claude: 5 }, costByAgent: { claude: 0.05 } });
   });
 
   test("a member with two machines is one row and lastSyncAt is the latest", () => {

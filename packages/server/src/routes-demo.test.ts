@@ -74,7 +74,7 @@ test("one millisecond before UTC midnight the last day is still today, at midnig
   expect(Object.keys(today!.byAgent).length).toBeGreaterThan(0);
   const wide = `/api/demo/stats?from=${daysBefore(1)}&to=${TOMORROW}`;
   const before = await statsOf(wide);
-  expect(before.daily.at(-1)).toEqual({ date: TOMORROW, byAgent: {} });
+  expect(before.daily.at(-1)).toEqual({ date: TOMORROW, byAgent: {}, costByAgent: {} });
   clock.advance(1);
   const after = await statsOf(wide);
   expect(Object.keys(after.daily.at(-1)?.byAgent ?? {}).length).toBeGreaterThan(0);

@@ -86,15 +86,22 @@ function rankedMembers(list: MemberInfo[], rows: MemberRow[]): (MemberInfo & Mem
   return list.map((m) => ({ ...m, ...(usage.get(m.id) ?? noUsage()) })).sort((a, b) => b.tokens - a.tokens);
 }
 
-/** Filtered tokens per day and agent, with every day of the range present (zeros included). */
+/** Filtered tokens and cost per day and agent, with every day of the range present (days without usage included). */
 function dailyByAgent(rows: DayRow[], scope: Scope): Stats["daily"] {
-  const byDate = new Map<string, Map<string, number>>(datesBetween(scope.from, scope.to).map((d) => [d, new Map()]));
+  type Day = { tokens: Map<string, number>; cost: Map<string, number> };
+  const byDate = new Map<string, Day>(datesBetween(scope.from, scope.to).map((d) => [d, { tokens: new Map(), cost: new Map() }]));
   for (const r of rows) {
-    const agents = byDate.get(r.date);
-    if (agents) add(agents, r.agent, finite(r.total));
+    const day = byDate.get(r.date);
+    if (!day) continue;
+    add(day.tokens, r.agent, finite(r.total));
+    add(day.cost, r.agent, finite(r.cost));
   }
   // Agent ids are data: a Map plus fromEntries makes `__proto__` an ordinary own property.
-  return [...byDate].map(([date, agents]) => ({ date, byAgent: Object.fromEntries(agents) as Record<string, number> }));
+  return [...byDate].map(([date, day]) => ({
+    date,
+    byAgent: Object.fromEntries(day.tokens) as Record<string, number>,
+    costByAgent: Object.fromEntries([...day.cost].map(([agent, n]) => [agent, round6(n)])) as Record<string, number>,
+  }));
 }
 
 /** Filtered totals per agent and model, largest first. */

@@ -4,6 +4,7 @@ import { Window } from "happy-dom";
 import { afterEach, describe, expect, test, vi } from "vitest";
 import { rangeText } from "./format.js";
 import { LANG_KEY } from "./i18n.js";
+import { type FilterKind, openFilterList, pressKey, rowBoxes, tickBox } from "./dashboard/filter-menu.fixture.js";
 import { emptyStatsFixture, memberStatsFixture, statsFixture } from "./test-fixtures.js";
 
 const PAGE = readFileSync(new URL("../index.html", import.meta.url), "utf8");
@@ -97,7 +98,7 @@ describe("login", () => {
 
     expect($("#login").hidden).toBe(true);
     expect($("#stats").hidden).toBe(false);
-    expect(doc.querySelectorAll("#stats .tile")).toHaveLength(4);
+    expect(doc.querySelectorAll("#stats section.headline")).toHaveLength(1);
 
     // The code is not kept anywhere the page can write.
     const stored = keys(win.localStorage as unknown as Storage).filter((k) => k !== LANG_KEY);
@@ -123,10 +124,10 @@ describe("login", () => {
     expect($("#stats").hidden).toBe(true);
   });
 
-  test("the date range reads like 21 Aug – 18 Nov 2026", async () => {
+  test("the date range reads like Aug 21 – Nov 18, 2026, in the page's locale", async () => {
     await boot(json(statsFixture()));
     const r = range(90);
-    expect($("#sub").textContent).toBe(rangeText(r.from, r.to, "en-GB"));
+    expect($("#sub").textContent).toBe(rangeText(r.from, r.to, "en-US"));
     expect($("#sub").textContent).toContain(" – ");
   });
 
@@ -188,7 +189,7 @@ describe("range", () => {
     await flush();
     expect($("#stats").getAttribute("aria-busy")).toBe("true");
     expect($("#stats").classList.contains("loading")).toBe(true);
-    expect(doc.querySelectorAll("#stats .tile")).toHaveLength(4);
+    expect(doc.querySelectorAll("#stats section.headline")).toHaveLength(1);
     release(json(statsFixture()));
     await flush();
     expect($("#stats").getAttribute("aria-busy")).toBe("false");
@@ -202,7 +203,7 @@ describe("range", () => {
     await flush();
     expect($("#status").hidden).toBe(false);
     expect($("#status-text").textContent).toBe("Could not reach the server.");
-    expect(doc.querySelectorAll("#stats .tile")).toHaveLength(4);
+    expect(doc.querySelectorAll("#stats section.headline")).toHaveLength(1);
 
     replies.push(json(statsFixture()));
     $("#retry").click();
@@ -223,8 +224,10 @@ describe("language", () => {
     expect(doc.documentElement.lang).toBe("ru");
     expect(doc.title).toBe("teamusage — статистика команды");
     expect($('#lang button[data-lang="ru"]').getAttribute("aria-pressed")).toBe("true");
-    expect($('#range button[data-days="90"]').textContent).toBe("3 месяца");
-    expect($("#stats .tile .k").textContent).toBe("Всего токенов");
+    expect($('#range button[data-days="90"]').textContent).toBe("За 3 месяца");
+    expect($("#period-text").textContent).toBe("За 3 месяца");
+    expect($("#filter-text").textContent).toBe("Фильтр");
+    expect($("#stats #headline-label").textContent).toMatch(/^Всего токенов · /);
     expect($('label[for="invite"]').textContent).toBe("Код команды");
     expect(keys(win.localStorage as unknown as Storage)).toEqual([LANG_KEY]);
     expect(win.localStorage.getItem(LANG_KEY)).toBe("ru");
@@ -461,16 +464,12 @@ describe("page title", () => {
 describe("filters", () => {
   const withFilters = (url: string, params: [string, string][]) =>
     params.length === 0 ? url : `${url}&${new URLSearchParams(params).toString()}`;
-  const open = (kind: "agents" | "models" | "accounts" | "plans") => $(`#${kind}-btn`).click();
-  const rowBoxes = (kind: "agents" | "models" | "accounts" | "plans") =>
-    [...doc.querySelectorAll<HTMLInputElement>(`#${kind}-pop label.pop-row input`)].filter((b) => !(b.closest("li") as HTMLElement).hidden);
-  function tick(box: HTMLInputElement | undefined): void {
-    if (!box) throw new Error("no checkbox");
-    box.checked = !box.checked;
-    box.dispatchEvent(new win.Event("change", { bubbles: true }) as unknown as Event);
-  }
-  const key = (k: string, target: EventTarget = doc.activeElement ?? doc.body) =>
-    target.dispatchEvent(new win.KeyboardEvent("keydown", { key: k, bubbles: true }) as unknown as Event);
+  const open = (kind: FilterKind) => openFilterList(doc, kind);
+  /** The card's label without its date: "Total tokens" or "Total tokens · filtered". */
+  const labelStart = () => $("#headline-label").textContent?.replace(/ · [^·]*$/, "");
+  const boxes = (kind: FilterKind) => rowBoxes(doc, kind);
+  const tick = (box: HTMLInputElement | undefined) => tickBox(win, box);
+  const key = (k: string, target?: EventTarget) => pressKey(win, doc, k, target);
   const noStorage = () => {
     expect(keys(win.localStorage as unknown as Storage).filter((k) => k !== LANG_KEY)).toEqual([]);
     expect(win.sessionStorage.length).toBe(0);
@@ -482,31 +481,33 @@ describe("filters", () => {
     open("agents");
     expect($("#agents-btn").getAttribute("aria-expanded")).toBe("true");
     replies.push(json(statsFixture()));
-    tick(rowBoxes("agents")[1]); // Codex
+    tick(boxes("agents")[1]); // Codex
     await flush();
     expect(calls.at(-1)?.url).toBe(withFilters(statsUrl(range(90)), [["agent", "codex"]]));
     // The popover stays open for more choices and shows the selection.
     expect($("#agents-btn").getAttribute("aria-expanded")).toBe("true");
-    expect(rowBoxes("agents").map((b) => b.checked)).toEqual([false, true, false]);
+    expect(boxes("agents").map((b) => b.checked)).toEqual([false, true, false]);
     expect($("#agents-btn").textContent?.trim()).toBe("1 agent");
 
     replies.push(json(statsFixture()));
-    tick(rowBoxes("agents")[0]); // Claude Code
+    tick(boxes("agents")[0]); // Claude Code
     await flush();
     expect(calls.at(-1)?.url).toBe(withFilters(statsUrl(range(90)), [["agent", "codex"], ["agent", "claude"]]));
 
     open("models");
     expect($("#agents-btn").getAttribute("aria-expanded")).toBe("false");
-    expect(doc.querySelectorAll(".popover")).toHaveLength(1);
+    expect(doc.querySelectorAll(".sect-list")).toHaveLength(1);
     replies.push(json(statsFixture()));
-    tick(rowBoxes("models")[1]); // claude-opus-4-1
+    tick(boxes("models")[1]); // claude-opus-4-1
     await flush();
     expect(calls.at(-1)?.url).toBe(
       withFilters(statsUrl(range(90)), [["agent", "codex"], ["agent", "claude"], ["model", "claude:claude-opus-4-1"]]),
     );
     expect([...doc.querySelectorAll("#chips button.chip")].map((c) => c.textContent?.trim())).toEqual(["Codex", "Claude Code", "claude-opus-4-1"]);
     expect($("#chips").hidden).toBe(false);
-    expect([...doc.querySelectorAll(".tile .k")].slice(0, 2).map((k) => k.textContent)).toEqual(["Total tokens · filtered", "Estimated cost · filtered"]);
+    expect(labelStart()).toBe("Total tokens · filtered");
+    $('.headline button[data-metric="cost"]').click();
+    expect(labelStart()).toBe("Estimated cost · filtered");
 
     replies.push(json(statsFixture()));
     $("#clear-filters").click();
@@ -514,8 +515,11 @@ describe("filters", () => {
     expect(calls.at(-1)?.url).toBe(statsUrl(range(90)));
     expect($("#chips").hidden).toBe(true);
     expect(doc.querySelector("#clear-filters")).toBeNull();
-    expect(doc.querySelector(".popover")).toBeNull();
-    expect($(".tile .k").textContent).toBe("Total tokens");
+    expect(doc.querySelector(".sect-list")).toBeNull();
+    // The chosen metric is kept through the reload.
+    expect(labelStart()).toBe("Estimated cost");
+    $('.headline button[data-metric="tokens"]').click();
+    expect(labelStart()).toBe("Total tokens");
     noStorage();
     expect(win.location.href).toBe("http://localhost:8787/");
   });
@@ -524,9 +528,9 @@ describe("filters", () => {
     await boot(json(statsFixture()));
     open("agents");
     replies.push(json(statsFixture()), json(statsFixture()));
-    tick(rowBoxes("agents")[1]);
+    tick(boxes("agents")[1]);
     await flush();
-    tick(rowBoxes("agents")[0]);
+    tick(boxes("agents")[0]);
     await flush();
     replies.push(json(statsFixture()));
     (doc.querySelector("#chips button.chip") as HTMLButtonElement).click();
@@ -541,7 +545,7 @@ describe("filters", () => {
   function claudeOnlyMember(asked: string[]): Stats {
     const base = memberStatsFixture();
     const matches = asked.length === 0 || asked.includes("claude");
-    const daily = base.daily.map((d): Stats["daily"][number] => ({ date: d.date, byAgent: matches ? { claude: d.byAgent.claude ?? 0 } : {} }));
+    const daily = base.daily.map((d): Stats["daily"][number] => ({ date: d.date, byAgent: matches ? { claude: d.byAgent.claude ?? 0 } : {}, costByAgent: {} }));
     const tokens = matches ? 55_000 : 0;
     return {
       ...base,
@@ -566,7 +570,7 @@ describe("filters", () => {
     await boot(json(statsFixture()));
     open("agents");
     replies.push(json(statsFixture()));
-    tick(rowBoxes("agents")[1]);
+    tick(boxes("agents")[1]);
     await flush();
 
     replies.push(json(statsFixture()));
@@ -579,7 +583,7 @@ describe("filters", () => {
     await flush();
     expect(calls).toHaveLength(before);
     expect($("#agents-btn").textContent?.trim()).toBe("1 агент");
-    expect($(".tile .k").textContent).toBe("Всего токенов · с фильтром");
+    expect(labelStart()).toBe("Всего токенов · с фильтром");
     noStorage();
   });
 
@@ -587,7 +591,7 @@ describe("filters", () => {
     await boot(json(statsFixture()));
     open("agents");
     replies.push(json(statsFixture()));
-    tick(rowBoxes("agents")[1]);
+    tick(boxes("agents")[1]);
     await flush();
     const noCodex = { ...statsFixture(), available: { agents: ["claude"], models: [{ agent: "claude", model: "claude-opus-4-1", tokens: 5 }] } };
     replies.push(json(noCodex), json(noCodex));
@@ -602,9 +606,9 @@ describe("filters", () => {
     await boot(json(statsFixture()));
     open("agents");
     replies.push(json(statsFixture()));
-    tick(rowBoxes("agents")[1]); // Codex
+    tick(boxes("agents")[1]); // Codex
     await flush();
-    $(".tile").click(); // closes the popover
+    $("#stats").click(); // closes the popover
 
     replies.push(json(claudeOnlyMember(["codex"])));
     await goTo("#/member/1");
@@ -623,21 +627,21 @@ describe("filters", () => {
       ["Claude Code", "55,000", false],
       ["Codex", "0", true],
     ]);
-    $(".tile").click();
+    $("#stats").click();
 
     replies.push(json(statsFixture()));
     $("a.back").click();
     await flush();
     expect(calls.at(-1)?.url).toBe(withFilters(statsUrl(range(90)), [["agent", "codex"]]));
     expect(chipTexts()).toEqual(["Codex"]);
-    expect($(".tile .k").textContent).toBe("Total tokens · filtered");
+    expect(labelStart()).toBe("Total tokens · filtered");
   });
 
   test("Clear filters in the member's empty state asks for the member without filters", async () => {
     await boot(json(statsFixture()));
     open("agents");
     replies.push(json(statsFixture()));
-    tick(rowBoxes("agents")[1]);
+    tick(boxes("agents")[1]);
     await flush();
     replies.push(json(claudeOnlyMember(["codex"])));
     await goTo("#/member/1");
@@ -647,23 +651,23 @@ describe("filters", () => {
     expect(calls.at(-1)?.url).toBe(memberUrl(range(90), 1));
     expect(doc.querySelector("#stats .empty")).toBeNull();
     expect($("#chips").hidden).toBe(true);
-    expect($(".tile .v").textContent).toBe("55,000");
+    expect($("#headline-figure").textContent).toBe("55,000");
   });
 
   test("with Claude Code and Codex selected, a Claude-only member shows Claude data and both chips; both stay selected", async () => {
     await boot(json(statsFixture()));
     open("agents");
     replies.push(json(statsFixture()), json(statsFixture()));
-    tick(rowBoxes("agents")[0]);
+    tick(boxes("agents")[0]);
     await flush();
-    tick(rowBoxes("agents")[1]);
+    tick(boxes("agents")[1]);
     await flush();
-    $(".tile").click();
+    $("#stats").click();
 
     replies.push(json(claudeOnlyMember(["claude", "codex"])));
     await goTo("#/member/1");
     expect(calls.at(-1)?.url).toBe(withFilters(memberUrl(range(90), 1), [["agent", "claude"], ["agent", "codex"]]));
-    expect($(".tile .v").textContent).toBe("55,000");
+    expect($("#headline-figure").textContent).toBe("55,000");
     expect([...doc.querySelectorAll(".legend .legend-name")].map((n) => n.textContent)).toEqual(["Claude Code"]);
     expect(chipTexts()).toEqual(["Claude Code", "Codex"]);
     expect($("#agents-btn").textContent?.trim()).toBe("2 agents");
@@ -679,18 +683,18 @@ describe("filters", () => {
     await boot(json(statsFixture()));
     open("agents");
     replies.push(new TypeError("offline"));
-    tick(rowBoxes("agents")[1]);
+    tick(boxes("agents")[1]);
     await flush();
     expect($("#status").hidden).toBe(false);
     expect($("#status-text").textContent).toBe("Could not reach the server.");
     expect($("#agents-btn").textContent?.trim()).toBe("All agents");
     expect($("#chips").hidden).toBe(true);
-    expect(rowBoxes("agents").map((b) => b.checked)).toEqual([false, false, false]);
-    expect($(".tile .k").textContent).toBe("Total tokens");
+    expect(boxes("agents").map((b) => b.checked)).toEqual([false, false, false]);
+    expect(labelStart()).toBe("Total tokens");
 
     // An error answer behaves the same, and Retry asks for what is on screen.
     replies.push(json({ error: "invalid query" }, 400));
-    tick(rowBoxes("agents")[0]);
+    tick(boxes("agents")[0]);
     await flush();
     expect($("#status-text").textContent).toBe("Could not load the statistics: invalid query");
     expect($("#chips").hidden).toBe(true);
@@ -701,30 +705,6 @@ describe("filters", () => {
     expect($("#status").hidden).toBe(true);
   });
 
-  test("Escape closes the popover and gives focus back to its button; so does a click outside", async () => {
-    await boot(json(statsFixture()));
-    $("#models-btn").focus();
-    open("models");
-    expect(doc.activeElement?.id).toBe("models-btn");
-    const search = $<HTMLInputElement>("#model-search");
-    search.focus();
-    key("Escape", search);
-    expect(doc.querySelector(".popover")).toBeNull();
-    expect($("#models-btn").getAttribute("aria-expanded")).toBe("false");
-    expect(doc.activeElement?.id).toBe("models-btn");
-
-    open("agents");
-    expect(doc.querySelector("#agents-pop")).not.toBeNull();
-    $(".tile").click();
-    expect(doc.querySelector(".popover")).toBeNull();
-
-    // The button itself opens and closes.
-    open("agents");
-    open("agents");
-    expect(doc.querySelector(".popover")).toBeNull();
-    expect(calls).toHaveLength(1);
-  });
-
   test("keyboard: focus stays on the checkbox after ticking, and the search keeps its text across a reload", async () => {
     await boot(json(statsFixture()));
     open("models");
@@ -732,11 +712,11 @@ describe("filters", () => {
     search.focus();
     search.value = "OPUS";
     search.dispatchEvent(new win.Event("input", { bubbles: true }) as unknown as Event);
-    expect(rowBoxes("models")).toHaveLength(1);
+    expect(boxes("models")).toHaveLength(1);
     expect(calls).toHaveLength(1); // searching never asks the server
     expect(calls.every((c) => !c.url.includes("OPUS") && !c.url.includes("opus"))).toBe(true);
 
-    const box = rowBoxes("models")[0] as HTMLInputElement;
+    const box = boxes("models")[0] as HTMLInputElement;
     box.focus();
     replies.push(json(statsFixture()));
     tick(box);
@@ -746,7 +726,7 @@ describe("filters", () => {
     expect(focused.type).toBe("checkbox");
     expect(focused.checked).toBe(true);
     expect($<HTMLInputElement>("#model-search").value).toBe("OPUS");
-    expect(rowBoxes("models")).toHaveLength(1);
+    expect(boxes("models")).toHaveLength(1);
   });
 
   test("past 20 agents the page stops adding, says so and sends nothing", async () => {
@@ -756,16 +736,16 @@ describe("filters", () => {
     open("agents");
     for (let i = 0; i < 20; i++) {
       replies.push(json(many));
-      tick(rowBoxes("agents")[i]);
+      tick(boxes("agents")[i]);
       await flush();
     }
     expect(new URLSearchParams(calls.at(-1)?.url.split("?")[1]).getAll("agent")).toHaveLength(20);
     const before = calls.length;
-    tick(rowBoxes("agents")[20]);
+    tick(boxes("agents")[20]);
     await flush();
     expect(calls).toHaveLength(before);
     expect($("#agents-pop .pop-note").textContent).toBe("You can select up to 20 agents.");
-    expect(rowBoxes("agents")[20]?.checked).toBe(false);
+    expect(boxes("agents")[20]?.checked).toBe(false);
   });
 
   test("a slow answer for an earlier filter never replaces a later one", async () => {
@@ -773,10 +753,10 @@ describe("filters", () => {
     open("agents");
     let release: (r: Response) => void = () => {};
     replies.push(() => new Promise<Response>((r) => (release = r)));
-    tick(rowBoxes("agents")[0]); // Claude Code: slow
+    tick(boxes("agents")[0]); // Claude Code: slow
     const both = { ...statsFixture(), totals: { tokens: 5_000, costUsd: 1.5, activeMembers: 2, memberCount: 3 } };
     replies.push(json(both));
-    tick(rowBoxes("agents")[1]); // and Codex: fast
+    tick(boxes("agents")[1]); // and Codex: fast
     await flush();
     expect(calls.slice(-2).map((c) => c.url)).toEqual([
       withFilters(statsUrl(range(90)), [["agent", "claude"]]),
@@ -785,7 +765,7 @@ describe("filters", () => {
     expect((calls.at(-2)?.init.signal as AbortSignal).aborted).toBe(true);
     release(json(statsFixture()));
     await flush();
-    expect($(".tile .v").textContent).toBe("5,000");
+    expect($("#headline-figure").textContent).toBe("5,000");
     expect($("#stats").classList.contains("loading")).toBe(false);
   });
 
@@ -794,7 +774,7 @@ describe("filters", () => {
     replies.push(json(memberStatsFixture()));
     $('#members a[href="#/member/1"]').click();
     await flush();
-    expect($(".tile .s").textContent).toBe("100% of the team's tokens");
+    expect($(".headline .hl-s").textContent).toBe("100% of the team's tokens · Active days: 10 of 10");
     expect($(".member-head .avatar").textContent).toBe("AA");
     expect($("#page-head nav a.back").getAttribute("href")).toBe("#/");
 
@@ -808,26 +788,26 @@ describe("filters", () => {
     await boot(json(statsFixture()));
     open("agents");
     replies.push(json(statsFixture()));
-    tick(rowBoxes("agents")[1]); // Codex
+    tick(boxes("agents")[1]); // Codex
     await flush();
     open("models");
     replies.push(json(statsFixture()));
-    tick(rowBoxes("models")[0]); // gpt-5-codex, the only model of the selected agent
+    tick(boxes("models")[0]); // gpt-5-codex, the only model of the selected agent
     await flush();
     open("accounts");
     expect($("#accounts-btn").getAttribute("aria-expanded")).toBe("true");
-    expect(doc.querySelectorAll(".popover")).toHaveLength(1);
+    expect(doc.querySelectorAll(".sect-list")).toHaveLength(1);
     replies.push(json(statsFixture()));
-    tick(rowBoxes("accounts")[0]); // Team · Devcats
+    tick(boxes("accounts")[0]); // Team · Devcats
     await flush();
     replies.push(json(statsFixture()));
-    tick(rowBoxes("accounts")[2]); // Personal
+    tick(boxes("accounts")[2]); // Personal
     await flush();
     expect(calls.at(-1)?.url).toBe(
       withFilters(statsUrl(range(90)), [["agent", "codex"], ["model", "codex:gpt-5-codex"], ["account", "team:Devcats"], ["account", "personal"]]),
     );
     expect($("#accounts-btn").getAttribute("aria-expanded")).toBe("true");
-    expect(rowBoxes("accounts").map((b) => b.checked)).toEqual([true, false, true]);
+    expect(boxes("accounts").map((b) => b.checked)).toEqual([true, false, true]);
     expect($("#accounts-btn").textContent?.trim()).toBe("2 accounts");
     expect(chipTexts()).toEqual(["Codex", "gpt-5-codex", "Team · Devcats", "Personal"]);
 
@@ -836,7 +816,7 @@ describe("filters", () => {
     (doc.querySelectorAll<HTMLButtonElement>("#chips button.chip")[2] as HTMLButtonElement).click();
     await flush();
     expect(calls.at(-1)?.url).toBe(withFilters(statsUrl(range(90)), [["agent", "codex"], ["model", "codex:gpt-5-codex"], ["account", "personal"]]));
-    $(".tile").click(); // closes the popover
+    $("#stats").click(); // closes the popover
     open("accounts");
     replies.push(json(statsFixture()));
     $("#accounts-pop .pop-head button").click();
@@ -845,7 +825,7 @@ describe("filters", () => {
     expect($("#accounts-btn").textContent?.trim()).toBe("All accounts");
 
     replies.push(json(statsFixture()));
-    tick(rowBoxes("accounts")[1]); // Not labelled
+    tick(boxes("accounts")[1]); // Not labelled
     await flush();
     replies.push(json(statsFixture()));
     $("#clear-filters").click();
@@ -861,7 +841,7 @@ describe("filters", () => {
     expect($("#plans-btn").textContent?.trim()).toBe("All plans");
     open("plans");
     replies.push(json(statsFixture()));
-    tick(rowBoxes("plans")[0]); // Claude Team Premium
+    tick(boxes("plans")[0]); // Claude Team Premium
     await flush();
     expect(calls.at(-1)?.url).toBe(withFilters(statsUrl(range(90)), [["plan", "claude:team_premium"]]));
     expect($("#plans-btn").textContent?.trim()).toBe("1 plan");
@@ -879,7 +859,7 @@ describe("filters", () => {
     await boot(json(statsFixture()));
     open("accounts");
     replies.push(json(statsFixture()));
-    tick(rowBoxes("accounts")[0]);
+    tick(boxes("accounts")[0]);
     await flush();
 
     replies.push(json(statsFixture()));
@@ -909,9 +889,9 @@ describe("filters", () => {
     await boot(json(statsFixture()));
     open("accounts");
     replies.push(json(statsFixture()));
-    tick(rowBoxes("accounts")[2]); // Personal
+    tick(boxes("accounts")[2]); // Personal
     await flush();
-    $(".tile").click();
+    $("#stats").click();
 
     // Member 1 never used a personal account: nothing matches, and their `available` lacks it.
     const member = memberStatsFixture();
@@ -933,7 +913,7 @@ describe("filters", () => {
       ["Team · Devcats", "31,000", false],
       ["Personal", "0", true],
     ]);
-    $(".tile").click();
+    $("#stats").click();
 
     // A range change on the member page keeps it too.
     replies.push(json(none));
@@ -963,16 +943,16 @@ describe("filters", () => {
     open("accounts");
     for (let i = 0; i < 50; i++) {
       replies.push(json(many));
-      tick(rowBoxes("accounts")[i]);
+      tick(boxes("accounts")[i]);
       await flush();
     }
     expect(new URLSearchParams(calls.at(-1)?.url.split("?")[1]).getAll("account")).toHaveLength(50);
     const before = calls.length;
-    tick(rowBoxes("accounts")[50]);
+    tick(boxes("accounts")[50]);
     await flush();
     expect(calls).toHaveLength(before);
     expect($("#accounts-pop .pop-note").textContent).toBe("You can select up to 50 accounts.");
-    expect(rowBoxes("accounts")[50]?.checked).toBe(false);
+    expect(boxes("accounts")[50]?.checked).toBe(false);
   });
 
   test("the filter bar is hidden while signing in", async () => {

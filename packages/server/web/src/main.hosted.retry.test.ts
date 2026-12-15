@@ -6,7 +6,8 @@ import { statsFixture } from "./test-fixtures.js";
 /** What the dashboard does while it cannot have its answer yet: a session it could not read, and a team whose statistics are busy. */
 
 const stats = () => json(statsFixture());
-const tiles = (page: Page) => page.doc.querySelectorAll("#stats .tile").length;
+/** The headline card is on screen: the last view is kept. */
+const cards = (page: Page) => page.doc.querySelectorAll("#stats section.headline").length;
 let page: Page | undefined;
 
 afterEach(async () => {
@@ -35,7 +36,7 @@ test("busy keeps the last view, says when it asks again, asks once after that, a
   page = await bootDashboard("/dashboard", member("Acme"), stats(), busy(12), busy(12));
   page.press('#range button[data-days="30"]');
   await page.flush();
-  expect(tiles(page)).toBe(4);
+  expect(cards(page)).toBe(1);
   expect(page.$("#status-text").textContent).toBe("Too many requests for this team's statistics. Retrying in 12 s.");
   await vi.advanceTimersByTimeAsync(11_999);
   expect(page.calls).toHaveLength(3);
@@ -47,7 +48,7 @@ test("busy keeps the last view, says when it asks again, asks once after that, a
   await vi.advanceTimersByTimeAsync(600_000);
   expect(page.calls).toHaveLength(4);
   expect(shown(page)).toContain("status");
-  expect(tiles(page)).toBe(4);
+  expect(cards(page)).toBe(1);
 });
 
 test("a wait longer than a minute is asked again after a minute", async () => {
@@ -57,7 +58,7 @@ test("a wait longer than a minute is asked again after a minute", async () => {
   await page.flush();
   expect(page.calls).toHaveLength(3);
   expect(shown(page)).not.toContain("status");
-  expect(tiles(page)).toBe(4);
+  expect(cards(page)).toBe(1);
 });
 
 test("Russian says the seconds too", async () => {

@@ -19,7 +19,8 @@ import { compact } from "./format.js";
 import { count, t, type CountedNoun, type Lang, type MessageKey } from "./i18n.js";
 
 /**
- * The Agents, Models, Accounts and Plans buttons, their popovers and the chips under the bar. Agent ids, model names and
+ * The inside of the Filter menu (one line each for agents, models, accounts and plans, and the list a line opens) and
+ * the chips beside the menu's button. Agent ids, model names and
  * account names are shown as text only and reach the handlers through closures: they never become an attribute,
  * class, id or URL.
  */
@@ -73,7 +74,7 @@ function popover(doc: Document, kind: FilterKind, lang: Lang, m: FilterBarModel,
   const showAll = h(doc, "button", { type: "button", class: "link" }, t(lang, "showAll"));
   showAll.addEventListener("click", () => on.showAll(kind));
   const head = h(doc, "div", { class: "pop-head" }, h(doc, "span", { class: "pop-title", id: titleId }, t(lang, FILTER_TEXT[kind].title)), showAll);
-  const pop = h(doc, "div", { class: "popover", id: `${kind}-pop`, role: "dialog", "aria-labelledby": titleId }, head);
+  const pop = h(doc, "div", { class: "sect-list", id: `${kind}-pop`, role: "group", "aria-labelledby": titleId }, head);
   if (m.note) pop.append(h(doc, "p", { class: "pop-note", role: "alert" }, t(lang, m.note.key, m.note.vars)));
   pop.append(...body);
   return pop;
@@ -189,8 +190,7 @@ function filterButton(doc: Document, kind: FilterKind, text: string, selected: b
     {
       type: "button",
       id: `${kind}-btn`,
-      class: selected ? "pill selected" : "pill",
-      "aria-haspopup": "dialog",
+      class: selected ? "sect selected" : "sect",
       "aria-expanded": String(open),
       ...(open ? { "aria-controls": `${kind}-pop` } : {}),
     },
@@ -203,7 +203,7 @@ function filterButton(doc: Document, kind: FilterKind, text: string, selected: b
   return wrap;
 }
 
-/** The four filter buttons (with the open popover right after its button) and, when a filter is on, Clear filters. */
+/** The four lines of the Filter menu (with the open list right after its line) and, when a filter is on, Clear filters. */
 export function renderFilterControls(doc: Document, model: FilterBarModel, lang: Lang, on: FilterBarHandlers): DocumentFragment {
   // Well-formed entries only, plus any selection this period or member lacks, so it can be seen and unticked.
   const m = { ...model, available: withSelection(cleanAvailable(model.available), model.filters) };
@@ -228,11 +228,10 @@ function chip(doc: Document, text: string, label: string, onRemove: () => void, 
   return b;
 }
 
-/** "Showing only" and one removable chip per selection; nothing when no filter is on. */
+/** One removable chip per selection; nothing when no filter is on. */
 export function renderChips(doc: Document, f: Filters, lang: Lang, on: FilterBarHandlers): Node[] {
   if (!isActive(f)) return [];
   return [
-    h(doc, "span", { class: "chips-label" }, t(lang, "showingOnly")),
     ...f.agents.map((id) => chip(doc, agentName(id), t(lang, "removeFilter", { name: agentName(id) }), () => on.toggleAgent(id), agentLogo(doc, id))),
     ...f.models.map((ref) =>
       chip(doc, ref.model, t(lang, "removeFilter", { name: `${ref.model} (${agentName(ref.agent)})` }), () => on.toggleModel(ref), null),
@@ -246,16 +245,25 @@ export function renderChips(doc: Document, f: Filters, lang: Lang, on: FilterBar
   ];
 }
 
-/** Keeps the open popover of `controls` inside the viewport: it starts under its button and moves left when it would overflow. */
-export function fitPopover(controls: HTMLElement): void {
-  const pop = controls.querySelector<HTMLElement>(".popover");
-  if (!pop) return;
+/**
+ * Keeps the open menu of `bar` inside the viewport: it starts under its button and moves left when it would overflow.
+ * It still grows from its button's corner. The place is worked out from the button's wrapper and the panel's laid-out
+ * width, which the entrance's scaling does not change.
+ */
+export function fitPopover(bar: HTMLElement): void {
+  const pop = bar.querySelector<HTMLElement>(".menu-panel:not([hidden])");
+  const wrap = pop?.parentElement;
+  if (!pop || !wrap) return;
   pop.style.removeProperty("left");
-  const r = pop.getBoundingClientRect();
+  pop.style.removeProperty("transform-origin");
+  const left = wrap.getBoundingClientRect().left;
   const gutter = 8;
-  const right = controls.ownerDocument.documentElement.clientWidth - gutter;
+  const right = bar.ownerDocument.documentElement.clientWidth - gutter;
   let shift = 0;
-  if (r.right > right) shift = right - r.right;
-  if (r.left + shift < gutter) shift = gutter - r.left;
-  if (shift !== 0) pop.style.left = `${Math.round(shift)}px`;
+  if (left + pop.offsetWidth > right) shift = right - (left + pop.offsetWidth);
+  if (left + shift < gutter) shift = gutter - left;
+  shift = Math.round(shift);
+  if (shift === 0) return;
+  pop.style.left = `${shift}px`;
+  pop.style.transformOrigin = `${-shift}px top`;
 }

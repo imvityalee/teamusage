@@ -2,7 +2,8 @@ export interface Stats {
   from: string;
   to: string;
   totals: { tokens: number; costUsd: number; activeMembers: number; memberCount: number };
-  daily: { date: string; byAgent: Record<string, number> }[]; // every day in range, zeros included
+  /** Every day in the range, days without usage included. Tokens and estimated cost (USD) by agent id, with the same filters as `totals`. */
+  daily: { date: string; byAgent: Record<string, number>; costByAgent: Record<string, number> }[];
   members: {
     id: number;
     name: string;

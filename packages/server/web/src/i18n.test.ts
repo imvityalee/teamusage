@@ -119,20 +119,38 @@ describe("filter and design strings", () => {
   test("exist in both languages with the agreed wording", () => {
     const both = (key: keyof typeof messages.en) => [t("en", key), t("ru", key)];
     expect(both("period")).toEqual(["Period", "Период"]);
-    expect(both("show")).toEqual(["Show", "Показать"]);
+    expect(both("past30")).toEqual(["Past month", "За месяц"]);
+    expect(both("past90")).toEqual(["Past 3 months", "За 3 месяца"]);
+    expect(both("past180")).toEqual(["Past 6 months", "За 6 месяцев"]);
+    expect(both("customRange")).toEqual(["Custom range", "Свой период"]);
+    expect(both("filter")).toEqual(["Filter", "Фильтр"]);
+    expect(both("metricTokens")).toEqual(["Tokens", "Токены"]);
+    expect(both("metricCost")).toEqual(["Cost", "Стоимость"]);
     expect(both("allAgents")).toEqual(["All agents", "Все агенты"]);
     expect(both("allModels")).toEqual(["All models", "Все модели"]);
     expect(both("agentsTitle")).toEqual(["Agents in this period", "Агенты за этот период"]);
     expect(both("modelsTitle")).toEqual(["Models in this period", "Модели за этот период"]);
     expect(both("showAll")).toEqual(["Show all", "Показать все"]);
     expect(both("onlySelectedAgents")).toEqual(["Only models of the selected agents are listed.", "Показаны только модели выбранных агентов."]);
-    expect(both("showingOnly")).toEqual(["Showing only", "Показаны только"]);
     expect(both("clearFilters")).toEqual(["Clear filters", "Сбросить фильтры"]);
-    expect(t("en", "tileTokensFiltered")).toBe("Total tokens · filtered");
-    expect(t("en", "tileCostFiltered")).toBe("Estimated cost · filtered");
+    expect(t("en", "cardTokensFiltered")).toBe("Total tokens · filtered");
+    expect(t("en", "cardCostFiltered")).toBe("Estimated cost · filtered");
     expect(t("en", "ofAllInPeriod", { n: 57 })).toBe("57% of all tokens in this period");
-    expect(t("en", "tileTopAgent")).toBe("Most used agent");
-    expect(t("en", "sentUsage")).toBe("sent usage in this period");
+    expect(both("chartShows")).toEqual(["What the chart shows", "Что показывает график"]);
+    expect(both("chartKeys")).toEqual([
+      "Chart bars. The left and right arrow keys pick a bar.",
+      "Столбцы графика. Стрелки влево и вправо выбирают столбец.",
+    ]);
+    expect(t("en", "chartAltCost", { from: "Nov 9, 2026", to: "Nov 18, 2026", total: "$12.50" })).toBe(
+      "Estimated cost by agent from Nov 9, 2026 to Nov 18, 2026: $12.50 in total.",
+    );
+    expect(t("ru", "chartAltCost", { from: "9 нояб. 2026 г.", to: "18 нояб. 2026 г.", total: "$12.50" })).toBe(
+      "Оценка стоимости по агентам с 9 нояб. 2026 г. по 18 нояб. 2026 г.: всего $12.50.",
+    );
+    expect(t("en", "activeMembersLine", { n: 2, m: 3 })).toBe("Active members: 2 of 3");
+    expect(t("ru", "activeMembersLine", { n: 2, m: 3 })).toBe("Активных участников: 2 из 3");
+    expect(t("en", "activeDaysLine", { n: 7, m: 10 })).toBe("Active days: 7 of 10");
+    expect(t("ru", "activeDaysLine", { n: 7, m: 10 })).toBe("Активных дней: 7 из 10");
     expect(t("en", "membersHint")).toBe("Select a member to see their own usage");
     expect(both("searchPlaceholder")).toEqual(["Search by name or email", "Имя или почта"]);
     expect(t("ru", "searchMembers")).toBe("Поиск участников");
@@ -154,7 +172,6 @@ describe("filter and design strings", () => {
     expect(both("accountsTitle")).toEqual(["Accounts in this period", "Аккаунты за этот период"]);
     expect(both("colAccounts")).toEqual(["Accounts", "Аккаунты"]);
     expect(both("byAccount")).toEqual(["By account", "По аккаунтам"]);
-    expect(both("usedSelectedAccounts")).toEqual(["used the selected accounts", "пользовались выбранными аккаунтами"]);
     expect(t("en", "accountLimit", { n: 50 })).toBe("You can select up to 50 accounts.");
     expect(t("ru", "accountLimit", { n: 50 })).toBe("Можно выбрать не больше 50 аккаунтов.");
     expect([1, 2, 5].map((n) => count("en", "accounts", n))).toEqual(["1 account", "2 accounts", "5 accounts"]);
@@ -163,11 +180,10 @@ describe("filter and design strings", () => {
 });
 
 describe("more design strings", () => {
-  test("Russian wording for the tiles, members and machines", () => {
-    expect(t("ru", "tileTokensFiltered")).toBe("Всего токенов · с фильтром");
-    expect(t("ru", "tileCostFiltered")).toBe("Оценка стоимости · с фильтром");
+  test("Russian wording for the headline, members and machines", () => {
+    expect(t("ru", "cardTokensFiltered")).toBe("Всего токенов · с фильтром");
+    expect(t("ru", "cardCostFiltered")).toBe("Оценка стоимости · с фильтром");
     expect(t("ru", "ofAllInPeriod", { n: 57 })).toBe("57% всех токенов за этот период");
-    expect(t("ru", "tileTopAgent")).toBe("Самый используемый агент");
     expect(t("ru", "teamShare", { n: 29 })).toBe("29% токенов команды");
     expect(t("ru", "allMembers")).toBe("Все участники");
     expect(t("ru", "syncedToday")).toBe("Отправлено сегодня");

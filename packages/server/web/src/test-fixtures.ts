@@ -36,6 +36,8 @@ export function statsFixture(names: FixtureNames = PLAIN): Stats {
       ["codex", 500],
       [names.agent, i % 2 === 0 ? 100 : 0],
     ]) as Record<string, number>,
+    // A cent per thousand tokens of Claude Code and Codex; the third agent has no price.
+    costByAgent: { claude: (i + 1) / 100, codex: 0.005 },
   }));
   const members: Stats["members"] = [
     {
@@ -115,7 +117,7 @@ export function emptyStatsFixture(): Stats {
   return {
     ...s,
     totals: { tokens: 0, costUsd: 0, activeMembers: 0, memberCount: 3 },
-    daily: s.daily.map((d) => ({ date: d.date, byAgent: {} })),
+    daily: s.daily.map((d) => ({ date: d.date, byAgent: {}, costByAgent: {} })),
     members: s.members.map((m) => ({ ...m, tokens: 0, costUsd: 0, byAgent: {}, byAccount: {}, byAccountPlan: [] })),
     models: [],
   };

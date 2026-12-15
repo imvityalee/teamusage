@@ -19,5 +19,11 @@ export const ui = {
   pageHead: byId("page-head"),
   filterbar: byId("filterbar"),
   filterControls: byId("filter-controls"),
+  periodBtn: byId("period-btn"),
+  periodText: byId("period-text"),
+  periodMenu: byId("period-menu"),
+  filterBtn: byId("filter-btn"),
+  filterText: byId("filter-text"),
+  filterMenu: byId("filter-menu"),
   chips: byId("chips"),
 };

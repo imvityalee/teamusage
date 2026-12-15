@@ -3,6 +3,7 @@
  * value, so nothing is ever parsed as HTML.
  */
 
+import { compact, full } from "./format.js";
 import { locale, type Lang } from "./lang.js";
 
 export type Child = Node | string;
@@ -61,3 +62,10 @@ export const counted = (doc: Document, lang: Lang, label: string, n: number): Ch
   " ",
   h(doc, "span", { class: "n" }, new Intl.NumberFormat(locale(lang)).format(n)),
 ];
+
+/** A table cell with a token count, short as in the card at the top ("44.2M"); the exact count is its hint. */
+export function tokensCell(doc: Document, n: number, className = ""): HTMLElement {
+  const short = compact(n);
+  const exact = full(n);
+  return h(doc, "td", { ...(className ? { class: className } : {}), ...(short === exact ? {} : { title: exact }) }, short);
+}

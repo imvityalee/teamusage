@@ -8,12 +8,16 @@ import { CODEX_ONLY, HOSTILE, TODAY, cells, codexOnly, newDocument, render, rows
 import { noon } from "./site/noon.fixture.js";
 import { emptyStatsFixture, HOSTILE_IDS, memberStatsFixture, statsFixture } from "./test-fixtures.js";
 
-const tileTexts = (root: Element) =>
-  [...root.querySelectorAll(".tile")].map((t) => [
-    t.querySelector(".k")?.textContent,
-    t.querySelector(".v .tile-text")?.textContent ?? t.querySelector(".v")?.textContent,
-    t.querySelector(".s")?.textContent,
-  ]);
+/** The card's texts: [label, figure, sub-line]. */
+const headlineTexts = (root: Element) => [
+  root.querySelector("#headline-label")?.textContent,
+  root.querySelector("#headline-figure")?.textContent,
+  root.querySelector(".headline .hl-s")?.textContent,
+];
+
+/** [name, figure] of each agent in the legend. */
+const legendTexts = (root: Element) =>
+  [...root.querySelectorAll(".legend > span")].map((s) => [s.querySelector(".legend-name")?.textContent, s.querySelector(".legend-n")?.textContent]);
 
 describe("server values are text, never markup", () => {
   test("hostile names create exactly the same elements as plain ones", () => {
@@ -40,7 +44,7 @@ describe("server values are text, never markup", () => {
     }
   });
 
-  test("hostile values are shown literally in tables, the agent mix and chart titles", () => {
+  test("hostile values are shown literally in tables, the agent mix and the legend", () => {
     const hostile = render(statsFixture(HOSTILE));
     const members = hostile.querySelector("#members")?.textContent ?? "";
     expect(members).toContain(HOSTILE.name);
@@ -51,8 +55,8 @@ describe("server values are text, never markup", () => {
     expect(hostile.querySelector("#members .mix")?.getAttribute("aria-label")).toContain(HOSTILE.agent);
     // In the chart every agent outside the fixed five is folded into "Other agents".
     expect(hostile.querySelector(".legend")?.textContent).toContain("Other agents");
-    const titles = [...hostile.querySelectorAll("svg title")].map((t) => t.textContent ?? "");
-    expect(titles.some((t) => t.includes("Other agents: 100"))).toBe(true);
+    expect(legendTexts(hostile)).toContainEqual(["Other agents", "500"]);
+    expect(hostile.querySelector("svg title")).toBeNull();
   });
 
   test("agent ids from a hostile client get the grey colour and a lettered badge, nothing else", () => {
@@ -66,39 +70,34 @@ describe("server values are text, never markup", () => {
   });
 });
 
-describe("tiles", () => {
-  test("show the totals compactly with their context", () => {
-    expect(tileTexts(render())).toEqual([
-      ["Total tokens", "60,500", "6,050 per day on average"],
-      ["Estimated cost", "$12.50", "at public API prices"],
-      ["Active members", "2 of 3", "sent usage in this period"],
-      ["Most used agent", "Claude Code", "91% of all tokens"],
-    ]);
+describe("headline", () => {
+  test("shows the total compactly with its context, and no tiles", () => {
+    const root = render();
+    expect(headlineTexts(root)).toEqual(["Total tokens · Nov 9 – Nov 18, 2026", "60,500", "6,050 per day on average · Active members: 2 of 3"]);
+    expect(root.querySelector(".tile")).toBeNull();
+    expect(root.querySelector("section.panel.headline")).not.toBeNull();
   });
 
-  test("the most used agent has its icon", () => {
-    const tile = [...render().querySelectorAll(".tile")][3] as Element;
-    expect(tile.querySelector(".agent-icon")?.className).toBe("agent-icon ag-claude");
-    expect(tile.querySelector(".agent-icon")?.getAttribute("aria-hidden")).toBe("true");
+  test("the legend carries each agent's figure; there is no most used agent element", () => {
+    const root = render();
+    expect(legendTexts(root)[0]).toEqual(["Claude Code", "55,000"]);
+    expect(root.textContent).not.toContain("Most used agent");
   });
 
-  test("while a filter is active, the first two say filtered and the share of the period comes from available", () => {
-    expect(tileTexts(render(codexOnly(), "en", CODEX_ONLY))).toEqual([
-      ["Total tokens · filtered", "5,000", "8% of all tokens in this period"],
-      ["Estimated cost · filtered", "$1.50", "at public API prices"],
-      ["Active members", "2 of 3", "used the selected agents"],
-      ["Most used agent", "Codex", "100% of filtered tokens"],
+  test("while a filter is active, the label says filtered and the share of the period comes from available", () => {
+    expect(headlineTexts(render(codexOnly(), "en", CODEX_ONLY))).toEqual([
+      "Total tokens · filtered · Nov 9 – Nov 18, 2026",
+      "5,000",
+      "8% of all tokens in this period · Active members: 2 of 3",
     ]);
     const models: Filters = { agents: [], models: [{ agent: "codex", model: "gpt-5-codex" }], accounts: [], plans: [] };
-    expect(tileTexts(render(codexOnly(), "en", models))[2]).toEqual(["Active members", "2 of 3", "used the selected models"]);
+    expect(headlineTexts(render(codexOnly(), "en", models))[0]).toBe("Total tokens · filtered · Nov 9 – Nov 18, 2026");
     const accounts: Filters = { agents: [], models: [], accounts: ["personal"], plans: [] };
-    expect(tileTexts(render(codexOnly(), "en", accounts))[2]).toEqual(["Active members", "2 of 3", "used the selected accounts"]);
-    expect(tileTexts(render(codexOnly(), "en", accounts))[0]?.[0]).toBe("Total tokens · filtered");
-    expect(tileTexts(render(codexOnly(), "ru", CODEX_ONLY)).map((t) => t[0])).toEqual([
-      "Всего токенов · с фильтром",
-      "Оценка стоимости · с фильтром",
-      "Активные участники",
-      "Самый используемый агент",
+    expect(headlineTexts(render(codexOnly(), "en", accounts))[2]).toBe("8% of all tokens in this period · Active members: 2 of 3");
+    expect(headlineTexts(render(codexOnly(), "ru", CODEX_ONLY))).toEqual([
+      "Всего токенов · с фильтром · 9 нояб. – 18 нояб. 2026 г.",
+      "5,000",
+      "8% всех токенов за этот период · Активных участников: 2 из 3",
     ]);
   });
 });
@@ -121,6 +120,14 @@ describe("agents and models table", () => {
     expect(r.map((row) => row.querySelector(".unpriced") !== null)).toEqual([false, false, false, true]);
     expect(cells(r[0] as Element).slice(2)).toEqual(["100", "50", "200", "29,650", "30,000", "$8.00"]);
   });
+
+  test("a figure of a million or more reads short and carries the exact count as its hint", () => {
+    const stats = statsFixture();
+    const big = stats.models[0] as Stats["models"][number];
+    big.total = 44_200_000;
+    const cell = rows(render(stats), "models").flatMap((r) => [...r.querySelectorAll("td")]).find((c) => c.textContent === "44.2M");
+    expect(cell?.getAttribute("title")).toBe("44,200,000");
+  });
 });
 
 describe("chart", () => {
@@ -132,7 +139,7 @@ describe("chart", () => {
 
   test("the legend lists the agents shown, in the fixed order, with their icons; others share one entry", () => {
     const stats = statsFixture();
-    stats.daily[0] = { date: stats.daily[0]?.date ?? "", byAgent: { ...stats.daily[0]?.byAgent, copilot: 1, opencode: 9, zed: 8, gemini: 10 } };
+    stats.daily[0] = { date: stats.daily[0]?.date ?? "", costByAgent: {}, byAgent: { ...stats.daily[0]?.byAgent, copilot: 1, opencode: 9, zed: 8, gemini: 10 } };
     const legend = [...render(stats).querySelectorAll(".legend > span")].map((s) => [s.querySelector(".agent-icon")?.className, s.querySelector(".legend-name")?.textContent]);
     expect(legend).toEqual([
       ["agent-icon ag-claude", "Claude Code"],
@@ -147,32 +154,45 @@ describe("chart", () => {
   test("a filter never repaints an agent", () => {
     const legend = [...render(codexOnly(), "en", CODEX_ONLY).querySelectorAll(".legend .agent-icon")].map((i) => i.className);
     expect(legend).toEqual(["agent-icon ag-codex"]);
-    const segs = [...render(codexOnly(), "en", CODEX_ONLY).querySelectorAll("svg g.bar rect, svg g.bar path")].map((s) => s.getAttribute("class"));
+    const segs = [...render(codexOnly(), "en", CODEX_ONLY).querySelectorAll("svg g.bar rect:not(.col), svg g.bar path")].map((s) => s.getAttribute("class"));
     expect(new Set(segs)).toEqual(new Set(["ag-codex"]));
   });
 
-  test("is weekly beyond 90 days", () => {
+  test("is weekly beyond 45 days, and daily up to it", () => {
+    const stats = statsFixture();
+    const start = Date.UTC(2026, 4, 22);
+    const daily = (n: number) =>
+      Array.from({ length: n }, (_, i) => ({ date: new Date(start + i * 86_400_000).toISOString().slice(0, 10), byAgent: { claude: 10 }, costByAgent: {} }));
+    stats.daily = daily(45);
+    expect(render(stats).querySelectorAll("svg g.bar")).toHaveLength(45);
+    stats.daily = daily(46);
+    expect(render(stats).querySelectorAll("svg g.bar")).toHaveLength(7);
+  });
+
+  test("a long range is weekly, without a chart heading", () => {
     const stats = statsFixture();
     const start = Date.UTC(2026, 4, 22);
     stats.daily = Array.from({ length: 180 }, (_, i) => ({
       date: new Date(start + i * 86_400_000).toISOString().slice(0, 10),
       byAgent: { claude: 10 },
+      costByAgent: {},
     }));
     const root = render(stats);
-    expect(root.querySelector("#chart-heading")?.textContent).toBe("Tokens per week, by agent");
+    expect(root.querySelector("#chart-heading")).toBeNull();
     expect(root.querySelectorAll("svg g.bar")).toHaveLength(26);
   });
 });
 
 describe("empty state", () => {
-  test("replaces the chart and tables when nothing was used", () => {
+  test("replaces the card, chart and tables when nothing was used", () => {
     const root = render(emptyStatsFixture());
     expect(root.querySelector("svg[role=img]")).toBeNull();
     expect(root.querySelector("table")).toBeNull();
     expect(root.querySelector(".empty")?.textContent).toBe("No usage in this period");
     expect(root.querySelector("#empty-clear")).toBeNull();
     expect(render(emptyStatsFixture(), "ru").querySelector(".empty")?.textContent).toBe("За этот период данных нет");
-    expect(root.querySelectorAll(".tile")).toHaveLength(4);
+    expect(root.querySelector(".headline")).toBeNull();
+    expect(root.querySelector(".tile")).toBeNull();
   });
 
   test("a filter that matches nothing says so and offers Clear filters", () => {
@@ -210,17 +230,16 @@ describe("member page", () => {
     expect(root.querySelector(".member-sub")?.textContent).toBe("alice@example.com · 2 machines · last sync today");
   });
 
-  test("tiles: share of the team only when it is known and no filter is active", () => {
-    expect(tileTexts(renderPage(memberStatsFixture(), "en", { teamTokens: 121_000 }))).toEqual([
-      ["Total tokens", "60,500", "50% of the team's tokens"],
-      ["Estimated cost", "$12.50", "at public API prices"],
-      ["Active days", "10 of 10", "days with any usage"],
-      ["Most used agent", "Claude Code", "91% of their tokens"],
+  test("headline: share of the team only when it is known and no filter is active", () => {
+    expect(headlineTexts(renderPage(memberStatsFixture(), "en", { teamTokens: 121_000 }))).toEqual([
+      "Total tokens · Nov 9 – Nov 18, 2026",
+      "60,500",
+      "50% of the team's tokens · Active days: 10 of 10",
     ]);
-    expect(tileTexts(renderPage(memberStatsFixture(), "en", { teamTokens: null }))[0]).toEqual(["Total tokens", "60,500", ""]);
-    const filtered = tileTexts(renderPage(memberStatsFixture(), "en", { teamTokens: 121_000, filters: CODEX_ONLY }));
-    expect(filtered[0]).toEqual(["Total tokens · filtered", "60,500", "100% of all tokens in this period"]);
-    expect(filtered[3]?.[2]).toBe("91% of filtered tokens");
+    expect(headlineTexts(renderPage(memberStatsFixture(), "en", { teamTokens: null }))[2]).toBe("Active days: 10 of 10");
+    const filtered = headlineTexts(renderPage(memberStatsFixture(), "en", { teamTokens: 121_000, filters: CODEX_ONLY }));
+    expect(filtered[0]).toBe("Total tokens · filtered · Nov 9 – Nov 18, 2026");
+    expect(filtered[2]).toBe("100% of all tokens in this period · Active days: 10 of 10");
   });
 
   test("the chart, models and machines, and no members table", () => {
@@ -279,7 +298,7 @@ describe("member page", () => {
   test("active days count only days with tokens", () => {
     const stats = memberStatsFixture();
     for (const i of [0, 3, 4]) (stats.daily[i] as Stats["daily"][number]).byAgent = { claude: 0, codex: 0 };
-    expect(tileTexts(renderPage(stats))[2]?.[1]).toBe("7 of 10");
+    expect(headlineTexts(renderPage(stats))[2]).toBe("Active days: 7 of 10");
   });
 
   test("machines: a worded status, good under 7 days, a warning at 7 or more or never", () => {
@@ -330,9 +349,9 @@ describe("member page", () => {
   });
 
   test("Russian", () => {
-    const root = renderPage(memberStatsFixture(), "ru");
+    const root = renderPage(memberStatsFixture(), "ru", { teamTokens: 121_000 });
     expect(root.querySelector("a.back")?.textContent).toBe("Все участники");
-    expect([...root.querySelectorAll(".tile .k")][2]?.textContent).toBe("Активные дни");
+    expect(headlineTexts(root)[2]).toBe("50% токенов команды · Активных дней: 10 из 10");
     expect(root.querySelector("#machines-heading")?.textContent).toBe("Устройства 3");
     expect(root.querySelector(".member-sub")?.textContent).toBe("alice@example.com · 2 устройства · последняя отправка сегодня");
     expect(machines(root)[1]?.[1]).toBe("Отправлено 3 дня назад");
@@ -377,7 +396,7 @@ describe("app code never parses markup", () => {
 describe("language", () => {
   test("Russian renders Russian labels", () => {
     const root = render(statsFixture(), "ru");
-    expect(root.querySelector(".tile .k")?.textContent).toBe("Всего токенов");
+    expect(root.querySelector("#headline-label")?.textContent).toMatch(/^Всего токенов · /);
     expect(root.querySelector("#members thead th")?.textContent).toBe("Участник");
     expect(cells(rows(root, "members")[1] as Element)[5]).toBe("8 дней назад");
     expect(root.querySelector("#members-heading")?.textContent).toBe("Участники 3");

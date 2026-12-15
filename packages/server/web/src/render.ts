@@ -1,14 +1,14 @@
 import type { Stats } from "@teamusage/shared";
 import { accountPlanName } from "./accounts.js";
-import { agentIcon, agentName, OTHER_SERIES, SERIES, otherAgentsIcon } from "./agents.js";
-import { dailyAgentTotals, buckets, drawChart, presentSeries, WEEKLY_AFTER_DAYS } from "./chart.js";
-import { counted, h, icon, type Child } from "./dom.js";
+import { agentIcon, agentName } from "./agents.js";
+import type { Metric } from "./chart.js";
+import { headlineCard } from "./dashboard/headline.js";
+import { counted, h, icon, tokensCell, type Child } from "./dom.js";
 import { membersPanel, newTable, type MembersTable } from "./dashboard/members-panel.js";
 import { byAccountPlanOf, lastSync, pct, pctText, STALE_DAYS, sumOf } from "./dashboard/member-facts.js";
-import { isActive, NO_FILTERS, type Filters } from "./filters.js";
-import { compact, daysSince, full, initials, longDate, shortDate, usd } from "./format.js";
-import { count, locale, messages, t, type Lang, type MessageKey } from "./i18n.js";
-import { nOfM, tile, tiles } from "./render.tiles.js";
+import { availableTotal, isActive, NO_FILTERS, type Filters } from "./filters.js";
+import { compact, daysSince, full, initials, usd } from "./format.js";
+import { count, messages, t, type Lang, type MessageKey } from "./i18n.js";
 
 /**
  * Builds the page body from a Stats. Every value, from the server or not, goes in as a text node or an attribute
@@ -59,8 +59,8 @@ function modelsTable(doc: Document, stats: Stats, lang: Lang): HTMLElement {
       {},
       h(doc, "td", { class: "l" }, agentLabel(doc, m.agent)),
       model,
-      ...[m.input, m.output, m.cacheCreate, m.cacheRead].map((n) => h(doc, "td", {}, full(n))),
-      h(doc, "td", { class: "strong" }, full(m.total)),
+      ...[m.input, m.output, m.cacheCreate, m.cacheRead].map((n) => tokensCell(doc, n)),
+      tokensCell(doc, m.total, "strong"),
       h(doc, "td", {}, usd(m.costUsd)),
     );
   });
@@ -69,30 +69,25 @@ function modelsTable(doc: Document, stats: Stats, lang: Lang): HTMLElement {
   return h(doc, "table", { id: "models" }, head, h(doc, "tbody", {}, ...body));
 }
 
-function chartPanel(doc: Document, stats: Stats, lang: Lang): HTMLElement {
-  const loc = locale(lang);
-  const names = [...SERIES.map(agentName), t(lang, "otherAgents")];
-  const legend = h(
-    doc,
-    "div",
-    { class: "legend" },
-    ...presentSeries(dailyAgentTotals(stats.daily)).map((i) =>
-      h(doc, "span", {}, i === OTHER_SERIES ? otherAgentsIcon(doc) : agentIcon(doc, SERIES[i] as string), h(doc, "span", { class: "legend-name" }, names[i] ?? "")),
-    ),
-  );
-  const chart = drawChart(doc, buckets(stats.daily), {
-    names,
-    label: (iso) => shortDate(iso, loc),
-    ariaLabel: t(lang, "chartAlt", { from: longDate(stats.from, loc), to: longDate(stats.to, loc), total: full(stats.totals.tokens) }),
+/** What both views pass on to the card: the chosen metric and where a change of it is reported. */
+export interface CardOptions {
+  metric?: Metric;
+  onMetric?: (metric: Metric) => void;
+}
+
+/**
+ * The card with the large figure and the chart. The line under the tokens figure starts with `unfilteredSub`, or with
+ * the share of the period when a filter is on, and ends with `rest`, the view's own part.
+ */
+function topCard(doc: Document, stats: Stats, lang: Lang, filters: Filters, opts: CardOptions, unfilteredSub: string, rest: string): HTMLElement {
+  const filtered = isActive(filters);
+  const first = filtered ? t(lang, "ofAllInPeriod", { n: pct(stats.totals.tokens, availableTotal(stats.available)) }) : unfilteredSub;
+  return headlineCard(doc, stats, lang, {
+    metric: opts.metric ?? "tokens",
+    onMetric: opts.onMetric ?? (() => {}),
+    filtered,
+    tokensSub: [first, rest].filter((part) => part !== ""),
   });
-  const weekly = stats.daily.length > WEEKLY_AFTER_DAYS;
-  return h(
-    doc,
-    "section",
-    { class: "panel", "aria-labelledby": "chart-heading" },
-    h(doc, "div", { class: "panel-head" }, h(doc, "h2", { id: "chart-heading" }, t(lang, weekly ? "chartWeekly" : "chartDaily")), legend),
-    chart,
-  );
 }
 
 /** Nothing to show: with a filter on, says so and offers Clear filters (`#empty-clear`, wired by main). */
@@ -110,32 +105,28 @@ function emptyState(doc: Document, lang: Lang, filters: Filters): HTMLElement {
 const modelsPanel = (doc: Document, stats: Stats, lang: Lang) =>
   panel(doc, [t(lang, "models")], "models-heading", h(doc, "div", { class: "scroll" }, modelsTable(doc, stats, lang)));
 
-/** The Active members sub-line: what the members counted did, naming the narrowest filter that is on. */
-function activeSub(f: Filters): MessageKey {
-  if (!isActive(f)) return "sentUsage";
-  if (f.models.length > 0) return "usedSelectedModels";
-  if (f.agents.length > 0) return "usedSelectedAgents";
-  if (f.accounts.length > 0) return "usedSelectedAccounts";
-  return "usedSelectedPlans";
-}
-
-/** The team view: tiles, then the chart and tables, or the empty state when nothing matches. */
-export function renderStats(doc: Document, stats: Stats, lang: Lang, today: string, opts: { query?: string; filters?: Filters; table?: MembersTable } = {}): DocumentFragment {
+/** The team view: the card with the figure and the chart, then the tables, or the empty state when nothing matches. */
+export function renderStats(
+  doc: Document,
+  stats: Stats,
+  lang: Lang,
+  today: string,
+  opts: CardOptions & { query?: string; filters?: Filters; table?: MembersTable } = {},
+): DocumentFragment {
   const filters = opts.filters ?? NO_FILTERS;
-  const days = Math.max(1, stats.daily.length);
-  const active = tile(
-    doc,
-    t(lang, "tileActiveMembers"),
-    nOfM(doc, lang, stats.totals.activeMembers, stats.totals.memberCount),
-    t(lang, activeSub(filters)),
-  );
   const out = doc.createDocumentFragment();
-  out.append(tiles(doc, stats, lang, active, { filters, view: "team", firstSub: t(lang, "perDay", { n: compact(stats.totals.tokens / days) }) }));
   if (stats.totals.tokens <= 0) {
     out.append(emptyState(doc, lang, filters));
     return out;
   }
-  out.append(chartPanel(doc, stats, lang), membersPanel(doc, stats, lang, today, { query: opts.query ?? "", filtered: isActive(filters), table: opts.table ?? newTable() }), modelsPanel(doc, stats, lang));
+  const days = Math.max(1, stats.daily.length);
+  const perDay = t(lang, "perDay", { n: compact(stats.totals.tokens / days) });
+  const active = t(lang, "activeMembersLine", { n: stats.totals.activeMembers, m: stats.totals.memberCount });
+  out.append(
+    topCard(doc, stats, lang, filters, opts, perDay, active),
+    membersPanel(doc, stats, lang, today, { query: opts.query ?? "", filtered: isActive(filters), table: opts.table ?? newTable() }),
+    modelsPanel(doc, stats, lang),
+  );
   return out;
 }
 
@@ -201,7 +192,7 @@ function accountsPanel(doc: Document, stats: Stats, id: number, lang: Lang): HTM
       "li",
       {},
       h(doc, "span", { class: "acct-name" }, accountPlanName(key, plan, lang)),
-      h(doc, "span", { class: "acct-tokens" }, full(n)),
+      h(doc, "span", { class: "acct-tokens", ...(compact(n) === full(n) ? {} : { title: full(n) }) }, compact(n)),
       h(doc, "span", { class: "acct-share" }, pctText(n, total)),
     ),
   );
@@ -217,33 +208,26 @@ function accountNotes(keys: string[], lang: Lang): string[] {
   return notes;
 }
 
-/** One member's page below the filter bar: tiles, the chart, their agents and models, accounts, and their machines. */
+/** One member's page below the filter bar: the card with the figure and the chart, their agents and models, accounts, and their machines. */
 export function renderMember(
   doc: Document,
   stats: Stats,
   id: number,
   lang: Lang,
   today: string,
-  opts: { filters?: Filters; teamTokens?: number | null } = {},
+  opts: CardOptions & { filters?: Filters; teamTokens?: number | null } = {},
 ): DocumentFragment {
   const filters = opts.filters ?? NO_FILTERS;
-  const activeDays = stats.daily.filter((d) => Object.values(d.byAgent).reduce((a, n) => a + n, 0) > 0).length;
-  // The share of the team only when it is known for this period; otherwise no guess.
-  const team = opts.teamTokens ?? null;
-  const firstSub = team !== null && team > 0 ? t(lang, "teamShare", { n: pct(stats.totals.tokens, team) }) : "";
   const out = doc.createDocumentFragment();
-  out.append(
-    tiles(doc, stats, lang, tile(doc, t(lang, "tileActiveDays"), nOfM(doc, lang, activeDays, stats.daily.length), t(lang, "activeDaysSub")), {
-      filters,
-      view: "member",
-      firstSub,
-    }),
-  );
   if (stats.totals.tokens <= 0) {
     out.append(emptyState(doc, lang, filters), machinesPanel(doc, stats, lang, today));
     return out;
   }
-  out.append(chartPanel(doc, stats, lang), modelsPanel(doc, stats, lang));
+  const activeDays = stats.daily.filter((d) => Object.values(d.byAgent).reduce((a, n) => a + n, 0) > 0).length;
+  // The share of the team only when it is known for this period; otherwise no guess.
+  const team = opts.teamTokens ?? null;
+  const share = team !== null && team > 0 ? t(lang, "teamShare", { n: pct(stats.totals.tokens, team) }) : "";
+  out.append(topCard(doc, stats, lang, filters, opts, share, t(lang, "activeDaysLine", { n: activeDays, m: stats.daily.length })), modelsPanel(doc, stats, lang));
   const accounts = accountsPanel(doc, stats, id, lang);
   if (accounts) out.append(accounts);
   out.append(machinesPanel(doc, stats, lang, today));

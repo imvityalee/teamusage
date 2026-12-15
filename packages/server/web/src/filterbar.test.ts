@@ -44,7 +44,7 @@ function controls(m: FilterBarModel, lang: "en" | "ru" = "en"): HTMLElement {
 
 const tags = (root: Element) => [...root.querySelectorAll("*")].map((e) => e.tagName.toLowerCase());
 const text = (el: Element | null | undefined) => el?.textContent?.replace(/\s+/g, " ").trim();
-const rowsOf = (root: Element) => [...root.querySelectorAll(".popover label.pop-row")].filter((r) => !(r.closest("li") as HTMLElement | null)?.hidden);
+const rowsOf = (root: Element) => [...root.querySelectorAll(".sect-list label.pop-row")].filter((r) => !(r.closest("li") as HTMLElement | null)?.hidden);
 const change = (el: Element) => el.dispatchEvent(new (doc.defaultView as unknown as Window).Event("change", { bubbles: true }) as unknown as Event);
 const input = (el: HTMLInputElement, v: string) => {
   el.value = v;
@@ -52,17 +52,17 @@ const input = (el: HTMLInputElement, v: string) => {
 };
 
 describe("filter buttons", () => {
-  test("closed: four real buttons that announce a popup, reading All agents, All models, All accounts and All plans", () => {
+  test("closed: four real buttons that open a list, reading All agents, All models, All accounts and All plans", () => {
     const root = controls(model());
-    const buttons = [...root.querySelectorAll("button.pill")];
-    expect(buttons.map((b) => [b.id, text(b), b.getAttribute("aria-haspopup"), b.getAttribute("aria-expanded")])).toEqual([
-      ["agents-btn", "All agents", "dialog", "false"],
-      ["models-btn", "All models", "dialog", "false"],
-      ["accounts-btn", "All accounts", "dialog", "false"],
-      ["plans-btn", "All plans", "dialog", "false"],
+    const buttons = [...root.querySelectorAll("button.sect")];
+    expect(buttons.map((b) => [b.id, text(b), b.getAttribute("aria-haspopup"), b.getAttribute("aria-expanded"), b.className])).toEqual([
+      ["agents-btn", "All agents", null, "false", "sect"],
+      ["models-btn", "All models", null, "false", "sect"],
+      ["accounts-btn", "All accounts", null, "false", "sect"],
+      ["plans-btn", "All plans", null, "false", "sect"],
     ]);
     expect(text(controls(model(), "ru").querySelector("#accounts-btn"))).toBe("Все аккаунты");
-    expect(root.querySelector(".popover")).toBeNull();
+    expect(root.querySelector(".sect-list")).toBeNull();
     expect(root.querySelector("#clear-filters")).toBeNull();
     expect(buttons.every((b) => b.querySelector(".chev")?.classList.contains("up") === false)).toBe(true);
   });
@@ -112,8 +112,8 @@ describe("agents popover", () => {
     const btn = root.querySelector("#agents-btn") as HTMLElement;
     expect(btn.getAttribute("aria-expanded")).toBe("true");
     expect(btn.querySelector(".chev")?.classList.contains("up")).toBe(true);
-    const pop = root.querySelector(".popover") as HTMLElement;
-    expect(pop.getAttribute("role")).toBe("dialog");
+    const pop = root.querySelector(".sect-list") as HTMLElement;
+    expect(pop.getAttribute("role")).toBe("group");
     expect(btn.getAttribute("aria-controls")).toBe(pop.id);
     expect(doc.getElementById(pop.getAttribute("aria-labelledby") ?? "")?.textContent).toBe("Agents in this period");
     expect(text(pop.querySelector(".pop-head button"))).toBe("Show all");
@@ -139,7 +139,7 @@ describe("agents popover", () => {
 
   test("the limit note is shown inside the popover", () => {
     const root = controls(model({ open: "agents", note: { key: "agentLimit", vars: { n: 20 } } }));
-    expect(text(root.querySelector(".popover .pop-note"))).toBe("You can select up to 20 agents.");
+    expect(text(root.querySelector(".sect-list .pop-note"))).toBe("You can select up to 20 agents.");
   });
 });
 
@@ -148,9 +148,9 @@ describe("accounts popover", () => {
     const root = controls(model({ open: "accounts", filters: { agents: [], models: [], accounts: ["unknown"], plans: [] } }));
     const btn = root.querySelector("#accounts-btn") as HTMLElement;
     expect(btn.getAttribute("aria-expanded")).toBe("true");
-    const pop = root.querySelector(".popover") as HTMLElement;
+    const pop = root.querySelector(".sect-list") as HTMLElement;
     expect(pop.id).toBe("accounts-pop");
-    expect(pop.getAttribute("role")).toBe("dialog");
+    expect(pop.getAttribute("role")).toBe("group");
     expect(btn.getAttribute("aria-controls")).toBe(pop.id);
     expect(doc.getElementById(pop.getAttribute("aria-labelledby") ?? "")?.textContent).toBe("Accounts in this period");
     expect(text(pop.querySelector(".pop-head button"))).toBe("Show all");
@@ -164,7 +164,7 @@ describe("accounts popover", () => {
     expect(pop.querySelector(".agent-icon, img, svg.icon")).toBeNull();
     expect(btn.nextElementSibling).toBe(pop);
     const ru = controls(model({ open: "accounts" }), "ru");
-    expect(text(ru.querySelector(".popover .pop-title"))).toBe("Аккаунты за этот период");
+    expect(text(ru.querySelector(".sect-list .pop-title"))).toBe("Аккаунты за этот период");
     expect(rowsOf(ru).map((r) => text(r.querySelector(".pop-name")))).toEqual(["Team · Devcats", "Без отметки", "Личный"]);
   });
 
@@ -177,7 +177,7 @@ describe("accounts popover", () => {
 
   test("the limit note and nothing in the period", () => {
     const root = controls(model({ open: "accounts", note: { key: "accountLimit", vars: { n: 50 } } }));
-    expect(text(root.querySelector(".popover .pop-note"))).toBe("You can select up to 50 accounts.");
+    expect(text(root.querySelector(".sect-list .pop-note"))).toBe("You can select up to 50 accounts.");
     const empty = controls(model({ open: "accounts", available: { agents: [], models: [], accounts: [], plans: [] } }));
     expect(text(empty.querySelector(".pop-empty"))).toBe("Nothing in this period");
   });
@@ -221,7 +221,7 @@ describe("models popover", () => {
     expect(search.getAttribute("autocomplete")).toBe("off");
     expect(search.placeholder).toBe("Search models");
     expect(text(root.querySelector('label[for="model-search"]'))).toBe("Search models");
-    expect(text(root.querySelector(".popover .pop-title"))).toBe("Models in this period");
+    expect(text(root.querySelector(".sect-list .pop-title"))).toBe("Models in this period");
     const groups = [...root.querySelectorAll(".pop-group")].map((g) => [text(g.querySelector(".pop-group-name")), [...g.querySelectorAll(".pop-name")].map((n) => n.textContent)]);
     expect(groups).toEqual([
       ["Claude Code", ["claude-sonnet-4-5", "claude-opus-4-1"]],
@@ -230,13 +230,13 @@ describe("models popover", () => {
     ]);
     expect(rowsOf(root).map((r) => text(r.querySelector(".pop-num")))).toEqual(["30,000", "25,000", "5,000", "500"]);
     expect(root.querySelector(".pop-group .agent-logo")?.getAttribute("src")).toBe("/agents/claudecode.svg");
-    expect(root.querySelector(".popover .pop-note")).toBeNull();
+    expect(root.querySelector(".sect-list .pop-note")).toBeNull();
   });
 
   test("with an agent filter only those agents' models are listed, and it says so", () => {
     const root = controls(model({ open: "models", filters: { agents: ["codex"], models: [], accounts: [], plans: [] } }));
     expect([...root.querySelectorAll(".pop-group-name")].map(text)).toEqual(["Codex"]);
-    expect(text(root.querySelector(".popover .pop-hint"))).toBe("Only models of the selected agents are listed.");
+    expect(text(root.querySelector(".sect-list .pop-hint"))).toBe("Only models of the selected agents are listed.");
   });
 
   test("ticking a model reports the exact pair; a selected model is checked", () => {
@@ -260,7 +260,7 @@ describe("models popover", () => {
       expect(rowsOf(root)).toHaveLength(0);
       expect(text(root.querySelector(".pop-empty"))).toBe("No models match");
     }
-    expect(root.querySelector(".popover b")).toBeNull();
+    expect(root.querySelector(".sect-list b")).toBeNull();
     input(search, "");
     expect(rowsOf(root)).toHaveLength(4);
     expect(fetch).not.toHaveBeenCalled();
@@ -327,9 +327,10 @@ describe("chips", () => {
     expect(chips(NO_FILTERS).childNodes).toHaveLength(0);
   });
 
-  test("Showing only, then one removable chip per selection", () => {
+  test("one removable chip per selection, with no \"Showing only\" label", () => {
     const root = chips({ agents: ["claude", "codex"], models: [{ agent: "claude", model: "opus-4-7" }], accounts: [], plans: [] });
-    expect(text(root.querySelector(".chips-label"))).toBe("Showing only");
+    expect(root.querySelector(".chips-label")).toBeNull();
+    expect(root.textContent).not.toContain("Showing only");
     const buttons = [...root.querySelectorAll("button.chip")];
     expect(buttons.map((b) => [text(b), b.getAttribute("aria-label")])).toEqual([
       ["Claude Code", "Remove filter: Claude Code"],
@@ -341,7 +342,7 @@ describe("chips", () => {
     (buttons[1] as HTMLButtonElement).click();
     (buttons[2] as HTMLButtonElement).click();
     expect(calls).toEqual(["agent:codex", "model:claude|opus-4-7"]);
-    expect(text(chips({ agents: ["codex"], models: [], accounts: [], plans: [] }, "ru").querySelector(".chips-label"))).toBe("Показаны только");
+    expect(chips({ agents: ["codex"], models: [], accounts: [], plans: [] }, "ru").textContent).not.toContain("Показаны только");
   });
 
   test("account chips come after agents and models, by display name, and remove that account", () => {
@@ -357,7 +358,7 @@ describe("chips", () => {
     (buttons[2] as HTMLButtonElement).click();
     expect(calls).toEqual(["account:team:Devcats"]);
     const only = chips({ agents: [], models: [], accounts: ["personal"], plans: [] }, "ru");
-    expect(text(only.querySelector(".chips-label"))).toBe("Показаны только");
+    expect(only.querySelector(".chips-label")).toBeNull();
     expect([...only.querySelectorAll("button.chip")].map((b) => [text(b), b.getAttribute("aria-label")])).toEqual([["Личный", "Убрать фильтр: Личный"]]);
   });
 
@@ -445,8 +446,8 @@ describe("edge cases", () => {
   });
 
   test("only the open popover is in the page", () => {
-    expect(controls(model({ open: "models" })).querySelectorAll(".popover")).toHaveLength(1);
-    expect(controls(model({ open: "accounts" })).querySelectorAll(".popover")).toHaveLength(1);
+    expect(controls(model({ open: "models" })).querySelectorAll(".sect-list")).toHaveLength(1);
+    expect(controls(model({ open: "accounts" })).querySelectorAll(".sect-list")).toHaveLength(1);
     expect(controls(model({ open: "accounts" })).querySelector("#models-btn")?.getAttribute("aria-expanded")).toBe("false");
     expect(controls(model({ open: "models" })).querySelector("#agents-btn")?.getAttribute("aria-expanded")).toBe("false");
   });
@@ -469,7 +470,7 @@ describe("plans filter bar", () => {
 
   test("popover lists plans by name with totals, reflecting the selection; ticking and Show all report keys", () => {
     const root = controls(model({ open: "plans", filters: { ...NO_FILTERS, plans: ["none"] } }));
-    const pop = root.querySelector(".popover") as HTMLElement;
+    const pop = root.querySelector(".sect-list") as HTMLElement;
     expect(pop.id).toBe("plans-pop");
     expect(doc.getElementById(pop.getAttribute("aria-labelledby") ?? "")?.textContent).toBe("Plans in this period");
     expect(rowsOf(root).map((r) => [text(r.querySelector(".pop-name")), text(r.querySelector(".pop-num")), (r.querySelector("input") as HTMLInputElement).checked])).toEqual([
@@ -480,7 +481,7 @@ describe("plans filter bar", () => {
     change(rowsOf(root)[0]?.querySelector("input") as Element);
     (pop.querySelector(".pop-head button") as HTMLButtonElement).click();
     expect(calls).toEqual(["plan:claude:team_premium", "all:plans"]);
-    expect(text(controls(model({ open: "plans" }), "ru").querySelector(".popover .pop-title"))).toBe("Тарифы за этот период");
+    expect(text(controls(model({ open: "plans" }), "ru").querySelector(".sect-list .pop-title"))).toBe("Тарифы за этот период");
   });
 
   test("limit note, empty, and a selected plan the period lacks stays listed at zero", () => {

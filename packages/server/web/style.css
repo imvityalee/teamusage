@@ -19,45 +19,66 @@ h2 .n { font-weight: 400; color: var(--muted); }
 .panel-head h2 { margin: 0; }
 .hint { margin: 0; font-size: 12px; color: var(--muted); }
 
-/* Filter bar */
-.filterbar { padding: 10px 14px; display: flex; flex-direction: column; gap: 10px; }
-.fb-row { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; min-width: 0; }
-.fb-label { font-size: 13px; color: var(--muted); }
-.fb-show { margin-left: 6px; }
-.custom { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 6px; color: var(--muted); font-size: 13px; }
-.custom input { min-height: 40px; }
-/* A label stays on the line of its field; the two pairs may wrap apart. */
-.custom .pair { display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; }
-.fb-controls { display: contents; }
-.fb-range { margin-left: auto; font-size: 13px; color: var(--muted); }
-.filter { position: relative; }
-.pill { min-height: 44px; padding: 0 16px; border: 0; border-radius: 22px; background: var(--soft); color: var(--text); font: inherit;
-  display: inline-flex; align-items: center; gap: 8px; cursor: pointer; white-space: nowrap; }
-.pill .chev { color: var(--muted); flex: none; }
-.pill.selected { background: var(--sel-bg); color: var(--sel-text); font-weight: 600; }
-.pill.selected .chev { color: var(--sel-text); }
-.popover { position: absolute; top: calc(100% + 8px); left: 0; z-index: 10; width: 300px; max-width: calc(100vw - 16px);
-  max-height: min(440px, 70vh); overflow-y: auto; background: var(--card); border: 1px solid var(--axis); border-radius: 16px;
-  box-shadow: var(--shadow); padding: 8px; display: flex; flex-direction: column; gap: 2px; }
-.pop-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 0 8px; }
+/* Filter bar: the Period and Filter menus, a chip for each thing chosen, and the dates at the right */
+.filterbar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; min-width: 0; }
+.fb-range { margin-left: auto; font-size: 13px; color: var(--muted); font-variant-numeric: tabular-nums; }
+.menu { position: relative; display: inline-flex; }
+.menu-btn { display: inline-flex; align-items: center; gap: 7px; min-height: 36px; padding: 0 12px; border: 1px solid var(--hairline); border-radius: 10px;
+  background: var(--card); color: var(--text); font: inherit; font-size: 13px; white-space: nowrap; cursor: pointer; }
+.menu-btn .chev { color: var(--muted); flex: none; }
+.menu-btn[aria-expanded="true"] { background: var(--soft); }
+.menu-btn.on { border-color: transparent; background: var(--sel-bg); color: var(--sel-text); font-weight: 600; }
+.menu-btn.on .chev { color: var(--sel-text); }
+/* A menu grows from the corner under its button. Closing is instant. */
+.menu-panel { position: absolute; top: calc(100% + 6px); left: 0; z-index: 10; width: 288px; max-width: calc(100vw - 16px);
+  max-height: min(480px, 70vh); overflow-y: auto; padding: 6px; background: var(--card); border: 1px solid var(--axis); border-radius: 14px;
+  box-shadow: var(--shadow); font-size: 14px; transform-origin: top left; transition: opacity 150ms var(--ease-out), transform 150ms var(--ease-out); }
+@starting-style { .menu-panel { opacity: 0; transform: scale(0.97); } }
+/* Opened from the keyboard (menus.ts): no entrance. */
+.menu-panel[data-instant] { transition: none; }
+.menu-list, .fb-controls, .sect-list { display: flex; flex-direction: column; gap: 2px; }
+.menu-row, .sect { display: flex; align-items: center; justify-content: space-between; gap: 8px; width: 100%; min-height: 38px; padding: 0 10px; border: 0;
+  border-radius: 8px; background: none; color: var(--text); font: inherit; text-align: left; cursor: pointer; }
+.menu-row[aria-pressed="true"] { background: var(--wash); font-weight: 600; }
+/* The custom range, under the three periods */
+.custom { display: flex; gap: 8px; margin-top: 4px; padding: 10px 8px 6px; border-top: 1px solid var(--hairline); }
+.custom .pair { display: flex; flex: 1 1 0; flex-direction: column; gap: 4px; min-width: 0; font-size: 12px; color: var(--muted); }
+.custom input { width: 100%; min-height: 36px; font-size: 13px; }
+#range-msg { padding: 0 8px 6px; }
+/* The Filter menu: a line for each kind of filter, and the list the line opens */
+.sect .chev { color: var(--muted); flex: none; }
+.sect.selected { color: var(--sel-text); font-weight: 600; }
+.sect.selected .chev { color: var(--sel-text); }
+.sect[aria-expanded="true"] { background: var(--soft); }
+.sect-list { padding: 4px 0 8px; }
+.pop-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 0 10px; }
 .pop-title { font-size: 12px; font-weight: 600; color: var(--muted); }
 .pop-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 2px; }
-.pop-row { display: flex; align-items: center; gap: 10px; min-height: 44px; padding: 0 8px; border-radius: 10px; cursor: pointer; }
+.pop-row { display: flex; align-items: center; gap: 10px; min-height: 38px; padding: 6px 10px; border-radius: 8px; cursor: pointer; }
 .pop-row.checked { background: var(--wash); }
-.pop-row input { width: 18px; height: 18px; margin: 0; flex: none; accent-color: var(--ag-claude); }
+.pop-row input { width: 18px; height: 18px; margin: 0; flex: none; padding: 0; accent-color: var(--ag-claude); }
 .pop-row input:disabled { cursor: not-allowed; }
 .pop-name { flex: 1 1 auto; min-width: 0; overflow-wrap: anywhere; }
 .pop-num { font-size: 12px; color: var(--muted); font-variant-numeric: tabular-nums; }
-.popover input[type="search"] { width: 100%; min-height: 44px; padding: 0 14px; border-radius: 12px; margin: 4px 0; }
-.pop-group-name { display: flex; align-items: center; gap: 8px; padding: 8px 8px 2px; font-size: 12px; font-weight: 600; color: var(--muted); overflow-wrap: anywhere; }
-.pop-note, .pop-hint, .pop-empty { margin: 6px 8px 4px; font-size: 12px; color: var(--muted); }
+.sect-list input[type="search"] { width: 100%; min-height: 38px; padding: 0 12px; border-radius: 10px; margin: 4px 0; }
+.pop-group-name { display: flex; align-items: center; gap: 8px; padding: 8px 10px 2px; font-size: 12px; font-weight: 600; color: var(--muted); overflow-wrap: anywhere; }
+.pop-note, .pop-hint, .pop-empty { margin: 6px 10px 4px; font-size: 12px; color: var(--muted); }
 .pop-note { color: var(--warn-text); }
-.chips { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
-.chips-label { font-size: 12px; color: var(--muted); }
-.chip { min-height: 34px; padding: 0 12px; border: 0; border-radius: 17px; background: var(--soft); color: var(--text); font: inherit; font-size: 13px;
+#clear-filters { align-self: flex-start; padding: 10px; }
+/* The chips stand in the bar's own row, after the two buttons. */
+.chips { display: contents; }
+.chip { min-height: 36px; padding: 0 12px; border: 0; border-radius: 18px; background: var(--control); color: var(--text); font: inherit; font-size: 13px;
   display: inline-flex; align-items: center; gap: 8px; cursor: pointer; max-width: 100%; overflow-wrap: anywhere; text-align: left; }
 .chip .x { color: var(--muted); flex: none; }
-#clear-filters { padding: 12px 4px; }
+@media (hover: hover) and (pointer: fine) {
+  .menu-btn:not(.on):hover, .menu-row:hover, .sect:hover, .pop-row:not(:has(input:disabled)):hover { background: var(--soft); }
+}
+@media (pointer: coarse) {
+  .menu-btn, .menu-row, .sect, .pop-row, .chip, .sect-list input[type="search"] { min-height: 44px; }
+  /* 16 px keeps iOS from zooming the page when a field is focused; the two dates then need a line each. */
+  .custom { flex-direction: column; }
+  .custom input, .sect-list input[type="search"] { min-height: 44px; font-size: 16px; }
+}
 
 /* Agent icons */
 .agent-icon { box-sizing: border-box; width: 24px; height: 22px; flex: none; border-radius: 6px; background: var(--soft);
@@ -73,39 +94,33 @@ h2 .n { font-weight: 400; color: var(--muted); }
 .agent-icon.ag-copilot { border-bottom-color: var(--ag-copilot); }
 .agent { display: inline-flex; align-items: center; gap: 8px; }
 
-/* Tiles */
-.tiles { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; }
-.tile { padding: 14px 18px; }
-.tile .k { color: var(--muted); font-size: 12px; }
-/* A figure is never broken: it stays on one line. Only an agent's name may wrap. */
-.tile .v { font-size: 28px; font-weight: 600; letter-spacing: -0.02em; font-variant-numeric: tabular-nums; white-space: nowrap;
-  display: flex; flex-wrap: wrap; align-items: center; gap: 0 10px; }
-.tile .v .tile-text { min-width: 0; white-space: normal; overflow-wrap: anywhere; }
-/* The cost's figure keeps its size while it fits its tile and shrinks when it would not; render.tiles.ts sets --chars to
-   its length. --figure-em stands for one character's width in em. It is chosen, not measured: 0.545 is about the
-   largest value that leaves an ordinary nine-character cost within half a pixel of 28 px in the narrowest four-column
-   tile. On the macOS system font (weight 600, tabular figures, -0.02em) a character measures 0.532 to 0.555 em, by
-   the figure and its size, so a very long cost may run up to 2.6 px into the tile's padding; a font with wider
-   figures runs further. Without cqi the fixed sizes apply. */
-@supports (width: 1cqi) {
-  .tile.cost { container-type: inline-size; --figure-em: 0.545; --figure-fit: calc(100cqi / (var(--chars) * var(--figure-em))); }
-  .tile.cost .v { font-size: min(28px, var(--figure-fit)); }
-}
-.tile .v .of { font-size: 15px; font-weight: 400; color: var(--muted); letter-spacing: 0; }
-.tile .v .agent-icon { width: 28px; height: 26px; }
-.tile .v .agent-icon .logo { width: 15px; height: 15px; }
-.tile .s { color: var(--muted); font-size: 12px; min-height: 1.45em; }
-
-/* Chart */
-.legend { display: flex; gap: 8px 14px; flex-wrap: wrap; font-size: 13px; }
-.legend > span { display: inline-flex; align-items: center; gap: 7px; }
+/* The card at the top: one large figure, the Tokens / Cost switch, the agents and the chart */
+.headline { padding: 22px 24px 18px; container-type: inline-size; }
+.hl-head { display: flex; flex-wrap: wrap; align-items: flex-start; justify-content: space-between; gap: 12px 16px; }
+.hl-figure { min-width: 0; }
+.hl-k, .hl-s { margin: 0; font-size: 13px; color: var(--muted); font-variant-numeric: tabular-nums; }
+.hl-when { white-space: nowrap; }
+/* A figure is never broken: it stays on one line, and shrinks when it would not fit the card. headline.ts sets --chars
+   to its length; 0.6 em stands for one character's width at this weight, chosen a little wide so the figure stays inside. */
+.hl-v { margin: 2px 0 4px; font-size: 44px; line-height: 1.1; font-weight: 600; letter-spacing: -0.03em; font-variant-numeric: tabular-nums; white-space: nowrap; }
+@supports (width: 1cqi) { .hl-v { font-size: min(44px, calc(100cqi / (var(--chars, 1) * 0.6))); } }
+.legend { display: flex; gap: 8px 18px; flex-wrap: wrap; margin: 20px 0 10px; font-size: 13px; }
+.legend > span { display: inline-flex; align-items: center; gap: 7px; min-width: 0; }
+.legend-name { min-width: 0; overflow-wrap: anywhere; }
+/* --chars is the longest figure this agent shows on any bar, so the legend keeps its lines while the pointer moves. */
+.legend-n { flex: none; min-width: calc(var(--chars, 1) * 1ch); font-weight: 600; font-variant-numeric: tabular-nums; }
+.chart { height: 240px; border-radius: 8px; touch-action: pan-y; }
+.chart:focus-visible { outline: 2px solid var(--link); outline-offset: 4px; }
+.chart svg { display: block; width: 100%; height: 240px; overflow: visible; }
+.chart text { fill: var(--muted); font-size: 11px; font-variant-numeric: tabular-nums; -webkit-user-select: none; user-select: none; }
+.chart .grid { stroke: var(--line); }
+.chart .axis { stroke: var(--axis); }
+.chart .col { fill: transparent; }
+.chart .bar[data-on] .col { fill: var(--soft); }
+.chart svg.picking .bar:not([data-on]) > :not(.col) { opacity: .45; }
+.chart .ag-claude { fill: var(--ag-claude); } .chart .ag-codex { fill: var(--ag-codex); } .chart .ag-gemini { fill: var(--ag-gemini); }
+.chart .ag-opencode { fill: var(--ag-opencode); } .chart .ag-copilot { fill: var(--ag-copilot); } .chart .ag-other { fill: var(--ag-other); }
 svg { display: block; }
-svg[role="img"] { width: 100%; height: auto; }
-svg text { fill: var(--muted); font-size: 11px; }
-svg .grid { stroke: var(--line); }
-svg .axis { stroke: var(--axis); }
-svg .ag-claude { fill: var(--ag-claude); } svg .ag-codex { fill: var(--ag-codex); } svg .ag-gemini { fill: var(--ag-gemini); }
-svg .ag-opencode { fill: var(--ag-opencode); } svg .ag-copilot { fill: var(--ag-copilot); } svg .ag-other { fill: var(--ag-other); }
 
 /* Tables */
 /* relative: keeps visually hidden text inside the scroller, so it cannot widen the page */
@@ -197,30 +212,26 @@ td.accts-cell { white-space: normal; min-width: 8em; max-width: 16em; }
 
 /* Press states: with the tap highlight off (base.css), each control answers a press itself. Buttons scale; text-like
    controls and rows dim. */
-.seg button, .pill, .chip, .status button, .login button { transition: transform 160ms var(--ease-out); }
-.seg button:active, .pill:active, .chip:active, .status button:active, .login button:active:not(:disabled) { transform: scale(0.97); }
-a:active, .link:active { opacity: .6; }
+.seg button, .menu-btn, .chip, .status button, .login button { transition: transform 160ms var(--ease-out); }
+.seg button:active, .menu-btn:active, .chip:active, .status button:active, .login button:active:not(:disabled) { transform: scale(0.97); }
+a:active, .link:active, .menu-row:active, .sect:active { opacity: .6; }
 .pop-row:not(:has(input:disabled)):active { opacity: .6; }
 
-@media (max-width: 760px) {
-  .tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  /* With a long cost, the tokens' tile and the cost's tile take a row each, so no hole is left beside either. */
-  .tiles:has(> .tile.long) > .tile:nth-child(-n+2) { grid-column: 1 / -1; }
-}
 @media (max-width: 520px) {
-  .fb-range { margin-left: 0; flex-basis: 100%; }
-  .tile { padding: 12px 14px; }
-  .tile .v { font-size: 20px; }
-  @supports (width: 1cqi) { .tile.cost .v { font-size: min(20px, var(--figure-fit)); } }
+  /* The card's first line says the same dates; a phone has no room to say them twice. */
+  .fb-range { display: none; }
+  .headline { padding: 16px 14px 14px; }
+  .hl-v { font-size: 34px; }
+  @supports (width: 1cqi) { .hl-v { font-size: min(34px, calc(100cqi / (var(--chars, 1) * 0.6))); } }
   .model-name { max-width: 20ch; }
-  /* The Russian period names are longer: less padding keeps each on one line and the three within 320 px. */
-  #range button { white-space: nowrap; }
-  :root:lang(ru) #range button { padding: 0 8px; }
   .panel { padding: 14px; }
 }
 @media (prefers-reduced-motion: reduce) {
   #stats { transition: none; }
   /* A press shows at once, without scaling. */
-  .seg button, .pill, .chip, .status button, .login button { transition: none; }
-  .seg button:active, .pill:active, .chip:active, .status button:active, .login button:active:not(:disabled) { transform: none; opacity: .8; }
+  .seg button, .menu-btn, .chip, .status button, .login button { transition: none; }
+  .seg button:active, .menu-btn:active, .chip:active, .status button:active, .login button:active:not(:disabled) { transform: none; opacity: .8; }
+  /* A menu fades in without growing. */
+  .menu-panel { transition: opacity 150ms var(--ease-out); }
+  @starting-style { .menu-panel { transform: none; } }
 }

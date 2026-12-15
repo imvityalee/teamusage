@@ -35,7 +35,7 @@ export function focusQuietly(el: HTMLElement | null | undefined): void {
 export function restoreFocus(memo: FocusMemo): void {
   if (memo === null) return;
   const all = [...memo.zone.querySelectorAll<HTMLElement>(FOCUSABLE)];
-  const target = (memo.id ? document.getElementById(memo.id) : null) ?? all[Math.min(memo.index, all.length - 1)] ?? document.getElementById("agents-btn");
+  const target = (memo.id ? document.getElementById(memo.id) : null) ?? all[Math.min(memo.index, all.length - 1)] ?? document.getElementById("filter-btn");
   if (!target) return;
   focusQuietly(target);
   if (memo.selection && target instanceof HTMLInputElement) target.setSelectionRange(memo.selection[0], memo.selection[1]);

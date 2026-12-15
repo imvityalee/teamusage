@@ -36,23 +36,31 @@
   </header>
   <p id="signout-error" class="msg" role="alert" hidden></p>
   <div id="page-head"></div>
-  <section id="filterbar" class="panel filterbar" data-i18n-label="filters">
-    <div class="fb-row">
-      <span class="fb-label" data-i18n="period" aria-hidden="true"></span>
-      <div class="seg" id="range" role="group" data-i18n-label="period">
-        <button type="button" data-days="30" data-i18n="r30" aria-pressed="false"></button><button type="button" data-days="90" data-i18n="r90" aria-pressed="true"></button><button type="button" data-days="180" data-i18n="r180" aria-pressed="false"></button>
+  <section id="filterbar" class="filterbar" data-i18n-label="filters">
+    <div class="menu">
+      <button type="button" id="period-btn" class="menu-btn" aria-expanded="false" aria-controls="period-menu"><span id="period-text"></span><svg class="chev" aria-hidden="true" focusable="false" width="12" height="12" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M2.5 4.5 6 8l3.5-3.5"/></svg></button>
+      <div id="period-menu" class="menu-panel" role="group" data-i18n-label="period" hidden>
+        <div id="range" class="menu-list">
+          <button type="button" class="menu-row" data-days="30" data-i18n="past30" aria-pressed="false"></button>
+          <button type="button" class="menu-row" data-days="90" data-i18n="past90" aria-pressed="true"></button>
+          <button type="button" class="menu-row" data-days="180" data-i18n="past180" aria-pressed="false"></button>
+        </div>
+        <div class="custom">
+          <span class="pair"><label for="from" data-i18n="from"></label><input type="date" id="from"></span>
+          <span class="pair"><label for="to" data-i18n="to"></label><input type="date" id="to"></span>
+        </div>
+        <p id="range-msg" class="msg" role="alert" hidden></p>
       </div>
-      <div class="custom">
-        <span class="pair"><label for="from" data-i18n="from"></label><input type="date" id="from"></span>
-        <span class="pair"><label for="to" data-i18n="to"></label><input type="date" id="to"></span>
+    </div>
+    <div class="menu">
+      <button type="button" id="filter-btn" class="menu-btn" aria-expanded="false" aria-controls="filter-menu"><span id="filter-text"></span><svg class="chev" aria-hidden="true" focusable="false" width="12" height="12" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M2.5 4.5 6 8l3.5-3.5"/></svg></button>
+      <div id="filter-menu" class="menu-panel" role="group" data-i18n-label="filters" hidden>
+        <div id="filter-controls" class="fb-controls"></div>
       </div>
-      <span class="fb-label fb-show" data-i18n="show" aria-hidden="true"></span>
-      <div id="filter-controls" class="fb-controls"></div>
-      <span id="sub" class="fb-range"></span>
     </div>
     <div id="chips" class="chips" hidden></div>
+    <span id="sub" class="fb-range"></span>
   </section>
-  <p id="range-msg" class="msg" role="alert" hidden></p>
 
   <div id="status" class="panel status" role="alert" hidden>
     <span id="status-text"></span>
